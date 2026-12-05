@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="jabjob_candidate_view_list" model="ir.ui.view">
+        <field name="name">jabjob.candidate.list</field>
+        <field name="model">jabjob.candidate</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="role_ids" widget="many2many_tags"/>
+                <field name="area_id"/>
+                <field name="availability"/>
+                <field name="create_date" string="Joined"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_candidate_view_search" model="ir.ui.view">
+        <field name="name">jabjob.candidate.search</field>
+        <field name="model">jabjob.candidate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="role_ids"/>
+                <field name="skill_ids"/>
+                <field name="area_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_area" string="Area" context="{'group_by': 'area_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_candidate_view_form" model="ir.ui.view">
+        <field name="name">jabjob.candidate.form</field>
+        <field name="model">jabjob.candidate</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Contact">
+                            <field name="partner_id"/>
+                            <field name="user_id"/>
+                            <field name="phone"/>
+                            <field name="consent_date"/>
+                            <field name="public_slug"/>
+                            <field name="skill_card_public"/>
+                        </group>
+                        <group string="Skill tags">
+                            <field name="role_ids" widget="many2many_tags"/>
+                            <field name="skill_ids" widget="many2many_tags"/>
+                            <field name="area_id"/>
+                            <field name="availability"/>
+                            <field name="start_date"/>
+                            <field name="experience"/>
+                            <label for="pay_min" string="Expected pay"/>
+                            <div class="o_row">
+                                <field name="pay_min"/> - <field name="pay_max"/>
+                                <field name="pay_period"/>
+                                <field name="currency_id" invisible="1"/>
+                            </div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Languages" name="languages">
+                            <field name="language_line_ids">
+                                <list editable="bottom">
+                                    <field name="language_id"/>
+                                    <field name="level"/>
+                                    <field name="ai_level"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Videos" name="videos">
+                            <field name="video_ids">
+                                <list>
+                                    <field name="kind"/>
+                                    <field name="name"/>
+                                    <field name="state"/>
+                                    <field name="duration"/>
+                                    <field name="communication_score"/>
+                                    <field name="create_date"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Applications" name="applications">
+                            <field name="applicant_ids">
+                                <list>
+                                    <field name="job_id"/>
+                                    <field name="stage_id"/>
+                                    <field name="match_score"/>
+                                    <field name="create_date"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Casting attributes" name="casting">
+                            <group>
+                                <field name="gender"/>
+                                <field name="playing_age_min"/>
+                                <field name="playing_age_max"/>
+                                <field name="height_cm"/>
+                                <field name="look"/>
+                                <field name="accents"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="jabjob_candidate_action" model="ir.actions.act_window">
+        <field name="name">Candidates</field>
+        <field name="res_model">jabjob.candidate</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

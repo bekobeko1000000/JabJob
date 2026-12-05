@@ -1,0 +1,610 @@
+"""AI helpers. Communication only: transcripts, captions, tag suggestions,
+spoken-language hints and the job chat. Nothing here looks at faces,
+emotions or personality, and nothing here rejects a candidate.
+
+Every function works without any API key (rule-based fallback), so the MVP
+runs end to end offline. Providers are switched on with settings:
+
+* Job chat: ``ANTHROPIC_API_KEY`` (or the ``jabjob.anthropic_api_key``
+  system parameter). Model: ``JABJOB_CLAUDE_MODEL``, default claude-opus-5-5.
+* Speech to text: ``JABJOB_STT`` = ``none`` (default), ``elevenlabs`` or
+  ``openai`` with ``JABJOB_STT_API_KEY``.
+"""
+import datetime
+import json
+import logging
+import os
+import re
+import uuid
+import urllib.request
+
+_logger = logging.getLogger(__name__)
+
+DEFAULT_CLAUDE_MODEL = 'claude-opus-5-5'
+
+FILLERS = {
+    'en': ['um', 'uh', 'erm', 'er', 'hmm', 'you know', 'i mean', 'like'],
+    'ar': ['يعني', 'اممم', 'امم', 'آآ', 'اه', 'ايه ده', 'بص'],
+}
+LEVEL_ORDER = ['basic', 'conversational', 'fluent', 'native']
+
+
+def _setting(env, name, default=None):
+    value = os.environ.get(name.upper())
+    if value:
+        return value
+    return env['ir.config_parameter'].sudo().get_param('jabjob.' + name.lower().replace('jabjob_', ''), default)
+
+
+# ----------------------------------------------------------------------
+# Speech to text
+# ----------------------------------------------------------------------
+def _multipart(fields, files):
+    boundary = uuid.uuid4().hex
+    body = bytearray()
+    for name, value in fields.items():
+        body += f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+    for name, (filename, data, ctype) in files.items():
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+                 f'Content-Type: {ctype}\r\n\r\n').encode()
+        body += data + b'\r\n'
+    body += f'--{boundary}--\r\n'.encode()
+    return bytes(body), f'multipart/form-data; boundary={boundary}'
+
+
+def _video_bytes(video):
+    from . import storage
+    if video.storage_backend == 's3' and video.storage_key:
+        return storage.fetch(video.env, video.storage_key)
+    if video.attachment_id:
+        return video.attachment_id.sudo().raw
+    return None
+
+
+def transcribe(video):
+    """Return (text, segments) where segments is a list of (start, end, text),
+    or (None, None) when no provider is configured or it fails."""
+    env = video.env
+    provider = (_setting(env, 'JABJOB_STT', 'none') or 'none').lower()
+    if provider == 'none':
+        return None, None
+    key = _setting(env, 'JABJOB_STT_API_KEY')
+    data = _video_bytes(video)
+    if not key or not data:
+        return None, None
+    try:
+        if provider == 'elevenlabs':
+            body, ctype = _multipart({'model_id': 'scribe_v1'},
+                                     {'file': ('video.webm', data, video.mime_type or 'video/webm')})
+            req = urllib.request.Request('https://api.elevenlabs.io/v1/speech-to-text', data=body,
+                                         headers={'xi-api-key': key, 'Content-Type': ctype})
+            with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+                out = json.loads(resp.read())
+            words = [w for w in out.get('words', []) if w.get('type', 'word') == 'word']
+            return out.get('text', ''), _words_to_segments(
+                [(w.get('start', 0), w.get('end', 0), w.get('text', '')) for w in words])
+        if provider == 'openai':
+            body, ctype = _multipart({'model': 'whisper-1', 'response_format': 'verbose_json'},
+                                     {'file': ('video.webm', data, video.mime_type or 'video/webm')})
+            req = urllib.request.Request('https://api.openai.com/v1/audio/transcriptions', data=body,
+                                         headers={'Authorization': f'Bearer {key}', 'Content-Type': ctype})
+            with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+                out = json.loads(resp.read())
+            return out.get('text', ''), [(s['start'], s['end'], s['text'].strip()) for s in out.get('segments', [])]
+    except Exception:
+        _logger.exception('Speech to text failed for video %s', video.id)
+    return None, None
+
+
+def _words_to_segments(words, max_words=8):
+    segments, chunk = [], []
+    for w in words:
+        chunk.append(w)
+        if len(chunk) >= max_words or w[2].rstrip().endswith(('.', '?', '!', '؟')):
+            segments.append((chunk[0][0], chunk[-1][1], ' '.join(c[2].strip() for c in chunk)))
+            chunk = []
+    if chunk:
+        segments.append((chunk[0][0], chunk[-1][1], ' '.join(c[2].strip() for c in chunk)))
+    return segments
+
+
+def _ts(seconds):
+    td = datetime.timedelta(seconds=max(0.0, seconds))
+    total = td.total_seconds()
+    h, rem = divmod(int(total), 3600)
+    m, s = divmod(rem, 60)
+    ms = int(round((total - int(total)) * 1000))
+    return f'{h:02d}:{m:02d}:{s:02d}.{ms:03d}'
+
+
+def segments_from_script(script, duration, max_words=8):
+    """Spread a teleprompter script evenly over the video as rough captions."""
+    words = (script or '').split()
+    if not words or not duration:
+        return []
+    per_word = float(duration) / len(words)
+    return [(i * per_word, min(float(duration), (i + max_words) * per_word), ' '.join(words[i:i + max_words]))
+            for i in range(0, len(words), max_words)]
+
+
+def to_vtt(segments):
+    if not segments:
+        return False
+    lines = ['WEBVTT', '']
+    for start, end, text in segments:
+        lines += [f'{_ts(start)} --> {_ts(end)}', text, '']
+    return '\n'.join(lines)
+
+
+# ----------------------------------------------------------------------
+# Communication hints
+# ----------------------------------------------------------------------
+def count_fillers(text, lang='en'):
+    text = ' ' + re.sub(r'[^\w\s؀-ۿ]', ' ', (text or '').lower()) + ' '
+    total = 0
+    for filler in FILLERS.get(lang, []) + (FILLERS['en'] if lang != 'en' else []):
+        total += len(re.findall(r'(?<=\s)' + re.escape(filler) + r'(?=\s)', text))
+    return total
+
+
+def communication_hints(transcript, duration, lang='en', source='stt', kind='vesume'):
+    """Score spoken communication from a transcript. Returns a dict of video
+    fields. A hint for people, not a decision."""
+    words = len((transcript or '').split())
+    duration = float(duration or 0)
+    flags = []
+    if kind == 'vesume':
+        if duration and duration < 25:
+            flags.append('too_short')
+        if duration > 65:
+            flags.append('too_long')
+    elif duration > 95:
+        flags.append('too_long')
+    if source == 'stt' and words < 5:
+        flags.append('no_speech')
+
+    if not transcript or not duration:
+        return {'quality_flags': ','.join(flags), 'words_per_minute': 0, 'filler_count': 0,
+                'communication_score': 0, 'language_level': False,
+                'communication_reason': 'No transcript yet, so no communication hint.'}
+
+    wpm = int(round(words / (duration / 60.0))) if duration else 0
+    fillers = count_fillers(transcript, lang) if source == 'stt' else 0
+    filler_rate = fillers / max(words, 1)
+
+    score = 100
+    if wpm < 90:
+        score -= min(35, (90 - wpm) // 2)
+    elif wpm > 185:
+        score -= min(25, (wpm - 185) // 2)
+    score -= min(30, int(filler_rate * 400))
+    if 'too_short' in flags:
+        score -= 15
+    if 'too_long' in flags:
+        score -= 5
+    if words < 40 and kind == 'vesume':
+        score -= 10
+    score = max(0, min(100, score))
+    if source == 'script':
+        # read from a teleprompter: delivery only, so keep the hint modest
+        score = min(score, 85)
+
+    if score >= 85:
+        level = 'fluent'
+    elif score >= 65:
+        level = 'conversational'
+    else:
+        level = 'basic'
+
+    lang_name = {'en': 'English', 'ar': 'Arabic', 'fr': 'French'}.get(lang, lang)
+    pace = 'good pace' if 110 <= wpm <= 170 else ('slow pace' if wpm < 110 else 'fast pace')
+    if source == 'script':
+        # a read script says little about language level, so give delivery only
+        level = False
+        parts = [f'Delivery hint: {wpm} words a minute, {pace}']
+    else:
+        parts = [f'{level.capitalize()} {lang_name} (hint)', f'{wpm} words a minute, {pace}']
+    if source == 'stt':
+        parts.append(f'{fillers} filler word{"s" if fillers != 1 else ""}')
+    else:
+        parts.append('read from the teleprompter')
+    return {
+        'words_per_minute': wpm,
+        'filler_count': fillers,
+        'communication_score': score,
+        'language_level': level,
+        'communication_reason': ', '.join(parts),
+        'quality_flags': ','.join(flags),
+    }
+
+
+def private_feedback(hints, kind):
+    tips = []
+    wpm = hints.get('words_per_minute') or 0
+    flags = (hints.get('quality_flags') or '').split(',')
+    if 'too_short' in flags:
+        tips.append('Your video is short. Aim for 30 to 60 seconds so employers hear enough.')
+    if 'too_long' in flags:
+        tips.append('Your video is a little long. Keep it under 60 seconds for a Vesume, 90 for an answer.')
+    if 'no_speech' in flags:
+        tips.append('We could not hear speech. Check your microphone and record somewhere quiet.')
+    if wpm and wpm < 100:
+        tips.append('Try speaking a little faster and with more energy.')
+    if wpm > 180:
+        tips.append('Slow down slightly so every word is clear.')
+    if (hints.get('filler_count') or 0) > 3:
+        tips.append('Try to cut filler words such as "um" and "like". A short pause sounds better.')
+    if not tips:
+        tips.append('Clear and well paced. Nice work!' if kind == 'vesume' else 'Clear answer. Nice work!')
+    return ' '.join(tips)
+
+
+def suggest_skills(env, transcript, role=None):
+    if not transcript:
+        return env['jabjob.skill']
+    text = ' ' + re.sub(r'[^\w\s؀-ۿ]', ' ', transcript.lower()) + ' '
+    skills = role.skill_ids if role and role.skill_ids else env['jabjob.skill'].search([])
+    found = env['jabjob.skill']
+    for skill in skills:
+        if any(f' {kw} ' in text for kw in skill.keyword_list()):
+            found |= skill
+    return found
+
+
+def analyze_video(video):
+    """Compute transcript, captions and hints for a jabjob.video. Returns vals."""
+    text, segments = transcribe(video)
+    source = 'stt'
+    if not text and video.kind == 'vesume' and video.script:
+        text, segments, source = video.script, segments_from_script(video.script, video.duration), 'script'
+    if not text:
+        source = 'none'
+    lang = video.language_code or 'en'
+    hints = communication_hints(text, video.duration, lang=lang, source=source, kind=video.kind)
+    vals = dict(hints)
+    vals.update({
+        'transcript': text or False,
+        'transcript_source': source,
+        'captions_vtt': to_vtt(segments or []),
+        'feedback_private': private_feedback(hints, video.kind),
+    })
+    skills = suggest_skills(video.env, text, video.role_id)
+    vals['suggested_skill_ids'] = [(6, 0, skills.ids)]
+    # Record the heard level next to the claimed level (spoken answers count most).
+    if hints.get('language_level') and source == 'stt':
+        line = video.candidate_id.language_line_ids.filtered(lambda l: l.language_id.code == lang)
+        if line:
+            line.sudo().ai_level = hints['language_level']
+    return vals
+
+
+# ----------------------------------------------------------------------
+# Job chat
+# ----------------------------------------------------------------------
+JOB_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'reply': {'type': 'string'},
+        'ready': {'type': 'boolean'},
+        'job': {
+            'type': 'object',
+            'properties': {
+                'title': {'type': 'string'},
+                'role': {'type': 'string'},
+                'skills': {'type': 'array', 'items': {'type': 'string'}},
+                'languages': {'type': 'array', 'items': {
+                    'type': 'object',
+                    'properties': {'code': {'type': 'string'},
+                                   'min_level': {'type': 'string',
+                                                 'enum': ['basic', 'conversational', 'fluent', 'native']}},
+                    'required': ['code', 'min_level'], 'additionalProperties': False}},
+                'area': {'type': 'string'},
+                'availability': {'type': 'string',
+                                 'enum': ['', 'full_time', 'part_time', 'shifts', 'event_days']},
+                'headcount': {'type': 'integer'},
+                'start_by': {'type': 'string', 'description': 'YYYY-MM-DD or empty'},
+                'pay_min': {'type': 'number'},
+                'pay_max': {'type': 'number'},
+                'pay_period': {'type': 'string', 'enum': ['month', 'day', 'event']},
+                'shift_notes': {'type': 'string'},
+                'vesume_prompt': {'type': 'string'},
+                'questions': {'type': 'array', 'items': {'type': 'string'}},
+            },
+            'required': ['title', 'role', 'skills', 'languages', 'area', 'availability', 'headcount',
+                         'start_by', 'pay_min', 'pay_max', 'pay_period', 'shift_notes',
+                         'vesume_prompt', 'questions'],
+            'additionalProperties': False,
+        },
+    },
+    'required': ['reply', 'ready', 'job'],
+    'additionalProperties': False,
+}
+
+SYSTEM_PROMPT = """You are the JabJob hiring assistant. An employer describes a job in plain words and you turn it into a structured job card for a "No CV" hiring app where candidates apply with short videos.
+
+Rules:
+- Ask at most 2 or 3 short follow-up questions in total, one message at a time, only for what is missing and matters most: shifts or availability, pay range, start date, area. Keep each reply under 40 words.
+- Set ready to true once role, area and pay are known, or once you have asked 3 follow-up questions.
+- Use only role, skill, language and area names from the catalogue below. Leave a field empty ("" or 0) when unknown.
+- Write the Vesume prompt as one instruction to the candidate (what to say on video, 30 to 60 seconds), and 2 or 3 video reply questions about the actual job.
+- Never filter on gender, age or looks unless the role is a casting role. Do not invent requirements the employer did not state.
+- Reply in the employer's language (English or Arabic).
+Today is {today}.
+
+Catalogue:
+{catalogue}"""
+
+
+def _catalogue(env):
+    roles = env['jabjob.role'].search([])
+    return json.dumps({
+        'roles': [{'name': r.name, 'is_casting': r.is_casting, 'skills': r.skill_ids.mapped('name'),
+                   'vesume_prompt': r.vesume_prompt or ''} for r in roles],
+        'languages': [{'code': l.code, 'name': l.name} for l in env['jabjob.language'].search([])],
+        'areas': [a.display_name for a in env['jabjob.area'].search([])],
+    }, ensure_ascii=False)
+
+
+def _claude_key(env):
+    return os.environ.get('ANTHROPIC_API_KEY') or env['ir.config_parameter'].sudo().get_param('jabjob.anthropic_api_key')
+
+
+def job_chat(env, job, history):
+    """history: list of {'author': 'employer'|'assistant', 'body': str}.
+    Returns {'reply', 'ready', 'job'} (job is the card dict)."""
+    if _claude_key(env):
+        try:
+            return _job_chat_claude(env, job, history)
+        except Exception:
+            _logger.exception('Claude job chat failed; using the rule-based assistant')
+    return RuleBasedJobChat(env).run(job, history)
+
+
+def _job_chat_claude(env, job, history):
+    import anthropic  # installed in the JabJob Odoo image
+    client = anthropic.Anthropic(api_key=_claude_key(env))
+    model = os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL
+    messages = []
+    for m in history:
+        role = 'user' if m['author'] == 'employer' else 'assistant'
+        if messages and messages[-1]['role'] == role:
+            messages[-1]['content'] += '\n' + m['body']
+        else:
+            messages.append({'role': role, 'content': m['body']})
+    if messages and messages[0]['role'] != 'user':
+        messages = messages[1:]
+    current = json.dumps(job.to_api(detail=True), ensure_ascii=False, default=str)
+    messages[-1]['content'] += f'\n\n(Current job card, for reference: {current})'
+    response = client.beta.messages.create(
+        model=model,
+        max_tokens=4000,
+        betas=['server-side-fallback-2026-07-01'],
+        fallbacks='default',
+        system=SYSTEM_PROMPT.format(today=datetime.date.today().isoformat(), catalogue=_catalogue(env)),
+        messages=messages,
+        output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': JOB_SCHEMA}},
+    )
+    if response.stop_reason == 'refusal':
+        raise RuntimeError('Claude declined the job chat request')
+    text = next(b.text for b in response.content if b.type == 'text')
+    return json.loads(text)
+
+
+class RuleBasedJobChat:
+    """Offline assistant: pulls role, count, area, languages, pay and start
+    from the employer's words, then asks for what is missing."""
+
+    NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7,
+                    'eight': 8, 'nine': 9, 'ten': 10, 'a': 1, 'an': 1}
+    LEVEL_WORDS = [('native', 'native'), ('fluent', 'fluent'), ('excellent', 'fluent'), ('good', 'conversational'),
+                   ('conversational', 'conversational'), ('basic', 'basic')]
+
+    def __init__(self, env):
+        self.env = env
+
+    def run(self, job, history):
+        text = ' '.join(m['body'] for m in history if m['author'] == 'employer')
+        low = text.lower()
+        card = self._extract(low, job)
+        asked = sum(1 for m in history if m['author'] == 'assistant')
+        missing = []
+        if not card['role']:
+            missing.append('Which role is this for? For example receptionist, barista or sales associate.')
+        if not card['area']:
+            missing.append('Which city and area is the job in?')
+        if not card['availability']:
+            missing.append('Is it full time, part time, shifts or event days?')
+        if not card['pay_min'] and not card['pay_max']:
+            missing.append('What pay range can you offer, and is it per month, day or event?')
+        if not card['start_by']:
+            missing.append('When should they start?')
+        ready = bool(card['role']) and (not missing or asked >= 3 or (card['area'] and (card['pay_min'] or card['pay_max'])))
+        if not card['role']:
+            ready = False
+        if ready:
+            reply = (f"Here is your job card: {card['headcount']} x {card['title']}"
+                     f"{' in ' + card['area'] if card['area'] else ''}. Check the details and video questions, "
+                     f"then publish. You can keep chatting to change anything.")
+        else:
+            reply = missing[0]
+        return {'reply': reply, 'ready': ready, 'job': card}
+
+    def _extract(self, low, job):
+        env = self.env
+        card = job.to_api(detail=True)
+        role = None
+        for r in env['jabjob.role'].search([]):
+            words = [r.name.lower()] + [w.strip().lower() for w in (r.keywords or '').split(',') if w.strip()]
+            if any(re.search(r'\b' + re.escape(w) + r's?\b', low) for w in words):
+                role = r
+                break
+        role = role or job.jabjob_role_id
+        headcount = card.get('headcount') or 1
+        m = re.search(r'\b(\d{1,3})\s+(?:\w+\s+){0,3}?' + (re.escape(role.name.lower()[:5]) if role else r'\w'), low)
+        if m:
+            headcount = int(m.group(1))
+        else:
+            m = re.search(r'\b(' + '|'.join(self.NUMBER_WORDS) + r')\s+(?:\w+\s+)?(?:' +
+                          (re.escape(role.name.lower()[:5]) if role else 'xxxx') + ')', low)
+            if m:
+                headcount = self.NUMBER_WORDS[m.group(1)]
+        area = None
+        # most specific first: "Dubai Marina" before "Dubai"
+        for a in env['jabjob.area'].search([]).sorted(lambda a: -len(a.name)):
+            if re.search(r'\b' + re.escape(a.name.lower()) + r'\b', low):
+                area = a
+                break
+        if not area:
+            for a in env['jabjob.area'].search([]):
+                if a.city.lower() in low and a.name == a.city:
+                    area = a
+                    break
+        area = area or job.area_id
+        langs = {l['code']: l['min_level'] for l in card.get('languages', [])}
+        for lang in env['jabjob.language'].search([]):
+            m = re.search(r'(\w+)\s+' + re.escape(lang.name.lower()), low)
+            if lang.name.lower() in low:
+                level = 'conversational'
+                if m:
+                    for word, lvl in self.LEVEL_WORDS:
+                        if m.group(1) == word:
+                            level = lvl
+                langs[lang.code] = level
+        availability = card.get('availability') or ''
+        for key, words in [('full_time', ['full time', 'full-time']), ('part_time', ['part time', 'part-time']),
+                           ('shifts', ['shift', 'night', 'rotating']), ('event_days', ['event', 'weekend days'])]:
+            if any(w in low for w in words):
+                availability = key
+                break
+        pay_min, pay_max = card['pay']['min'], card['pay']['max']
+        nums = [float(n.replace(',', '')) for n in re.findall(r'(\d[\d,]{2,})\s*(?:egp|aed|usd|\$|pounds|dirham|k)?', low)]
+        nums = [n for n in nums if n >= 100]
+        if nums:
+            pay_min, pay_max = min(nums), max(nums)
+        pay_period = card['pay']['period'] or 'month'
+        if 'per day' in low or 'a day' in low or 'daily' in low:
+            pay_period = 'day'
+        elif 'per event' in low:
+            pay_period = 'event'
+        start_by = card.get('start_by') or ''
+        today = datetime.date.today()
+        if 'next month' in low:
+            start_by = (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1).isoformat()
+        elif 'next week' in low:
+            start_by = (today + datetime.timedelta(days=7)).isoformat()
+        elif 'asap' in low or 'immediately' in low or 'urgent' in low:
+            start_by = today.isoformat()
+        skills = card.get('skills') and [s['name'] for s in card['skills']] or []
+        if role:
+            for s in role.skill_ids:
+                if any(kw in low for kw in s.keyword_list()) and s.name not in skills:
+                    skills.append(s.name)
+        questions = [q['text'] for q in card.get('questions', [])] or (
+            [q.text for q in role.default_question_ids] if role else [])
+        title = role.name if role else (card.get('title') if card.get('title') not in (None, 'New job') else '')
+        return {
+            'title': title or '',
+            'role': role.name if role else '',
+            'skills': skills,
+            'languages': [{'code': c, 'min_level': lvl} for c, lvl in langs.items()],
+            'area': area.display_name if area else (card['area']['name'] if card.get('area') else ''),
+            'availability': availability,
+            'headcount': headcount,
+            'start_by': start_by,
+            'pay_min': pay_min or 0,
+            'pay_max': pay_max or 0,
+            'pay_period': pay_period,
+            'shift_notes': card.get('shift_notes') or '',
+            'vesume_prompt': card.get('vesume_prompt') or (role.vesume_prompt if role else '') or '',
+            'questions': questions,
+        }
+
+
+def apply_job_card(env, job, card):
+    """Write an assistant job card onto an hr.job."""
+    vals = {}
+    role = env['jabjob.role'].search([('name', '=ilike', card.get('role') or '')], limit=1)
+    if role:
+        vals['jabjob_role_id'] = role.id
+    title = (card.get('title') or '').strip() or (role.name if role else '')
+    if title:
+        vals['name'] = title
+    skills = env['jabjob.skill'].search([('name', 'in', card.get('skills') or [])])
+    vals['jabjob_skill_ids'] = [(6, 0, skills.ids)]
+    if card.get('area'):
+        area_name = card['area'].split(',')[0].strip()
+        area = env['jabjob.area'].search([('name', '=ilike', area_name)], limit=1)
+        if area:
+            vals['area_id'] = area.id
+    if card.get('availability'):
+        vals['availability'] = card['availability']
+    vals['headcount'] = max(1, int(card.get('headcount') or 1))
+    vals['no_of_recruitment'] = vals['headcount']
+    if card.get('start_by'):
+        try:
+            vals['start_by'] = datetime.date.fromisoformat(card['start_by'])
+        except ValueError:
+            pass
+    vals['pay_min'] = float(card.get('pay_min') or 0)
+    vals['pay_max'] = float(card.get('pay_max') or 0)
+    if card.get('pay_period'):
+        vals['pay_period'] = card['pay_period']
+    vals['shift_notes'] = card.get('shift_notes') or False
+    if card.get('vesume_prompt'):
+        vals['vesume_prompt'] = card['vesume_prompt']
+    job.write(vals)
+    # languages
+    job.language_req_ids.unlink()
+    for item in card.get('languages') or []:
+        lang = env['jabjob.language'].search([('code', '=', (item.get('code') or '').lower())], limit=1)
+        if lang and item.get('min_level') in LEVEL_ORDER:
+            env['jabjob.job.language'].create({'job_id': job.id, 'language_id': lang.id,
+                                               'min_level': item['min_level']})
+    questions = [q.strip() for q in (card.get('questions') or []) if q and q.strip()]
+    if questions and questions != job.question_ids.mapped('text'):
+        job.question_ids.unlink()
+        for i, q in enumerate(questions[:5]):
+            env['jabjob.job.question'].create({'job_id': job.id, 'sequence': i, 'text': q})
+    return job
+
+
+# ----------------------------------------------------------------------
+# Teleprompter script help (only when the candidate asks)
+# ----------------------------------------------------------------------
+TIDY_PROMPT = """You help a job candidate tidy the script they will read from a teleprompter for a 30 to 60 second video resume.
+Fix grammar, spelling and flow, and keep it between 70 and 150 words so it can be read in under a minute.
+Keep the candidate's own facts and voice. Never add experience, skills, names, numbers or claims that are not in their text.
+Keep the language they wrote in. Return only the tidied script."""
+
+
+def _basic_tidy(script):
+    text = re.sub(r'\s+', ' ', (script or '')).strip()
+    sentences = re.split(r'(?<=[.!?؟])\s+', text)
+    return ' '.join(s[:1].upper() + s[1:] for s in sentences if s)
+
+
+def tidy_script(env, script, role=None):
+    script = (script or '').strip()
+    if not script:
+        return ''
+    if _claude_key(env):
+        try:
+            import anthropic
+            client = anthropic.Anthropic(api_key=_claude_key(env))
+            prompt = script if not role else f'Role: {role.name}\nPrompt: {role.vesume_prompt or ""}\n\nScript:\n{script}'
+            response = client.beta.messages.create(
+                model=os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL,
+                max_tokens=2000,
+                betas=['server-side-fallback-2026-07-01'],
+                fallbacks='default',
+                system=TIDY_PROMPT,
+                messages=[{'role': 'user', 'content': prompt}],
+                output_config={'effort': 'low'},
+            )
+            if response.stop_reason != 'refusal':
+                text = ''.join(b.text for b in response.content if b.type == 'text').strip()
+                if text:
+                    return text
+        except Exception:
+            _logger.exception('Claude script tidy failed; using basic tidy')
+    return _basic_tidy(script)
