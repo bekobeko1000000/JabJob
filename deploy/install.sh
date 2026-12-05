@@ -81,13 +81,27 @@ cat > s3.json <<JSON
 {"identities": [{"name": "jabjob", "credentials": [{"accessKey": "jabjob", "secretKey": "$S3_SECRET_KEY"}],
   "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
 JSON
+# Hosts this server answers: the API, the web app (unless JABJOB_SERVE_APP=0) and the bare
+# domain + www, which redirect to the app (JABJOB_REDIRECT_DOMAINS, default derived).
+APP_HOST=${JABJOB_APP_ORIGIN#*://}; APP_HOST=${APP_HOST%%/*}
+SERVE_APP=${JABJOB_SERVE_APP:-1}
+if [ -z "${JABJOB_REDIRECT_DOMAINS+x}" ] && [ "${APP_HOST#app.}" != "$APP_HOST" ]; then
+  JABJOB_REDIRECT_DOMAINS="${APP_HOST#app.} www.${APP_HOST#app.}"
+fi
+[ "$SERVE_APP" = 1 ] || JABJOB_REDIRECT_DOMAINS=""
+HOSTS="$JABJOB_API_DOMAIN"
+if [ "$SERVE_APP" = 1 ]; then HOSTS="$HOSTS $APP_HOST ${JABJOB_REDIRECT_DOMAINS:-}"; fi
 if [ "${JABJOB_BEHIND_PROXY:-0}" = 1 ]; then
-  SITE=":80"   # plain HTTP on a local port; the server's own web server does HTTPS
+  addr() { local a=""; for h in "$@"; do a="$a${a:+, }http://$h"; done; echo "$a"; }  # the server's own web server does HTTPS
   GLOBAL=$'{\n\tauto_https off\n}\n\n'
 else
-  SITE="$JABJOB_API_DOMAIN"
-  GLOBAL=""; [ -n "${ACME_EMAIL:-}" ] && GLOBAL=$(printf '{\n\temail %s\n}\n\n' "$ACME_EMAIL")$'\n\n'
+  addr() { local a=""; for h in "$@"; do a="$a${a:+, }$h"; done; echo "$a"; }
+  GLOBAL=""
+  if [ -n "${ACME_EMAIL:-}" ]; then GLOBAL=$'\temail '"$ACME_EMAIL"$'\n'; fi
+  if [ "${JABJOB_LOCAL_CERTS:-0}" = 1 ]; then GLOBAL="$GLOBAL"$'\tlocal_certs\n'; fi   # testing without real DNS
+  if [ -n "$GLOBAL" ]; then GLOBAL=$'{\n'"$GLOBAL"$'}\n\n'; fi
 fi
+SITE=$(addr "$JABJOB_API_DOMAIN")
 {
   printf '%s' "$GLOBAL"
   cat <<CADDY
@@ -131,6 +145,26 @@ $SITE {
 	}
 }
 CADDY
+  if [ "$SERVE_APP" = 1 ]; then
+    cat <<CADDY
+
+# The web app (also opened by the Android and iOS app). It reaches the API on its own
+# address (/api, /jabjob-videos), so no CORS is needed there.
+$(addr "$APP_HOST") {
+	encode gzip
+	reverse_proxy web:80 {
+		header_up X-Forwarded-Proto https
+	}
+}
+CADDY
+    if [ -n "${JABJOB_REDIRECT_DOMAINS:-}" ]; then cat <<CADDY
+
+$(addr $JABJOB_REDIRECT_DOMAINS) {
+	redir https://$APP_HOST{uri} permanent
+}
+CADDY
+    fi
+  fi
 } > Caddyfile
 # Readable by the containers (Odoo runs as uid 100), not by other users on the server.
 chown 100:101 odoo.conf && chmod 640 odoo.conf
@@ -138,7 +172,7 @@ chmod 644 s3.json   # only used inside the private Docker network
 
 # 4. DNS check (HTTPS certificates need the domain to point here)
 IP=$(curl -fsS4 https://api.ipify.org 2>/dev/null || true)
-for d in $JABJOB_API_DOMAIN; do
+for d in $HOSTS; do
   got=$(getent ahostsv4 "$d" | awk 'NR==1{print $1}' || true)
   if [ -n "$IP" ] && [ "$got" != "$IP" ]; then
     echo "!! DNS: $d points to '${got:-nothing}', this server is $IP. Add an A record $d -> $IP."
@@ -175,14 +209,14 @@ if [ "${JABJOB_BEHIND_PROXY:-0}" = 1 ]; then
   UP="http://$LOCAL"
   echo
   echo "==> JabJob is running on $UP. Your existing web server must now forward"
-  echo "    $JABJOB_API_DOMAIN to it (keep the Host header: video links are signed with it)."
+  echo "    $HOSTS to it (keep the Host header: video links are signed with it)."
   echo
   echo "    nginx: add /etc/nginx/sites-available/jabjob, link it into sites-enabled, then"
-  echo "    nginx -t && systemctl reload nginx && certbot --nginx -d $JABJOB_API_DOMAIN"
+  echo "    nginx -t && systemctl reload nginx && certbot --nginx$(for h in $HOSTS; do printf ' -d %s' "$h"; done)"
   cat <<NGINX
       server {
           listen 80;
-          server_name $JABJOB_API_DOMAIN;
+          server_name $HOSTS;
           client_max_body_size 300m;          # video uploads
           proxy_request_buffering off;
           proxy_read_timeout 300s;
@@ -195,13 +229,14 @@ if [ "${JABJOB_BEHIND_PROXY:-0}" = 1 ]; then
       }
 NGINX
   echo "    Caddy: add to the Caddyfile, then reload Caddy"
-  printf '      %s {\n          reverse_proxy %s\n      }\n' "$JABJOB_API_DOMAIN" "$LOCAL"
+  printf '      %s {\n          reverse_proxy %s\n      }\n' "$(echo $HOSTS | sed 's/ /, /g')" "$LOCAL"
   echo "    If that web server runs inside Docker, it can't reach 127.0.0.1 on the host: set"
   echo "    JABJOB_LOCAL_BIND=172.17.0.1 in deploy/.env, run this script again, and forward to"
   echo "    http://172.17.0.1:${JABJOB_LOCAL_PORT:-8480}."
 fi
 echo
-echo "==> JabJob API: https://$JABJOB_API_DOMAIN (app: $JABJOB_APP_ORIGIN)"
+echo "==> JabJob app: $JABJOB_APP_ORIGIN$([ "$SERVE_APP" = 1 ] || echo ' (hosted elsewhere)')"
+echo "    API and Odoo back office: https://$JABJOB_API_DOMAIN/odoo"
 [ -z "${JABJOB_OTP_TEST_PHONES:-}" ] && \
   echo "   No SMS gateway yet: add your test phone numbers to JABJOB_OTP_TEST_PHONES in deploy/.env and run this script again."
 exit 0
