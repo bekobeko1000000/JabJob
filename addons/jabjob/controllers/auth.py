@@ -1,4 +1,5 @@
 import os
+import re
 
 from odoo import fields, http
 from odoo.exceptions import AccessDenied
@@ -38,13 +39,14 @@ def _show_code(env, phone):
         return True
     allowed = os.environ.get('JABJOB_OTP_TEST_PHONES') or \
         env['ir.config_parameter'].sudo().get_param('jabjob.otp_test_phones') or ''
-    numbers = set()
-    for raw in allowed.split(','):
-        try:
-            numbers.add(normalise_phone(raw))
-        except Exception:  # noqa: BLE001 - ignore malformed entries
-            continue
-    return phone in numbers
+    # Compare the last 9 digits, so "+20 100 123 4567", "00201001234567" and "01001234567"
+    # all match: testers type their number the way they are used to.
+    tail = re.sub(r'\D', '', phone or '')[-9:]
+    for raw in re.split(r'[,;\n]+', allowed.strip().strip('"\'')):
+        digits = re.sub(r'\D', '', raw)
+        if len(digits) >= 9 and digits[-9:] == tail:
+            return True
+    return False
 
 
 class JabjobAuth(http.Controller):
