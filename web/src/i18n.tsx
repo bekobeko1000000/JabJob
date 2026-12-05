@@ -15,6 +15,7 @@ const en = {
   consent: 'I agree that JabJob stores my videos and shows them to employers. I can delete any video at any time.',
   create_account: 'Create account',
   dev_code: 'Development code',
+  test_number: 'Test number: signed in without an SMS code.',
   sign_out: 'Sign out',
   // candidate
   my_vesumes: 'My Vesumes',
@@ -136,6 +137,7 @@ const ar: Partial<Record<Key, string>> = {
   skills: 'المهارات',
   languages: 'اللغات',
   area: 'المنطقة',
+  test_number: 'رقم تجريبي: تم الدخول بدون رمز SMS.',
   availability: 'المواعيد',
   experience: 'الخبرة',
   expected_pay: 'المرتب المتوقع',

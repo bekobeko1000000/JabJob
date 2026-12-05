@@ -21,9 +21,8 @@ async function login(page, role, phone, name, company) {
   await page.goto(`${BASE}/login?as=${role}`);
   await page.fill('input[type=tel]', phone);
   await page.click('button:has-text("Send code")');
-  const code = (await page.textContent('.dev-note b')).trim();
-  await page.fill('input[autocomplete=one-time-code]', code);
-  await page.click('button:has-text("Continue")');
+  // The server shows codes for test numbers (JABJOB_OTP_DEBUG / _TEST_PHONES): the app then
+  // signs in without the code screen.
   await page.waitForSelector('text=Create account');
   await page.fill('label:has-text("Your name") input', name);
   if (company) await page.fill('label:has-text("Company name") input', company);

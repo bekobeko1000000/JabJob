@@ -47,15 +47,22 @@ export default function Login() {
       const out = await api<{ phone: string; debug_code?: string }>('/auth/otp/request', { phone });
       setPhone(out.phone);
       setDevCode(out.debug_code || '');
-      setStep('code');
+      if (out.debug_code) {
+        // Test number (no SMS yet): use the code straight away, no code screen.
+        setCode(out.debug_code);
+        await check(out.phone, out.debug_code);
+      } else {
+        setStep('code');
+      }
     });
 
-  const verify = () =>
-    run(async () => {
-      const out = await api<{ needs_signup?: boolean }>('/auth/otp/verify', { phone, code });
-      if (out.needs_signup) setStep('signup');
-      else await done();
-    });
+  const check = async (p: string, c: string) => {
+    const out = await api<{ needs_signup?: boolean }>('/auth/otp/verify', { phone: p, code: c });
+    if (out.needs_signup) setStep('signup');
+    else await done();
+  };
+
+  const verify = () => run(() => check(phone, code));
 
   const signup = () =>
     run(async () => {
@@ -97,6 +104,7 @@ export default function Login() {
       )}
       {step === 'signup' && (
         <form onSubmit={(e) => (e.preventDefault(), signup())}>
+          {devCode && <p className="dev-note">{t('test_number')}</p>}
           <label>
             {t('your_name')}
             <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
