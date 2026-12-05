@@ -1,0 +1,160 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, type CandidateStatus, type EmployerApplicant, type Job } from '../../api';
+import HintBox from '../../components/HintBox';
+import VideoPlayer from '../../components/VideoPlayer';
+import { label, useI18n } from '../../i18n';
+
+const TABS: { key: string; statuses: CandidateStatus[]; title: string }[] = [
+  { key: 'short', statuses: ['shortlisted'], title: 'Shortlisted' },
+  { key: 'asked', statuses: ['answer_questions'], title: 'Waiting for answers' },
+  { key: 'answered', statuses: ['answers_sent'], title: 'Compare answers' },
+  { key: 'round2', statuses: ['round2'], title: 'Round 2' },
+  { key: 'hired', statuses: ['hired'], title: 'Hired' },
+];
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
+// Screens E5 (shortlist, send questions), E6 (compare answers, rate),
+// E7 (round 2 invite) and E8 (decide).
+export default function Shortlist() {
+  const { id } = useParams();
+  const { t } = useI18n();
+  const [job, setJob] = useState<Job | null>(null);
+  const [apps, setApps] = useState<EmployerApplicant[]>([]);
+  const [tab, setTab] = useState('short');
+  const [selected, setSelected] = useState<number[]>([]);
+  const [rate, setRate] = useState(1.5);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+
+  const load = () => {
+    api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => setJob(o.job));
+    api<{ applicants: EmployerApplicant[] }>(`/employer/jobs/${id}/applicants`).then((o) => setApps(o.applicants));
+  };
+  useEffect(() => {
+    load();
+  }, [id]);
+  const current = TABS.find((x) => x.key === tab)!;
+  const list = useMemo(() => apps.filter((a) => current.statuses.includes(a.status)), [apps, current]);
+  const count = (statuses: CandidateStatus[]) => apps.filter((a) => statuses.includes(a.status)).length;
+
+  const act = async (fn: () => Promise<any>, msg: string) => {
+    setError('');
+    setInfo('');
+    try {
+      await fn();
+      setSelected([]);
+      setInfo(msg);
+      load();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+  const ids = selected.length ? selected : list.map((a) => a.id);
+  const toggle = (aid: number) => setSelected((s) => (s.includes(aid) ? s.filter((x) => x !== aid) : [...s, aid]));
+  const saveRating = (a: EmployerApplicant, rating?: number, notes?: string) =>
+    api(`/employer/applicants/${a.id}/rate`, { rating, notes }).then((o: any) =>
+      setApps((as) => as.map((x) => (x.id === a.id ? { ...x, ...o.applicant } : x))),
+    );
+
+  if (!job) return <div className="center muted">…</div>;
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <Link to={`/employer/jobs/${job.id}`} className="link">← {job.title}</Link>
+          <h2>{t('shortlist')}</h2>
+        </div>
+        <Link className="btn" to={`/employer/jobs/${job.id}/deck`}>👆 {t('review')}</Link>
+      </div>
+      <div className="tabs">
+        {TABS.map((x) => (
+          <button key={x.key} className={'tab' + (tab === x.key ? ' on' : '')} onClick={() => { setTab(x.key); setSelected([]); }}>
+            {x.title} <span className="count">{count(x.statuses)}</span>
+          </button>
+        ))}
+      </div>
+
+      {list.length > 0 && (
+        <div className="bulk row">
+          {tab === 'short' && (
+            <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids }), 'Questions sent on WhatsApp.')}>
+              🎥 {t('send_questions')} ({ids.length})
+            </button>
+          )}
+          {(tab === 'answered' || tab === 'short') && (
+            <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), 'Invited to round 2.')}>
+              📅 {t('invite_round2')} ({ids.length})
+            </button>
+          )}
+          {tab === 'answered' && (
+            <label className="small">Speed
+              <select value={rate} onChange={(e) => setRate(+e.target.value)}>
+                <option value={1}>1x</option><option value={1.25}>1.25x</option><option value={1.5}>1.5x</option><option value={2}>2x</option>
+              </select>
+            </label>
+          )}
+          <span className="muted small">{selected.length ? `${selected.length} selected` : 'Applies to everyone in this list unless you select some'}</span>
+        </div>
+      )}
+      {tab === 'short' && !!job.questions?.length && (
+        <details className="small"><summary>Questions that will be sent</summary><ol>{job.questions.map((q) => <li key={q.id}>{q.text}</li>)}</ol></details>
+      )}
+      {list.length === 0 && <p className="muted">Nobody here yet.</p>}
+
+      <div className={tab === 'answered' ? 'compare' : 'grid'}>
+        {list.map((a) => {
+          const c = a.candidate!;
+          return (
+            <div key={a.id} className={'card applicant' + (selected.includes(a.id) ? ' selected' : '')}>
+              <div className="row between">
+                <label className="check"><input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} /> <strong>{c.name}</strong></label>
+                <span className="match">{a.match_score}%</span>
+              </div>
+              <div className="muted small">{c.area} · {c.languages.map((l) => `${l.name} ${label(l.level)}`).join(', ')}</div>
+              {tab === 'answered' ? (
+                <div className="answers">
+                  {a.replies.map((r) => (
+                    <div key={r.id} className="answer">
+                      <div className="small"><b>{r.question}</b></div>
+                      <VideoPlayer src={r.play_url} vtt={r.captions_vtt} rate={rate} />
+                      <HintBox video={r} compact />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <VideoPlayer src={c.vesume?.play_url || null} vtt={c.vesume?.captions_vtt} />
+              )}
+              {(tab === 'answered' || tab === 'round2') && (
+                <>
+                  <div className="stars">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button key={n} className={n <= (a.rating || 0) ? 'on' : ''} onClick={() => saveRating(a, n)}>★</button>
+                    ))}
+                  </div>
+                  <textarea rows={2} placeholder={t('notes')} defaultValue={a.notes || ''} onBlur={(e) => saveRating(a, undefined, e.target.value)} />
+                </>
+              )}
+              {tab === 'asked' && a.questions_deadline && <div className="small muted">Answer by {fmt(a.questions_deadline)}</div>}
+              {tab === 'round2' && (
+                <div className="small">
+                  {a.slot ? <>📅 {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">Waiting for the candidate to pick a time</span>}
+                  {a.contact && <div>📞 {a.contact.phone}</div>}
+                </div>
+              )}
+              {(tab === 'round2' || tab === 'answered') && (
+                <div className="row">
+                  <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), `${c.name} hired.`)}>✓ {t('hire')}</button>
+                  <button className="btn ghost" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false }), `${c.name} was sent a polite message.`)}>{t('not_selected')}</button>
+                </div>
+              )}
+              {tab === 'hired' && a.contact && <div className="small">📞 {a.contact.phone}</div>}
+            </div>
+          );
+        })}
+      </div>
+      {info && <p className="success">{info}</p>}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

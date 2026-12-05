@@ -1,0 +1,54 @@
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { useAuth } from './auth';
+import Layout from './components/Layout';
+import Landing from './pages/Landing';
+import Login from './pages/Login';
+import JobLink from './pages/JobLink';
+import SkillCard from './pages/SkillCard';
+import CandidateHome from './pages/candidate/Home';
+import Profile from './pages/candidate/Profile';
+import VesumeNew from './pages/candidate/VesumeNew';
+import Applications from './pages/candidate/Applications';
+import ReplyQuestions from './pages/candidate/ReplyQuestions';
+import EmployerJobs from './pages/employer/Jobs';
+import JobChat from './pages/employer/JobChat';
+import JobOverview from './pages/employer/JobOverview';
+import Deck from './pages/employer/Deck';
+import Shortlist from './pages/employer/Shortlist';
+
+function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
+  const { me, loading } = useAuth();
+  const loc = useLocation();
+  if (loading) return <div className="center muted">…</div>;
+  if (!me) return <Navigate to={`/login?as=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (me.role !== role) return <Navigate to={me.role === 'employer' ? '/employer' : '/me'} replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/j/:token" element={<JobLink />} />
+        <Route path="/card/:slug" element={<SkillCard />} />
+
+        <Route path="/me" element={<Guard role="candidate"><CandidateHome /></Guard>} />
+        <Route path="/me/profile" element={<Guard role="candidate"><Profile /></Guard>} />
+        <Route path="/me/vesume/new" element={<Guard role="candidate"><VesumeNew /></Guard>} />
+        <Route path="/me/applications" element={<Guard role="candidate"><Applications /></Guard>} />
+        <Route path="/me/applications/:id/answer" element={<Guard role="candidate"><ReplyQuestions /></Guard>} />
+
+        <Route path="/employer" element={<Guard role="employer"><EmployerJobs /></Guard>} />
+        <Route path="/employer/jobs/new" element={<Guard role="employer"><JobChat /></Guard>} />
+        <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobChat /></Guard>} />
+        <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />
+        <Route path="/employer/jobs/:id/deck" element={<Guard role="employer"><Deck /></Guard>} />
+        <Route path="/employer/jobs/:id/shortlist" element={<Guard role="employer"><Shortlist /></Guard>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
+  );
+}

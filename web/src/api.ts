@@ -1,0 +1,224 @@
+// Thin client for the JabJob JSON API in Odoo (/api/jabjob/...).
+// The Odoo session cookie authenticates every call; mutating calls carry the
+// X-JabJob header that the server requires as CSRF protection.
+
+export class ApiError extends Error {
+  code: string;
+  status: number;
+  constructor(message: string, code: string, status: number) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+const BASE = '/api/jabjob';
+
+export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
+  const m = method || (body === undefined ? 'GET' : 'POST');
+  const res = await fetch(BASE + path, {
+    method: m,
+    credentials: 'include',
+    headers: m === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* empty or non-JSON body */
+  }
+  if (!res.ok) {
+    const err = data?.error;
+    throw new ApiError(err?.message || `Request failed (${res.status})`, err?.code || 'error', res.status);
+  }
+  return data as T;
+}
+
+// ---------------------------------------------------------------- types
+export type Level = 'basic' | 'conversational' | 'fluent' | 'native';
+
+export interface Catalog {
+  roles: { id: number; name: string; is_casting: boolean; vesume_prompt: string; skill_ids: number[] }[];
+  skills: { id: number; name: string }[];
+  languages: { id: number; name: string; code: string }[];
+  areas: { id: number; name: string; city: string }[];
+  levels: Level[];
+  availability: string[];
+  experience: string[];
+  pay_periods: string[];
+}
+
+export interface Me {
+  id: number;
+  name: string;
+  phone: string;
+  role: 'candidate' | 'employer' | 'staff';
+  lang: string;
+  company?: { id: number; name: string };
+  candidate_id?: number;
+  onboarded?: boolean;
+}
+
+export interface Hints {
+  score: number;
+  reason: string | false;
+  language_level: Level | false;
+  words_per_minute: number;
+  filler_count: number;
+  quality_flags: string[];
+}
+
+export interface Video {
+  id: number;
+  kind: 'vesume' | 'reply';
+  state: 'draft' | 'uploaded' | 'published' | 'deleted';
+  role: { id: number; name: string } | null;
+  question: string | false;
+  question_id: number | null;
+  duration: number;
+  play_url: string | null;
+  captions_vtt: string | false;
+  transcript: string | false;
+  hints: Hints;
+  created: string;
+  script?: string | false;
+  feedback?: string | false;
+  take_count?: number;
+  suggested_skills?: { id: number; name: string }[];
+}
+
+export interface UploadInstructions {
+  method: 'PUT' | 'POST';
+  url: string;
+  headers: Record<string, string>;
+}
+
+export interface Profile {
+  id: number;
+  name: string;
+  phone: string;
+  role_ids: number[];
+  skill_ids: number[];
+  languages: { language_id: number; code: string; level: Level; heard: Level | false }[];
+  area_id: number | null;
+  availability: string | null;
+  start_date: string | null;
+  experience: string | null;
+  pay_min: number;
+  pay_max: number;
+  pay_period: string;
+  currency: string;
+  casting: Record<string, any>;
+  skill_card_slug: string;
+  skill_card_public: boolean;
+  consent: boolean;
+}
+
+export interface Slot {
+  id: number;
+  start: string;
+  duration_minutes: number;
+  mode: 'in_person' | 'video';
+  location: string | false;
+  booked: boolean;
+}
+
+export type CandidateStatus =
+  | 'sent' | 'shortlisted' | 'answer_questions' | 'answers_sent' | 'round2' | 'hired' | 'not_selected';
+
+export interface Application {
+  id: number;
+  job: { id: number; title: string; employer: string; area: string | null };
+  status: CandidateStatus;
+  applied: string;
+  questions_deadline: string | null;
+  questions: { id: number; text: string; max_seconds: number; answer: Video | null }[];
+  slots: Slot[];
+  booked_slot: Slot | null;
+}
+
+export interface Job {
+  id: number;
+  title: string;
+  state: 'draft' | 'published' | 'closed';
+  employer: string;
+  role: { id: number; name: string; is_casting: boolean } | null;
+  skills: { id: number; name: string }[];
+  languages: { id: number; name: string; code: string; min_level: Level }[];
+  area: { id: number; name: string } | null;
+  radius_km: number;
+  availability: string | false;
+  min_experience: string | false;
+  start_by: string | null;
+  headcount: number;
+  pay: { min: number; max: number; period: string; currency: string };
+  shift_notes: string | false;
+  vesume_prompt: string | false;
+  share_token: string;
+  share_url?: string;
+  counts?: Partial<Record<CandidateStatus, number>>;
+  questions?: { id: number; text: string; max_seconds: number }[];
+  is_casting?: boolean;
+  casting_approved?: boolean;
+  casting?: { gender: string | false; age_min: number; age_max: number };
+  chat?: { author: 'employer' | 'assistant'; body: string }[];
+  slots?: Slot[];
+  open?: boolean;
+}
+
+export interface CandidateCard {
+  id: number;
+  name: string;
+  area: string | null;
+  roles: string[];
+  skills: string[];
+  languages: { name: string; code: string; level: Level; heard: Level | false }[];
+  availability: string | false;
+  start_date: string | null;
+  experience: string | false;
+  pay: { min: number; max: number; period: string; currency: string };
+  vesume: Video | null;
+  match?: { score: number; reasons: string[] };
+  casting?: Record<string, any>;
+  applied?: boolean;
+}
+
+export interface EmployerApplicant {
+  id: number;
+  candidate: CandidateCard | null;
+  stage: string;
+  status: CandidateStatus;
+  origin: 'applied' | 'search';
+  match_score: number;
+  rating: number;
+  notes: string | false;
+  questions_deadline: string | null;
+  replies: Video[];
+  slot: Slot | null;
+  contact?: { phone: string; name: string };
+}
+
+// ---------------------------------------------------------------- helpers
+export async function uploadVideo(
+  upload: UploadInstructions,
+  blob: Blob,
+  onProgress?: (pct: number) => void,
+): Promise<void> {
+  // XHR rather than fetch so we can show upload progress on slow mobile data.
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(upload.method, upload.url);
+    const sameOrigin = upload.url.startsWith('/');
+    if (sameOrigin) {
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('X-JabJob', '1');
+    }
+    Object.entries(upload.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    if (!upload.headers?.['Content-Type']) xhr.setRequestHeader('Content-Type', blob.type || 'video/webm');
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((100 * e.loaded) / e.total));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
+    xhr.onerror = () => reject(new Error('Upload failed. Check your connection and try again.'));
+    xhr.send(blob);
+  });
+}

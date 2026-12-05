@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import QRCode from 'qrcode';
+import { api, type Job } from '../../api';
+import { label, useI18n } from '../../i18n';
+import JobCardView from './JobCard';
+
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
+// Screen E2 (share kit) plus the job's pipeline, edits and round 2 slots.
+export default function JobOverview() {
+  const { id } = useParams();
+  const { t } = useI18n();
+  const [job, setJob] = useState<Job | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [prompt, setPrompt] = useState('');
+  const [slot, setSlot] = useState({ start: '', duration_minutes: 30, mode: 'in_person', location: '' });
+  const [error, setError] = useState('');
+  const qrRef = useRef<HTMLCanvasElement>(null);
+
+  const load = () => api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => {
+    setJob(o.job);
+    setQuestions((o.job.questions || []).map((q) => q.text));
+    setPrompt(o.job.vesume_prompt || '');
+  });
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  const link = job ? `${location.origin}/j/${job.share_token}` : '';
+  useEffect(() => {
+    if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link, { width: 180, margin: 1 });
+  }, [link]);
+
+  if (!job) return <div className="center muted">…</div>;
+  const c = job.counts || {};
+
+  const save = async () => {
+    try {
+      await api(`/employer/jobs/${job.id}`, { questions: questions.filter((q) => q.trim()), vesume_prompt: prompt }, 'PUT');
+      setEditing(false);
+      load();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+  const addSlot = async () => {
+    try {
+      const start = new Date(slot.start).toISOString().replace('T', ' ').slice(0, 19);
+      await api(`/employer/jobs/${job.id}/slots`, { slots: [{ ...slot, start }] });
+      setSlot({ ...slot, start: '' });
+      load();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+  const delSlot = async (sid: number) => {
+    await api(`/employer/jobs/${job.id}/slots/${sid}/delete`, {});
+    load();
+  };
+  const downloadPoster = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = '#ff4f5e';
+    g.font = 'bold 64px system-ui';
+    g.fillText("WE'RE HIRING", 80, 160);
+    g.fillStyle = '#fff';
+    g.font = 'bold 84px system-ui';
+    g.fillText(job.title, 80, 280, 920);
+    g.font = '44px system-ui';
+    g.fillText(`${job.employer}${job.area ? ' · ' + job.area.name : ''}`, 80, 360, 920);
+    g.fillText('No CV. Apply with a short video.', 80, 440, 920);
+    g.drawImage(qrRef.current!, 330, 560, 420, 420);
+    g.font = '36px system-ui';
+    g.fillText('Scan to apply', 430, 1050);
+    g.fillStyle = '#94a3b8';
+    g.fillText(link, 80, 1250, 920);
+    const a = document.createElement('a');
+    a.download = `jabjob-${job.share_token}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h2>{job.title}</h2>
+        <div className="row">
+          <Link className="btn primary" to={`/employer/jobs/${job.id}/deck`}>👆 {t('review')}</Link>
+          <Link className="btn" to={`/employer/jobs/${job.id}/shortlist`}>⭐ {t('shortlist')}</Link>
+        </div>
+      </div>
+      <div className="pipeline">
+        <div><b>{c.sent || 0}</b>Applied</div>
+        <div><b>{c.shortlisted || 0}</b>Shortlisted</div>
+        <div><b>{c.answer_questions || 0}</b>Answering</div>
+        <div><b>{c.answers_sent || 0}</b>Answered</div>
+        <div><b>{c.round2 || 0}</b>Round 2</div>
+        <div><b>{c.hired || 0}</b>Hired</div>
+      </div>
+      <div className="two-col top">
+        <div>
+          {editing ? (
+            <div className="card">
+              <label>{t('vesume_prompt')}<textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} /></label>
+              <div className="small"><b>{t('questions')}</b></div>
+              {questions.map((q, i) => (
+                <div className="row" key={i}>
+                  <textarea rows={2} value={q} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? e.target.value : x)))} />
+                  <button className="link danger" onClick={() => setQuestions(questions.filter((_, j) => j !== i))}>✕</button>
+                </div>
+              ))}
+              {questions.length < 5 && <button className="link" onClick={() => setQuestions([...questions, ''])}>+ Add question</button>}
+              <div className="row">
+                <button className="btn primary" onClick={save}>{t('save')}</button>
+                <button className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <JobCardView job={job} />
+              <div className="row">
+                <button className="link" onClick={() => setEditing(true)}>✏️ Edit prompt and questions</button>
+                <Link className="link" to={`/employer/jobs/${job.id}/chat`}>💬 Change by chatting</Link>
+              </div>
+            </>
+          )}
+        </div>
+        <div>
+          <div className="card">
+            <h3>{t('share_kit')}</h3>
+            <div className="row">
+              <input readOnly value={link} />
+              <button className="btn" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>{copied ? t('copied') : t('copy_link')}</button>
+            </div>
+            <div className="row">
+              <canvas ref={qrRef} />
+              <div className="col">
+                <a className="btn" target="_blank" rel="noreferrer"
+                  href={`https://wa.me/?text=${encodeURIComponent(`We're hiring: ${job.title}. No CV, apply with a short video: ${link}`)}`}>WhatsApp</a>
+                <button className="btn" onClick={downloadPoster}>QR poster (PNG)</button>
+              </div>
+            </div>
+          </div>
+          <div className="card">
+            <h3>{t('round2')} slots</h3>
+            {(job.slots || []).map((s) => (
+              <div key={s.id} className="row between small">
+                <span>{fmt(s.start)} · {s.duration_minutes} min · {label(s.mode)} {s.location || ''}</span>
+                {s.booked ? <span className="tag good">{t('booked')}</span> : <button className="link danger" onClick={() => delSlot(s.id)}>✕</button>}
+              </div>
+            ))}
+            <div className="slot-form">
+              <input type="datetime-local" value={slot.start} onChange={(e) => setSlot({ ...slot, start: e.target.value })} />
+              <select value={slot.mode} onChange={(e) => setSlot({ ...slot, mode: e.target.value })}>
+                <option value="in_person">{label('in_person')}</option>
+                <option value="video">{label('video')}</option>
+              </select>
+              <input placeholder="Address or video link" value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
+              <button className="btn" disabled={!slot.start} onClick={addSlot}>{t('add_slot')}</button>
+            </div>
+          </div>
+          {job.state === 'published' && (
+            <button className="link danger" onClick={async () => { if (confirm('Close this job?')) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>Close job</button>
+          )}
+        </div>
+      </div>
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

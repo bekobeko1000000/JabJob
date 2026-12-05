@@ -1,4 +1,6 @@
 import json
+import os
+from unittest.mock import patch
 
 from odoo.tests import HttpCase, tagged
 
@@ -11,6 +13,11 @@ class TestApi(HttpCase):
     def setUp(self):
         super().setUp()
         self.env['ir.config_parameter'].sudo().set_param('jabjob.otp_debug', 'True')
+        # This test uploads through Odoo, so use local storage even when the
+        # container is configured for S3 (S3 is covered by scripts/smoke.py).
+        env_patch = patch.dict(os.environ, {'JABJOB_STORAGE': 'local'})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
 
     def call(self, path, data=None, method=None):
         method = method or ('POST' if data is not None else 'GET')
