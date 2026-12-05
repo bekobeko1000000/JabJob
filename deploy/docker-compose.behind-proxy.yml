@@ -1,0 +1,7 @@
+# Used when the server already runs a web server on ports 80/443 (another site):
+# JabJob's Caddy then takes plain HTTP on a local port only, and that web server
+# forwards api.jabjobs.com here and handles HTTPS. Chosen by deploy/install.sh.
+services:
+  caddy:
+    ports: !override
+      - "${JABJOB_LOCAL_BIND:-127.0.0.1}:${JABJOB_LOCAL_PORT:-8480}:80"

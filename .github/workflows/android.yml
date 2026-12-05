@@ -42,7 +42,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_APP_SERVER_URL: ${{ vars.APP_SERVER_URL }}
+          VITE_APP_SERVER_URL: ${{ vars.APP_SERVER_URL || 'https://app.jabjobs.com' }}
       - run: npx cap sync android
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: web/android

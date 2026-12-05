@@ -25,6 +25,28 @@ def _me():
     return data
 
 
+def _show_code(env, phone):
+    """Show the sign-in code on screen instead of relying on SMS.
+
+    JABJOB_OTP_DEBUG=1 (or the jabjob.otp_debug parameter) does it for everyone:
+    local development only. JABJOB_OTP_TEST_PHONES, a comma-separated list of
+    numbers, does it for just those numbers, so a live server can be tested on
+    phones before an SMS gateway is set up without opening every account.
+    """
+    if os.environ.get('JABJOB_OTP_DEBUG') == '1' or \
+            env['ir.config_parameter'].sudo().get_param('jabjob.otp_debug') == 'True':
+        return True
+    allowed = os.environ.get('JABJOB_OTP_TEST_PHONES') or \
+        env['ir.config_parameter'].sudo().get_param('jabjob.otp_test_phones') or ''
+    numbers = set()
+    for raw in allowed.split(','):
+        try:
+            numbers.add(normalise_phone(raw))
+        except Exception:  # noqa: BLE001 - ignore malformed entries
+            continue
+    return phone in numbers
+
+
 class JabjobAuth(http.Controller):
 
     @route('/auth/otp/request', methods=['POST'], auth='public')
@@ -33,9 +55,8 @@ class JabjobAuth(http.Controller):
         data = body()
         phone, code = request.env['jabjob.otp'].sudo().issue(data.get('phone'))
         out = {'phone': phone, 'sent': True}
-        if os.environ.get('JABJOB_OTP_DEBUG') == '1' or \
-                request.env['ir.config_parameter'].sudo().get_param('jabjob.otp_debug') == 'True':
-            out['debug_code'] = code  # local development only
+        if _show_code(request.env, phone):
+            out['debug_code'] = code
         return out
 
     @route('/auth/otp/verify', methods=['POST'], auth='public')
