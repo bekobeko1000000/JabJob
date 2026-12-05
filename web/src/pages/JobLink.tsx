@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
-import { label, useI18n } from '../i18n';
+import { label, useI18n, tr } from '../i18n';
 
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
 export default function JobLink() {
@@ -16,7 +16,7 @@ export default function JobLink() {
   const [justApplied, setDone] = useState(false);
 
   useEffect(() => {
-    api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError('This job link is not valid.'));
+    api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
   }, [token]);
   useEffect(() => {
     if (me?.role === 'candidate')
@@ -35,7 +35,7 @@ export default function JobLink() {
       await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id });
       setDone(true);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not apply.');
+      setError(e instanceof ApiError ? e.message : tr('could_not_apply'));
     }
   };
   const here = `/j/${token}`;
@@ -54,11 +54,11 @@ export default function JobLink() {
       </div>
       {job.vesume_prompt && (
         <div className="prompt-box">
-          <div className="muted small">What to say in your video</div>
+          <div className="muted small">{tr('what_to_say')}</div>
           {job.vesume_prompt}
         </div>
       )}
-      {!job.open && <p className="error">This job is closed.</p>}
+      {!job.open && <p className="error">{tr('job_closed')}</p>}
       {job.open && done && (
         <p className="success">
           ✓ {t('applied')}. <Link to="/me/applications">{t('my_applications')}</Link>
@@ -84,7 +84,7 @@ export default function JobLink() {
           <>
             <p className="muted small">You will apply with your Vesume: {forRole.role?.name}</p>
             <button className="btn primary block big" onClick={apply}>{t('apply_with_video')}</button>
-            <Link className="link" to={`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`}>Record a new Vesume for this job</Link>
+            <Link className="link" to={`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`}>{tr('record_for_job')}</Link>
           </>
         ) : (
           <button className="btn primary block big" onClick={() => nav(`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`)}>
@@ -92,7 +92,7 @@ export default function JobLink() {
           </button>
         )
       )}
-      {me?.role === 'employer' && <p className="muted">You are signed in as an employer.</p>}
+      {me?.role === 'employer' && <p className="muted">{tr('signed_in_employer')}</p>}
     </div>
   );
 }

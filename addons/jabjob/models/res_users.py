@@ -29,6 +29,8 @@ class ResUsers(models.Model):
         Users = self.sudo().with_context(no_reset_password=True, mail_create_nosubscribe=True)
         portal = self.env.ref('base.group_portal')
         partner_vals = {'name': name or phone, 'phone': phone, 'jabjob_role': role}
+        if lang:
+            partner_vals['jabjob_lang'] = 'ar' if lang.startswith('ar') else 'en'
         if lang and self.env['res.lang']._lang_get(lang):
             partner_vals['lang'] = lang
         if role == 'employer':

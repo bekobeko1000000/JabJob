@@ -15,7 +15,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import paymob
+from ..services import paymob, texts
 
 _logger = logging.getLogger(__name__)
 
@@ -222,8 +222,8 @@ class JabjobPayment(models.Model):
             if pay.user_id:
                 self.env['jabjob.notification'].notify(
                     pay.user_id.partner_id, 'payment',
-                    f'Thank you! Your JabJob {pay.plan_id.name} plan is active until '
-                    f'{fields.Date.to_string(sub.date_end.date())}.')
+                    texts.text('payment', texts.lang_of(pay.user_id.partner_id), plan=pay.plan_id.name,
+                               until=fields.Date.to_string(sub.date_end.date())))
         elif not obj.get('pending'):
             reason = 'Amount does not match' if success else (
                 (obj.get('data') or {}).get('message') or 'Payment declined')

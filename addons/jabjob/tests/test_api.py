@@ -193,6 +193,23 @@ class TestApi(HttpCase):
                             headers={'Content-Type': 'application/json'})
         self.assertEqual(res.status_code, 403)
 
+    def test_app_language(self):
+        self.login('+201000000612', role='candidate', name='Lang', consent=True, lang='ar_001')
+        user = self.env['res.users'].search([('login', '=', '+201000000612')])
+        self.assertEqual(user.partner_id.jabjob_lang, 'ar')
+        status, out = self.call('/auth/lang', {'lang': 'en'})
+        self.assertEqual((status, out['lang']), (200, 'en'))
+        status, out = self.call('/me')
+        self.assertEqual(out['user']['lang'], 'en')
+
+    def test_catalogue_in_arabic(self):
+        status, out = self.call('/catalog?jjlang=ar')
+        names = {r['name'] for r in out['roles']}
+        self.assertIn('موظف استقبال', names)
+        self.assertIn('دبي مارينا، دبي', {a['name'] for a in out['areas']})
+        status, out = self.call('/catalog?jjlang=en')
+        self.assertIn('Front desk receptionist', {r['name'] for r in out['roles']})
+
     def test_delete_account(self):
         self.login('+201000000611', role='candidate', name='Delete Me', consent=True)
         user = self.env['res.users'].search([('login', '=', '+201000000611')])

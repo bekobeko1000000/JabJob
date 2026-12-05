@@ -3,6 +3,8 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..services import texts
+
 STAGE_XMLIDS = {
     'applied': 'jabjob.stage_applied',
     'shortlisted': 'jabjob.stage_shortlisted',
@@ -81,8 +83,8 @@ class HrApplicant(models.Model):
         for app in self:
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'not_selected',
-                f'Thank you for applying to {app.job_id.name}. The employer has chosen other '
-                f'candidates this time. Your Vesume stays live for other jobs.', applicant=app)
+                texts.text('not_selected', texts.lang_of(app.partner_id), job=app.job_id.name),
+                applicant=app)
 
     def jabjob_shortlist(self):
         self.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
@@ -105,11 +107,13 @@ class HrApplicant(models.Model):
                 'questions_sent_date': now,
                 'questions_deadline': now + timedelta(hours=hours),
             })
+            lang = texts.lang_of(app.partner_id)
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'questions',
-                f'Good news: {app.job_id.employer_id.name or "the employer"} shortlisted you for '
-                f'{app.job_id.name}. Please answer {len(app.job_id.question_ids)} short video '
-                f'questions within {hours} hours.', applicant=app)
+                texts.text('questions', lang, job=app.job_id.name, count=len(app.job_id.question_ids),
+                           hours=hours, employer=app.job_id.employer_id.name
+                           or texts.text('employer_fallback', lang)),
+                applicant=app)
 
     def jabjob_missing_questions(self):
         self.ensure_one()
@@ -145,8 +149,7 @@ class HrApplicant(models.Model):
                        'round2_invited_date': fields.Datetime.now()})
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'round2',
-                f'You are invited to a round 2 interview for {app.job_id.name}. '
-                f'Open JabJob to choose a time.', applicant=app)
+                texts.text('round2', texts.lang_of(app.partner_id), job=app.job_id.name), applicant=app)
 
     def jabjob_book_slot(self, slot):
         self.ensure_one()
@@ -167,7 +170,8 @@ class HrApplicant(models.Model):
                 app.write({'stage_id': self._jj_stage('hired').id})
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'hired',
-                    f'Congratulations! You were hired for {app.job_id.name}.', applicant=app)
+                    texts.text('hired', texts.lang_of(app.partner_id), job=app.job_id.name),
+                    applicant=app)
             else:
                 app._jj_refuse()
 

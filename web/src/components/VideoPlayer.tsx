@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { serverUrl } from '../api';
+import { tr } from '../i18n';
 
 // Plays a video with optional WebVTT captions (given as text by the API).
 export default function VideoPlayer({
@@ -42,7 +43,7 @@ export default function VideoPlayer({
     const v = ref.current;
     if (v && v.textTracks[0]) v.textTracks[0].mode = 'showing';
   }, [trackUrl]);
-  if (!src) return <div className={'video-empty ' + (className || '')}>No video</div>;
+  if (!src) return <div className={'video-empty ' + (className || '')}>{tr('no_video')}</div>;
   return (
     <div className={'player ' + (className || '')}>
       <video
@@ -58,10 +59,10 @@ export default function VideoPlayer({
         crossOrigin="anonymous"
         onLoadedMetadata={(e) => (e.currentTarget.playbackRate = rate)}
       >
-        {trackUrl && <track kind="captions" src={trackUrl} srcLang="en" label="Captions" default />}
+        {trackUrl && <track kind="captions" src={trackUrl} srcLang="en" label={tr('captions')} default />}
       </video>
       {isMuted && autoPlay && (
-        <button className="unmute" onClick={() => setMuted(false)} aria-label="Unmute">
+        <button className="unmute" onClick={() => setMuted(false)} aria-label={tr('unmute')}>
           🔇
         </button>
       )}

@@ -18,6 +18,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const out = await api<{ user: Me | null }>('/me');
+    // WhatsApp messages follow the language the person uses the app in
+    const lang = localStorage.getItem('jj_lang') || 'en';
+    if (out.user && out.user.lang !== lang) {
+      api('/auth/lang', { lang }).then(() => { out.user!.lang = lang; }).catch(() => {});
+    }
     setMe(out.user);
     return out.user;
   }, []);

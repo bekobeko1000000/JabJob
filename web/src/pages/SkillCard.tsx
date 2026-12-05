@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { api } from '../api';
 import VideoPlayer from '../components/VideoPlayer';
 import { Tag } from '../components/Chips';
-import { label } from '../i18n';
+import { label, tr } from '../i18n';
 
 // Screen C9: public skill card, shareable on WhatsApp and social profiles.
 export default function SkillCard() {
@@ -11,7 +11,7 @@ export default function SkillCard() {
   const [card, setCard] = useState<any>(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    api(`/public/card/${slug}`).then((o) => setCard(o.card)).catch(() => setError('This skill card is not available.'));
+    api(`/public/card/${slug}`).then((o) => setCard(o.card)).catch(() => setError(tr('card_missing')));
   }, [slug]);
   if (error) return <div className="card narrow error">{error}</div>;
   if (!card) return <div className="center muted">…</div>;
@@ -24,7 +24,7 @@ export default function SkillCard() {
         {card.skills.map((s: string) => <Tag key={s}>{s}</Tag>)}
         {card.languages.map((l: any) => <Tag key={l.name} tone="good">{l.name}: {label(l.level)}</Tag>)}
       </div>
-      <p className="muted small">Made with JabJob · No CV. Show your skill.</p>
+      <p className="muted small">{tr('made_with')}</p>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { Chips } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
 import Recorder, { type Take } from '../../components/Recorder';
 import VideoPlayer from '../../components/VideoPlayer';
-import { useI18n } from '../../i18n';
+import { useI18n, tr } from '../../i18n';
 
 // Screens C4 (script), C4b (record with teleprompter) and C5 (review and publish).
 export default function VesumeNew() {
@@ -87,7 +87,7 @@ export default function VesumeNew() {
           )}
           {role?.vesume_prompt && (
             <div className="prompt-box">
-              <div className="muted small">Prompt</div>
+              <div className="muted small">{tr('prompt')}</div>
               {role.vesume_prompt}
             </div>
           )}
@@ -96,7 +96,7 @@ export default function VesumeNew() {
             rows={8}
             value={script}
             onChange={(e) => setScript(e.target.value)}
-            placeholder="Hello, my name is … I have worked as … I am good at …"
+            placeholder={tr('script_placeholder')}
             dir="auto"
           />
           <div className="row between">
@@ -110,7 +110,7 @@ export default function VesumeNew() {
             </select>
           </label>
           <button className="btn primary block" disabled={!roleId} onClick={() => setStep('record')}>{t('next')} →</button>
-          <button className="link" disabled={!roleId} onClick={() => { setScript(''); setStep('record'); }}>Record without a script</button>
+          <button className="link" disabled={!roleId} onClick={() => { setScript(''); setStep('record'); }}>{tr('record_no_script')}</button>
         </>
       )}
       {step === 'record' && (

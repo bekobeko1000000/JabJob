@@ -6,7 +6,7 @@ import { useAuth } from '../../auth';
 import { Tag } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
-import { label, useI18n } from '../../i18n';
+import { label, useI18n, tr } from '../../i18n';
 
 interface Filters {
   languages: { code: string; min_level: Level }[];
@@ -115,7 +115,7 @@ export default function Deck() {
 
   if (!job || !filters || !catalog) return <div className="center muted">…</div>;
   if (job.state !== 'published')
-    return <div className="card narrow">Publish the job first. <Link to={`/employer/jobs/${job.id}/chat`}>Open the job chat</Link></div>;
+    return <div className="card narrow">{tr('publish_first')} <Link to={`/employer/jobs/${job.id}/chat`}>{tr('open_job_chat')}</Link></div>;
 
   const setLevel = (code: string, level: Level | '') => {
     const rest = filters.languages.filter((l) => l.code !== code);
@@ -145,7 +145,7 @@ export default function Deck() {
       <div className="page-head">
         <div>
           <Link to={`/employer/jobs/${job.id}`} className="link">← {job.title}</Link>
-          <div className="muted small">{total} to review · {reviewed} reviewed this session</div>
+          <div className="muted small">{tr('deck_progress').replace('{total}', String(total)).replace('{reviewed}', String(reviewed))}</div>
         </div>
         <div className="row">
           <button className="btn ghost" onClick={() => setShowFilters((s) => !s)}>⚙ {t('filters')}</button>
@@ -158,14 +158,14 @@ export default function Deck() {
           {catalog.languages.slice(0, 4).map((l) => (
             <label key={l.code}>{l.name} at least
               <select value={filters.languages.find((x) => x.code === l.code)?.min_level || ''} onChange={(e) => setLevel(l.code, e.target.value as Level)}>
-                <option value="">Any</option>
+                <option value="">{tr('any')}</option>
                 {catalog.levels.map((lv) => <option key={lv} value={lv}>{label(lv)}</option>)}
               </select>
             </label>
           ))}
           <label>{t('area')}
             <select value={filters.area_id || ''} onChange={(e) => setFilters({ ...filters, area_id: +e.target.value || null })}>
-              <option value="">Anywhere</option>
+              <option value="">{tr('anywhere')}</option>
               {catalog.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </label>
@@ -174,18 +174,18 @@ export default function Deck() {
           </label>
           <label>{t('availability')}
             <select value={filters.availability || ''} onChange={(e) => setFilters({ ...filters, availability: e.target.value || null })}>
-              <option value="">Any</option>
+              <option value="">{tr('any')}</option>
               {catalog.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
             </select>
           </label>
           <label>Max pay
             <input type="number" min={0} value={filters.max_pay || ''} onChange={(e) => setFilters({ ...filters, max_pay: +e.target.value || null })} />
           </label>
-          <label className="check"><input type="checkbox" checked={filters.strict_role} onChange={(e) => setFilters({ ...filters, strict_role: e.target.checked })} /> Only people who picked this role</label>
+          <label className="check"><input type="checkbox" checked={filters.strict_role} onChange={(e) => setFilters({ ...filters, strict_role: e.target.checked })} /> {tr('only_picked_role')}</label>
           {'gender' in filters && (
             <label>Gender (casting)
               <select value={filters.gender || ''} onChange={(e) => setFilters({ ...filters, gender: e.target.value || null })}>
-                <option value="">Any</option><option value="female">Female</option><option value="male">Male</option>
+                <option value="">{tr('any')}</option><option value="female">{tr('female')}</option><option value="male">{tr('male')}</option>
               </select>
             </label>
           )}
@@ -206,15 +206,15 @@ export default function Deck() {
               onPointerUp={top ? onUp : undefined}
               onPointerCancel={top ? onUp : undefined}
             >
-              {top && drag > 40 && <div className="stamp yes">SHORTLIST</div>}
-              {top && drag < -40 && <div className="stamp no">NO</div>}
+              {top && drag > 40 && <div className="stamp yes">{tr('stamp_yes')}</div>}
+              {top && drag < -40 && <div className="stamp no">{tr('stamp_no')}</div>}
               <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
               <div className="card-info">
                 <div className="row between">
                   <strong>{c.name}</strong>
-                  {c.match && <span className="match">{c.match.score}% match</span>}
+                  {c.match && <span className="match">{tr('pct_match').replace('{n}', String(c.match.score))}</span>}
                 </div>
-                <div className="small">{c.area}{c.applied ? ' · Applied' : ' · From search'}</div>
+                <div className="small">{c.area}{c.applied ? tr('from_applied') : tr('from_search')}</div>
                 <div className="tags">
                   {c.languages.map((l) => <Tag key={l.code} tone="good">{l.name} {label(l.level)}{l.heard ? ` (heard: ${label(l.heard)})` : ''}</Tag>)}
                 </div>
@@ -241,7 +241,7 @@ export default function Deck() {
         <button className="round undo" onClick={undo} aria-label={t('undo')}>↺</button>
         <button className="round yes" onClick={() => swipe('right')} disabled={!current} aria-label={t('shortlist_btn')}>✓</button>
       </div>
-      <p className="muted small center">Drag or use ← → keys · tap the card for details · {t('hint_note')}</p>
+      <p className="muted small center">{tr('deck_help')} {t('hint_note')}</p>
       <ErrorNote error={error} />
     </div>
   );

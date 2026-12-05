@@ -59,6 +59,21 @@ class JabjobRole(models.Model):
 
     _name_uniq = models.Constraint('unique(name)', 'A role with this name already exists.')
 
+    @api.model
+    def _jabjob_load_arabic(self):
+        """Turn on Arabic and load the Egyptian Arabic catalogue names (run on every update)."""
+        from ..services.arabic_catalog import AR
+        Lang = self.env['res.lang'].sudo()
+        if not Lang._lang_get('ar_001'):
+            Lang._activate_lang('ar_001')
+        for xmlid, values in AR.items():
+            rec = self.env.ref(f'jabjob.{xmlid}', raise_if_not_found=False)
+            if not rec:
+                continue
+            for field, text in values.items():
+                if field in rec._fields and rec._fields[field].translate:
+                    rec.sudo().update_field_translations(field, {'ar_001': text})
+
 
 class JabjobRoleQuestion(models.Model):
     _name = 'jabjob.role.question'
@@ -101,19 +116,32 @@ class JabjobLanguage(models.Model):
     _code_uniq = models.Constraint('unique(code)', 'Language code must be unique.')
 
 
+CITY_AR = {'Cairo': 'القاهرة', 'Dubai': 'دبي', 'Riyadh': 'الرياض', 'Giza': 'الجيزة'}
+
+
 class JabjobArea(models.Model):
     _name = 'jabjob.area'
     _description = 'City or district'
     _order = 'city, name'
     _rec_names_search = ['name', 'city']
 
-    name = fields.Char(required=True, help='District, e.g. Dubai Marina.')
+    name = fields.Char(required=True, translate=True, help='District, e.g. Dubai Marina.')
     city = fields.Char(required=True)
     country_id = fields.Many2one('res.country')
     latitude = fields.Float(digits=(9, 6))
     longitude = fields.Float(digits=(9, 6))
 
     @api.depends('name', 'city')
+    @api.depends_context('lang')
     def _compute_display_name(self):
         for area in self:
-            area.display_name = f'{area.name}, {area.city}' if area.name != area.city else area.name
+            city = area.city_label()
+            sep = '، ' if (self.env.context.get('lang') or '').startswith('ar') else ', '
+            area.display_name = f'{area.name}{sep}{city}' if area.name != city else area.name
+
+    def city_label(self):
+        """City name in the reader's language (``city`` itself stays the English filter key)."""
+        self.ensure_one()
+        if (self.env.context.get('lang') or '').startswith('ar'):
+            return CITY_AR.get(self.city, self.city)
+        return self.city

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import { useI18n } from '../i18n';
+import { useI18n, tr } from '../i18n';
 import { changeServerUrl } from '../native';
 
 // Phone number + one-time code. No email, no password (screen C2).
@@ -30,7 +30,7 @@ export default function Login() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+      setError(e instanceof ApiError ? e.message : tr('try_again'));
     } finally {
       setBusy(false);
     }
@@ -45,7 +45,7 @@ export default function Login() {
 
   const requestCode = () =>
     run(async () => {
-      const out = await api<{ phone: string; debug_code?: string; channel?: string }>('/auth/otp/request', { phone });
+      const out = await api<{ phone: string; debug_code?: string; channel?: string }>('/auth/otp/request', { phone, lang: localStorage.getItem('jj_lang') || 'en' });
       setPhone(out.phone);
       setChannel(out.channel === 'whatsapp' ? 'whatsapp' : 'sms');
       setDevCode(out.debug_code || '');

@@ -46,7 +46,7 @@ export default function FindJobs() {
         </select>
         <select value={city} onChange={(e) => setCity(e.target.value)} aria-label={t('all_cities')}>
           <option value="">{t('all_cities')}</option>
-          {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+          {cities.map((c) => <option key={c} value={c}>{catalog?.areas.find((a) => a.city === c)?.city_name || c}</option>)}
         </select>
         <select value={availability} onChange={(e) => setAvailability(e.target.value)} aria-label={t('availability')}>
           <option value="">{t('any_job_type')}</option>

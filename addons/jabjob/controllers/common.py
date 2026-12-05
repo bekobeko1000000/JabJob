@@ -49,6 +49,25 @@ def body():
     return data
 
 
+def reader_lang():
+    """'ar_001' when the app is used in Arabic, else None. The app sends ``?jjlang=``;
+    signed-in people also have a saved language."""
+    lang = request.httprequest.args.get('jjlang')
+    if lang not in ('en', 'ar') and not request.env.user._is_public():
+        lang = request.env.user.partner_id.sudo().jabjob_lang
+    return 'ar_001' if lang == 'ar' else None
+
+
+def _set_reader_lang():
+    """Read catalogue names (roles, skills, areas, plans, hints) in the app's language.
+
+    Only for reads: writes in another language would store a translation instead of the
+    value itself. Read-only POST endpoints (the deck) apply reader_lang() themselves.
+    """
+    if request.httprequest.method in ('GET', 'HEAD') and reader_lang():
+        request.update_context(lang=reader_lang())
+
+
 def api(func):
     """Wrap an endpoint: CSRF header check, JSON errors."""
     @functools.wraps(func)
@@ -57,6 +76,7 @@ def api(func):
             if request.httprequest.method not in ('GET', 'HEAD', 'OPTIONS') and \
                     request.httprequest.headers.get('X-JabJob') != '1':
                 raise ApiError('Missing X-JabJob header.', 403, 'csrf')
+            _set_reader_lang()
             result = func(*args, **kwargs)
             if isinstance(result, (dict, list)):
                 return json_response(result)

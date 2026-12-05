@@ -27,7 +27,10 @@ export function serverUrl(url: string | null): string | null {
 
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
   const m = method || (body === undefined ? 'GET' : 'POST');
-  const res = await fetch(BASE + path, {
+  // Catalogue names (roles, skills, areas) come back in the app's language
+  const lang = localStorage.getItem('jj_lang') === 'ar' ? 'ar' : 'en';
+  const url = BASE + path + (path.includes('?') ? '&' : '?') + 'jjlang=' + lang;
+  const res = await fetch(url, {
     method: m,
     credentials: 'include',
     headers: m === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
@@ -67,7 +70,7 @@ export interface Catalog {
   roles: { id: number; name: string; is_casting: boolean; vesume_prompt: string; skill_ids: number[] }[];
   skills: { id: number; name: string }[];
   languages: { id: number; name: string; code: string }[];
-  areas: { id: number; name: string; city: string }[];
+  areas: { id: number; name: string; city: string; city_name?: string }[];
   levels: Level[];
   availability: string[];
   experience: string[];

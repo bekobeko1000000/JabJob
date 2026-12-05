@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Job } from '../../api';
 import { useAuth } from '../../auth';
-import { useI18n } from '../../i18n';
+import { useI18n, tr } from '../../i18n';
 
 export default function EmployerJobs() {
   const { me } = useAuth();
@@ -21,22 +21,22 @@ export default function EmployerJobs() {
         <Link className="btn primary" to="/employer/jobs/new">+ {t('new_job')}</Link>
       </div>
       {jobs?.length === 0 && (
-        <Link to="/employer/jobs/new" className="banner">Describe your first job in a chat. It takes a minute →</Link>
+        <Link to="/employer/jobs/new" className="banner">{tr('first_job_banner')}</Link>
       )}
       <div className="grid">
         {jobs?.map((j) => (
           <Link key={j.id} to={j.state === 'draft' ? `/employer/jobs/${j.id}/chat` : `/employer/jobs/${j.id}`} className="card job-card">
             <div className="row between">
               <strong>{j.headcount > 1 ? `${j.headcount} × ` : ''}{j.title}</strong>
-              <span className={'tag ' + (j.state === 'published' ? 'good' : 'muted')}>{j.state === 'published' ? 'Open' : j.state === 'draft' ? 'Draft' : 'Closed'}</span>
+              <span className={'tag ' + (j.state === 'published' ? 'good' : 'muted')}>{j.state === 'published' ? tr('job_open') : j.state === 'draft' ? tr('job_draft') : tr('job_closed_tag')}</span>
             </div>
             <div className="muted small">{j.area?.name}</div>
             <div className="counts">
-              <span>{(j.counts?.sent || 0)} new</span>
-              <span>{(j.counts?.shortlisted || 0) + (j.counts?.answer_questions || 0)} shortlisted</span>
-              <span>{j.counts?.answers_sent || 0} answered</span>
-              <span>{j.counts?.round2 || 0} round 2</span>
-              <span>{j.counts?.hired || 0} hired</span>
+              <span>{tr('cnt_new').replace('{n}', String(j.counts?.sent || 0))}</span>
+              <span>{tr('cnt_short_n').replace('{n}', String((j.counts?.shortlisted || 0) + (j.counts?.answer_questions || 0)))}</span>
+              <span>{tr('cnt_answered_n').replace('{n}', String(j.counts?.answers_sent || 0))}</span>
+              <span>{tr('cnt_round2_n').replace('{n}', String(j.counts?.round2 || 0))}</span>
+              <span>{tr('cnt_hired_n').replace('{n}', String(j.counts?.hired || 0))}</span>
             </div>
           </Link>
         ))}

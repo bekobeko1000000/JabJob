@@ -8,6 +8,8 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import AccessDenied, UserError
 
+from ..services import texts
+
 OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
 OTP_MAX_PER_HOUR = 5
@@ -58,7 +60,7 @@ class JabjobOtp(models.Model):
         return hmac.new(secret.encode(), f'{phone}:{code}'.encode(), hashlib.sha256).hexdigest()
 
     @api.model
-    def issue(self, phone, ip=None, send=True):
+    def issue(self, phone, ip=None, send=True, lang='en'):
         """Create a code for this phone and text it (send=False: test numbers, shown on screen).
 
         Limits keep SMS costs and abuse down: 5 codes an hour per phone, 20 per address, and
@@ -88,7 +90,7 @@ class JabjobOtp(models.Model):
         })
         if send:
             self.env['jabjob.notification'].notify(
-                None, 'otp', f'Your JabJob code is {code}. It expires in {OTP_TTL_MINUTES} minutes.',
+                None, 'otp', texts.text('otp', lang, code=code, minutes=OTP_TTL_MINUTES),
                 phone=phone, channel=otp_channel(), secret=code)
         return phone, code
 

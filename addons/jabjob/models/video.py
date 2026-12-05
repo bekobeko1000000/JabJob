@@ -296,8 +296,21 @@ class JabjobVideo(models.Model):
                      'script': False, 'storage_key': False})
 
     # ------------------------------------------------------------------
+    def _reason_in(self, ui_lang):
+        if ui_lang != 'ar' or not self.communication_reason:
+            return self.communication_reason
+        return ai.reason_text(self.language_level, self.language_code or 'en', self.words_per_minute,
+                              self.filler_count, self.transcript_source or 'none', 'ar')
+
+    def _feedback_in(self, ui_lang):
+        if ui_lang != 'ar' or not self.feedback_private:
+            return self.feedback_private
+        return ai.private_feedback({'words_per_minute': self.words_per_minute, 'filler_count': self.filler_count,
+                                    'quality_flags': self.quality_flags}, self.kind, 'ar')
+
     def to_api(self, for_candidate=False):
         self.ensure_one()
+        ui_lang = 'ar' if (self.env.context.get('lang') or '').startswith('ar') else 'en'
         data = {
             'id': self.id,
             'kind': self.kind,
@@ -313,7 +326,7 @@ class JabjobVideo(models.Model):
             'transcript': self.transcript,
             'hints': {
                 'score': self.communication_score,
-                'reason': self.communication_reason,
+                'reason': self._reason_in(ui_lang),
                 'language_level': self.language_level,
                 'words_per_minute': self.words_per_minute,
                 'filler_count': self.filler_count,
@@ -323,7 +336,7 @@ class JabjobVideo(models.Model):
         }
         if for_candidate:
             data['script'] = self.script
-            data['feedback'] = self.feedback_private
+            data['feedback'] = self._feedback_in(ui_lang)
             data['take_count'] = self.take_count
             data['suggested_skills'] = [{'id': s.id, 'name': s.name} for s in self.suggested_skill_ids]
         return data

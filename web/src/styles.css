@@ -187,7 +187,8 @@ section { margin-bottom: 1rem; }
 .pipeline div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .6rem; text-align: center; font-size: .8rem; color: var(--muted); }
 .pipeline b { display: block; font-size: 1.4rem; color: var(--ink); }
 @media (max-width: 720px) { .pipeline { grid-template-columns: repeat(3, 1fr); } }
-.slot-form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
+.slot-form > * { min-width: 0; }
+.slot-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; margin-top: .6rem; }
 
 .chat-page { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; align-items: start; }
 @media (max-width: 820px) { .chat-page { grid-template-columns: 1fr; } }
@@ -245,7 +246,7 @@ canvas, img, video { max-width: 100%; }
 @media (max-width: 640px) {
   .topbar { padding: .55rem .9rem; gap: .6rem; }
   .topbar .top-nav { display: none; }
-  .topbar-right { margin-left: auto; }
+  .topbar-right { margin-inline-start: auto; }
   .topbar-right { font-size: .9rem; }
   main { padding: .8rem .8rem 1rem; }
   .has-tabs main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
@@ -306,3 +307,7 @@ canvas, img, video { max-width: 100%; }
 .legal-links a { color: inherit; }
 .center { text-align: center; }
 .topbar-right a.link { text-decoration: none; }
+
+/* Arabic screens show English user content (job titles, questions) too: let each paragraph
+   take the direction of its own text so punctuation stays at the right end. */
+[dir='rtl'] :is(p, li, h1, h2, h3, h4, blockquote, .prompt, .muted, strong) { unicode-bidi: plaintext; }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Application } from '../../api';
-import { label, useI18n } from '../../i18n';
+import { label, useI18n, tr } from '../../i18n';
 
-const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
 // Screens C6 (status per job) and C8 (pick a round 2 slot).
 export default function Applications() {
@@ -52,7 +52,7 @@ export default function Applications() {
               ) : (
                 <>
                   <div className="small"><b>{t('pick_slot')}</b></div>
-                  {a.slots.length === 0 && <p className="muted small">The employer will add times soon.</p>}
+                  {a.slots.length === 0 && <p className="muted small">{tr('times_soon')}</p>}
                 </>
               )}
               <div className="slots">

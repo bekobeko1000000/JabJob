@@ -9,13 +9,17 @@ from .common import ApiError, api, body, current_role, route
 from ..models.otp import normalise_phone, otp_channel
 
 
+def _lang(value):
+    return value if value in ('en', 'ar') else 'en'
+
+
 def _me():
     role = current_role()
     if not role:
         return {'user': None}
     user = request.env.user
     data = {'user': {'id': user.id, 'name': user.name, 'phone': user.partner_id.phone or user.login,
-                     'role': role, 'lang': user.lang}}
+                     'role': role, 'lang': user.partner_id.jabjob_lang or 'en'}}
     cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
     if role == 'employer':
         org = user.partner_id.commercial_partner_id
@@ -63,7 +67,7 @@ class JabjobAuth(http.Controller):
         # and no SMS; everyone else gets a real message.
         show = _show_code(request.env, phone)
         phone, code = request.env['jabjob.otp'].sudo().issue(
-            phone, ip=request.httprequest.remote_addr, send=not show)
+            phone, ip=request.httprequest.remote_addr, send=not show, lang=_lang(data.get('lang')))
         out = {'phone': phone, 'sent': not show, 'channel': otp_channel()}
         if show:
             out['debug_code'] = code
@@ -156,6 +160,14 @@ class JabjobAuth(http.Controller):
         user.sudo().jabjob_delete_account()
         return {'ok': True}
 
+    @route('/auth/lang', methods=['POST'], auth='user')
+    @api
+    def set_lang(self):
+        """Language of this person's WhatsApp/SMS messages; the app keeps it in step."""
+        lang = _lang(body().get('lang'))
+        request.env.user.partner_id.sudo().jabjob_lang = lang
+        return {'ok': True, 'lang': lang}
+
     @route('/auth/logout', methods=['POST'], auth='public')
     @api
     def logout(self):
@@ -174,7 +186,7 @@ class JabjobAuth(http.Controller):
             'skills': [{'id': s.id, 'name': s.name} for s in env['jabjob.skill'].sudo().search([])],
             'languages': [{'id': l.id, 'name': l.name, 'code': l.code}
                           for l in env['jabjob.language'].sudo().search([])],
-            'areas': [{'id': a.id, 'name': a.display_name, 'city': a.city}
+            'areas': [{'id': a.id, 'name': a.display_name, 'city': a.city, 'city_name': a.city_label()}
                       for a in env['jabjob.area'].sudo().search([])],
             'levels': ['basic', 'conversational', 'fluent', 'native'],
             'availability': ['full_time', 'part_time', 'shifts', 'event_days'],

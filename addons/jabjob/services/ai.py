@@ -166,7 +166,7 @@ def communication_hints(transcript, duration, lang='en', source='stt', kind='ves
     if not transcript or not duration:
         return {'quality_flags': ','.join(flags), 'words_per_minute': 0, 'filler_count': 0,
                 'communication_score': 0, 'language_level': False,
-                'communication_reason': 'No transcript yet, so no communication hint.'}
+                'communication_reason': reason_text(False, lang, 0, 0, 'none')}
 
     wpm = int(round(words / (duration / 60.0))) if duration else 0
     fillers = count_fillers(transcript, lang) if source == 'stt' else 0
@@ -196,47 +196,83 @@ def communication_hints(transcript, duration, lang='en', source='stt', kind='ves
     else:
         level = 'basic'
 
-    lang_name = {'en': 'English', 'ar': 'Arabic', 'fr': 'French'}.get(lang, lang)
-    pace = 'good pace' if 110 <= wpm <= 170 else ('slow pace' if wpm < 110 else 'fast pace')
     if source == 'script':
         # a read script says little about language level, so give delivery only
         level = False
-        parts = [f'Delivery hint: {wpm} words a minute, {pace}']
-    else:
-        parts = [f'{level.capitalize()} {lang_name} (hint)', f'{wpm} words a minute, {pace}']
-    if source == 'stt':
-        parts.append(f'{fillers} filler word{"s" if fillers != 1 else ""}')
-    else:
-        parts.append('read from the teleprompter')
     return {
         'words_per_minute': wpm,
         'filler_count': fillers,
         'communication_score': score,
         'language_level': level,
-        'communication_reason': ', '.join(parts),
+        'communication_reason': reason_text(level, lang, wpm, fillers, source),
         'quality_flags': ','.join(flags),
     }
 
 
-def private_feedback(hints, kind):
-    tips = []
+LANG_NAMES = {'en': ('English', 'إنجليزي'), 'ar': ('Arabic', 'عربي'), 'fr': ('French', 'فرنساوي')}
+LEVEL_NAMES = {'basic': ('Basic', 'مبتدئ'), 'conversational': ('Conversational', 'محادثة'),
+               'fluent': ('Fluent', 'بطلاقة'), 'native': ('Native', 'لغة أم')}
+
+
+def reason_text(level, spoken_lang, wpm, fillers, source, ui_lang='en'):
+    """The one-line hint shown next to a video, in English or Egyptian Arabic."""
+    ar = ui_lang == 'ar'
+    if source == 'none' or not wpm:
+        return 'لسه مفيش نص للفيديو، فمفيش تلميح.' if ar else 'No transcript yet, so no communication hint.'
+    if 110 <= wpm <= 170:
+        pace = 'سرعة كويسة' if ar else 'good pace'
+    elif wpm < 110:
+        pace = 'بطيء شوية' if ar else 'slow pace'
+    else:
+        pace = 'سريع شوية' if ar else 'fast pace'
+    speed = f'{wpm} كلمة في الدقيقة، {pace}' if ar else f'{wpm} words a minute, {pace}'
+    if source == 'script' or not level:
+        parts = [('تلميح عن الإلقاء: ' if ar else 'Delivery hint: ') + speed]
+    else:
+        lname = LANG_NAMES.get(spoken_lang, (spoken_lang, spoken_lang))[1 if ar else 0]
+        lvl = LEVEL_NAMES.get(level, (level, level))[1 if ar else 0]
+        parts = [f'{lname} {lvl} (تلميح)' if ar else f'{lvl} {lname} (hint)', speed]
+    if source == 'stt':
+        if ar:
+            parts.append(f'{fillers} كلمات حشو')
+        else:
+            parts.append(f'{fillers} filler word{"s" if fillers != 1 else ""}')
+    else:
+        parts.append('قرا من التليبرومبتر' if ar else 'read from the teleprompter')
+    return ('، ' if ar else ', ').join(parts)
+
+
+FEEDBACK = {
+    'too_short': ('Your video is short. Aim for 30 to 60 seconds so employers hear enough.',
+                  'الفيديو قصير. خليه من 30 لـ 60 ثانية عشان صاحب الشغل يسمع كفاية.'),
+    'too_long': ('Your video is a little long. Keep it under 60 seconds for a Vesume, 90 for an answer.',
+                 'الفيديو طويل شوية. خليه أقل من 60 ثانية للـ Vesume و90 للإجابة.'),
+    'no_speech': ('We could not hear speech. Check your microphone and record somewhere quiet.',
+                  'مسمعناش كلام. اتأكد من المايك وسجّل في مكان هادي.'),
+    'slow': ('Try speaking a little faster and with more energy.', 'حاول تتكلم أسرع شوية وبحماس أكتر.'),
+    'fast': ('Slow down slightly so every word is clear.', 'هدّي السرعة شوية عشان كل كلمة تبقى واضحة.'),
+    'fillers': ('Try to cut filler words such as "um" and "like". A short pause sounds better.',
+                'حاول تقلل كلمات الحشو زي "إممم" و"يعني". سكتة قصيرة أحسن.'),
+    'good_vesume': ('Clear and well paced. Nice work!', 'واضح وسرعتك مظبوطة. شغل حلو!'),
+    'good_answer': ('Clear answer. Nice work!', 'إجابة واضحة. شغل حلو!'),
+}
+
+
+def private_feedback(hints, kind, ui_lang='en'):
+    i = 1 if ui_lang == 'ar' else 0
+    keys = []
     wpm = hints.get('words_per_minute') or 0
     flags = (hints.get('quality_flags') or '').split(',')
-    if 'too_short' in flags:
-        tips.append('Your video is short. Aim for 30 to 60 seconds so employers hear enough.')
-    if 'too_long' in flags:
-        tips.append('Your video is a little long. Keep it under 60 seconds for a Vesume, 90 for an answer.')
-    if 'no_speech' in flags:
-        tips.append('We could not hear speech. Check your microphone and record somewhere quiet.')
+    keys += [f for f in ('too_short', 'too_long', 'no_speech') if f in flags]
     if wpm and wpm < 100:
-        tips.append('Try speaking a little faster and with more energy.')
+        keys.append('slow')
     if wpm > 180:
-        tips.append('Slow down slightly so every word is clear.')
+        keys.append('fast')
     if (hints.get('filler_count') or 0) > 3:
-        tips.append('Try to cut filler words such as "um" and "like". A short pause sounds better.')
-    if not tips:
-        tips.append('Clear and well paced. Nice work!' if kind == 'vesume' else 'Clear answer. Nice work!')
-    return ' '.join(tips)
+        keys.append('fillers')
+    if not keys:
+        keys.append('good_vesume' if kind == 'vesume' else 'good_answer')
+    return ' '.join(FEEDBACK[k][i] for k in keys)
 
 
 def suggest_skills(env, transcript, role=None):

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
+import { tr } from '../i18n';
 
 const DURATION = 1900; // ms until the app continues; the fade-out takes the last 300 ms
 
@@ -17,7 +18,7 @@ export default function LaunchSplash({ onDone, fade = true }: { onDone: () => vo
   return (
     <div className={'launch' + (leaving ? ' leaving' : '')} aria-hidden="true">
       <Logo width={200} className="animated" />
-      <p className="launch-tag">No CV. Show your skill.</p>
+      <p className="launch-tag">{tr('tagline')}</p>
     </div>
   );
 }

@@ -79,6 +79,15 @@ class TestMessaging(TransactionCase):
         self.assertIn('••••••', msg.body)
         self.assertFalse(msg.retryable)
 
+    def test_messages_follow_app_language(self):
+        self.env['jabjob.otp'].issue('+201001234570', lang='ar')
+        msg = self.Outbox.search([('phone', '=', '+201001234570'), ('kind', '=', 'otp')], limit=1)
+        self.assertIn('كود JabJob', msg.body)
+        partner = self.env['res.partner'].create({'name': 'Mona', 'phone': '+201001234571', 'jabjob_lang': 'ar'})
+        from ..services import texts
+        self.assertIn('مبروك', texts.text('hired', texts.lang_of(partner), job='Receptionist'))
+        self.assertTrue(texts.text('hired', texts.lang_of(self.env['res.partner']), job='X').startswith('Congrat'))
+
     def test_otp_limits_and_countries(self):
         from odoo.exceptions import UserError
         from ..models.otp import normalise_phone
