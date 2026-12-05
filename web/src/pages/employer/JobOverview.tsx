@@ -1,3 +1,4 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -171,7 +172,7 @@ export default function JobOverview() {
           )}
         </div>
       </div>
-      {error && <p className="error">{error}</p>}
+      <ErrorNote error={error} />
     </div>
   );
 }

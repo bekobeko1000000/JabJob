@@ -35,6 +35,8 @@ class JabjobSwipe(models.Model):
                         prev_active=applicant.active)
         if direction == 'right':
             if not applicant:
+                # Shortlisting someone who did not apply uses one of the plan's shortlists
+                self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock')
                 applicant = self.env['jabjob.candidate'].create_application(
                     candidate, job, origin='search', stage_key='shortlisted')
                 vals.update(applicant_id=applicant.id, created_applicant=True)

@@ -199,6 +199,12 @@ async function record(page, seconds) {
     console.log('video check:', JSON.stringify(info));
   }
 
+  // Employer plan page: current plan, usage and the plans to buy
+  await emp.goto(`${BASE}/employer/plan`);
+  await emp.waitForSelector('.plans .plan:has-text("Basic")');
+  await emp.click('.segmented button:nth-child(2)');
+  await shot(emp, '15-employer-plan');
+
   // Public job link page
   const anon = await mk();
   await anon.goto(shareLink);

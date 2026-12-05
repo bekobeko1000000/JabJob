@@ -227,6 +227,26 @@ With the `log` stub nothing leaves the server; messages appear in the Odoo log.
 Before launch with the `meta` gateway, get a WhatsApp message template approved for each message
 kind: WhatsApp only allows free text within 24 hours of the person writing to you.
 
+### Plans and payments
+
+Employers see their plan, usage and the plans to buy under **Plan** in the app. Plans (Free, Starter,
+Basic, Growth, Business, Enterprise, in EGP ex-VAT) are editable in Recruitment → Configuration →
+JabJob → Plans. Paying goes through Paymob's hosted checkout (cards and wallets); Paymob calls
+`/api/jabjob/paymob/callback`, which is checked with the HMAC secret before the plan is switched on.
+Repeated callbacks are ignored, a wrong amount is refused, and a refund ends the plan.
+Limits (open jobs and candidates shortlisted from search per 30 days; applicants who applied
+themselves are free) apply only with `JABJOB_BILLING=1`. Staff can give a plan by hand in
+Recruitment → JabJob → Employer plans. Payments are listed in Recruitment → JabJob → Payments.
+
+| Variable | Meaning |
+|---|---|
+| `JABJOB_PAYMOB_SECRET_KEY`, `JABJOB_PAYMOB_PUBLIC_KEY`, `JABJOB_PAYMOB_HMAC_SECRET` | From Paymob → Developers → API keys. |
+| `JABJOB_PAYMOB_INTEGRATION_IDS` | Payment integration ids to offer (card, wallet), comma separated. |
+| `JABJOB_PAYMOB_BASE_URL` | Default `https://accept.paymob.com` (UAE: `https://uae.paymob.com`). |
+| `JABJOB_VAT_PERCENT` | VAT added at checkout, default 0. |
+| `JABJOB_BILLING` | `1` applies plan limits. |
+| `JABJOB_SALES_WHATSAPP` | Number for the "Talk to us" button. |
+
 ### Videos
 
 After each upload, a background job (Odoo cron "JabJob: compress new videos and make thumbnails", started
@@ -264,5 +284,5 @@ BuildKit secret: `docker build --secret id=ca,src=/path/to/ca.crt ...`. Both Doc
 
 - WhatsApp and SMS gateways are written and unit-tested with mocked providers, but not yet tried with a live Twilio or Meta account. WhatsApp templates are not set up.
 - Live speech to text and the Claude assistant were not tested against the real APIs (no keys in the build environment); offline fallbacks are tested.
-- Payments and plans; connector to employers' own Odoo; push notifications in the app.
+- Live Paymob payment not yet tried (tested with Paymob's documented callback and HMAC); connector to employers' own Odoo; push notifications in the app.
 - Dubai role templates (Cairo's 15 are in; Dubai follows the Cairo pilot). The area list needs business review.

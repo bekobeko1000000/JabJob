@@ -19,3 +19,7 @@ access_jabjob_skill_user,jabjob.skill user,model_jabjob_skill,base.group_user,1,
 access_jabjob_language_user,jabjob.language user,model_jabjob_language,base.group_user,1,0,0,0
 access_jabjob_area_user,jabjob.area user,model_jabjob_area,base.group_user,1,0,0,0
 access_jabjob_otp_system,jabjob.otp system,model_jabjob_otp,base.group_system,1,1,1,1
+access_jabjob_plan_recruiter,jabjob.plan recruiter,model_jabjob_plan,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_subscription_recruiter,jabjob.subscription recruiter,model_jabjob_subscription,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_payment_recruiter,jabjob.payment recruiter,model_jabjob_payment,hr_recruitment.group_hr_recruitment_user,1,0,0,0
+access_jabjob_payment_manager,jabjob.payment manager,model_jabjob_payment,hr_recruitment.group_hr_recruitment_manager,1,1,0,0

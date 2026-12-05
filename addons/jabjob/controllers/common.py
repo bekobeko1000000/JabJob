@@ -19,6 +19,8 @@ from odoo import http
 from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationError
 from odoo.http import request
 
+from ..models.billing import PlanLimit
+
 _logger = logging.getLogger(__name__)
 
 PREFIX = '/api/jabjob'
@@ -62,6 +64,9 @@ def api(func):
         except ApiError as exc:
             request.env.cr.rollback()
             return json_response({'error': {'code': exc.code, 'message': str(exc)}}, exc.status)
+        except PlanLimit as exc:
+            request.env.cr.rollback()
+            return json_response({'error': {'code': 'plan_limit', 'message': exc.args[0]}}, 402)
         except (UserError, ValidationError) as exc:
             request.env.cr.rollback()
             return json_response({'error': {'code': 'user_error', 'message': exc.args[0]}}, 400)

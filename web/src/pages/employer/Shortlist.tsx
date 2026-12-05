@@ -1,3 +1,4 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type CandidateStatus, type EmployerApplicant, type Job } from '../../api';
@@ -154,7 +155,7 @@ export default function Shortlist() {
         })}
       </div>
       {info && <p className="success">{info}</p>}
-      {error && <p className="error">{error}</p>}
+      <ErrorNote error={error} />
     </div>
   );
 }

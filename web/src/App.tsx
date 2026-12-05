@@ -18,6 +18,7 @@ import JobChat from './pages/employer/JobChat';
 import JobOverview from './pages/employer/JobOverview';
 import Deck from './pages/employer/Deck';
 import Shortlist from './pages/employer/Shortlist';
+import EmployerPlan from './pages/employer/Plan';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
   const { me, loading } = useAuth();
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />
         <Route path="/employer/jobs/:id/deck" element={<Guard role="employer"><Deck /></Guard>} />
+        <Route path="/employer/plan" element={<Guard role="employer"><EmployerPlan /></Guard>} />
         <Route path="/employer/jobs/:id/shortlist" element={<Guard role="employer"><Shortlist /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

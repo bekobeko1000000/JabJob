@@ -1,3 +1,4 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type CandidateCard, type Job, type Level } from '../../api';
@@ -241,7 +242,7 @@ export default function Deck() {
         <button className="round yes" onClick={() => swipe('right')} disabled={!current} aria-label={t('shortlist_btn')}>✓</button>
       </div>
       <p className="muted small center">Drag or use ← → keys · tap the card for details · {t('hint_note')}</p>
-      {error && <p className="error">{error}</p>}
+      <ErrorNote error={error} />
     </div>
   );
 }

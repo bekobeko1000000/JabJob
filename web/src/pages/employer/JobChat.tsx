@@ -1,3 +1,4 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, type Job } from '../../api';
@@ -79,7 +80,7 @@ export default function JobChat() {
           />
           <button className="btn primary" disabled={busy || !text.trim()}>{t('send')}</button>
         </form>
-        {error && <p className="error">{error}</p>}
+        <ErrorNote error={error} />
       </div>
       <aside>
         {job ? <JobCardView job={job} /> : <div className="card muted">The job card appears here as you chat.</div>}

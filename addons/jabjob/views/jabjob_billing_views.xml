@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="jabjob_plan_view_list" model="ir.ui.view">
+        <field name="name">jabjob.plan.list</field>
+        <field name="model">jabjob.plan</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="currency"/>
+                <field name="price_month"/>
+                <field name="price_quarter"/>
+                <field name="price_year"/>
+                <field name="jobs_per_month"/>
+                <field name="unlocks_per_month"/>
+                <field name="users"/>
+                <field name="is_free"/>
+                <field name="highlight"/>
+                <field name="contact_sales"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_plan_action" model="ir.actions.act_window">
+        <field name="name">Plans</field>
+        <field name="res_model">jabjob.plan</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="jabjob_subscription_view_list" model="ir.ui.view">
+        <field name="name">jabjob.subscription.list</field>
+        <field name="model">jabjob.subscription</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="employer_id"/>
+                <field name="plan_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="payment_id" readonly="1"/>
+                <field name="note" placeholder="e.g. given free for the pilot"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_subscription_action" model="ir.actions.act_window">
+        <field name="name">Employer plans</field>
+        <field name="res_model">jabjob.subscription</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Paid plans appear here automatically. Add a line to give an employer a plan yourself (e.g. pilot customers).</p></field>
+    </record>
+
+    <record id="jabjob_payment_view_list" model="ir.ui.view">
+        <field name="name">jabjob.payment.list</field>
+        <field name="model">jabjob.payment</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-success="state == 'paid'" decoration-danger="state == 'failed'"
+                  decoration-muted="state == 'pending'">
+                <field name="create_date"/>
+                <field name="reference"/>
+                <field name="employer_id"/>
+                <field name="plan_id"/>
+                <field name="months"/>
+                <field name="amount" sum="Total"/>
+                <field name="vat_amount" optional="hide"/>
+                <field name="currency"/>
+                <field name="state" widget="badge" decoration-success="state == 'paid'" decoration-danger="state == 'failed'"/>
+                <field name="paymob_transaction_id" optional="show"/>
+                <field name="error" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_payment_view_search" model="ir.ui.view">
+        <field name="name">jabjob.payment.search</field>
+        <field name="model">jabjob.payment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="employer_id"/>
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="by_plan" string="Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="by_month" string="Month" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_payment_action" model="ir.actions.act_window">
+        <field name="name">Payments</field>
+        <field name="res_model">jabjob.payment</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

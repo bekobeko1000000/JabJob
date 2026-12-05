@@ -47,6 +47,7 @@ class HrJob(models.Model):
     share_token = fields.Char(default=lambda s: secrets.token_urlsafe(9), copy=False, index=True)
     chat_message_ids = fields.One2many('jabjob.chat.message', 'job_id', string='Job chat')
     slot_ids = fields.One2many('jabjob.slot', 'job_id', string='Round 2 slots')
+    jabjob_published_date = fields.Datetime('First published', copy=False, index=True)
     swipe_ids = fields.One2many('jabjob.swipe', 'job_id', string='Swipes')
 
     _share_token_uniq = models.Constraint('unique(share_token)', 'Share link must be unique.')
@@ -61,8 +62,14 @@ class HrJob(models.Model):
                 raise UserError('Pick a role before publishing.')
             if not job.question_ids:
                 raise UserError('Add at least one video reply question.')
-            job.write({'jabjob_state': 'published', 'is_published': True}
-                      if 'is_published' in job._fields else {'jabjob_state': 'published'})
+            vals = {'jabjob_state': 'published'}
+            if 'is_published' in job._fields:
+                vals['is_published'] = True
+            if not job.jabjob_published_date:
+                # Opening a new job uses one of the plan's jobs (re-opening a closed one does not)
+                self.env['jabjob.subscription'].check_quota(job.employer_id, 'job')
+                vals['jabjob_published_date'] = fields.Datetime.now()
+            job.write(vals)
 
     def action_jabjob_close(self):
         self.write({'jabjob_state': 'closed'})

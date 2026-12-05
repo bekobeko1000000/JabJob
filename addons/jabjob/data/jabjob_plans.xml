@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egypt plans, ex-VAT, from the pricing sheet (40% below Wuzzuf). Editable in
+     Recruitment > Configuration > JabJob > Plans; not overwritten on update. -->
+<odoo noupdate="1">
+    <record id="plan_free" model="jabjob.plan">
+        <field name="code">free</field><field name="name">Free</field><field name="sequence">1</field>
+        <field name="is_free" eval="True"/>
+        <field name="jobs_per_month">1</field><field name="unlocks_per_month">3</field><field name="users">1</field>
+    </record>
+    <record id="plan_starter" model="jabjob.plan">
+        <field name="code">starter</field><field name="name">Starter</field><field name="sequence">2</field>
+        <field name="price_month">1400</field><field name="price_quarter">4000</field><field name="price_year">15000</field>
+        <field name="jobs_per_month">1</field><field name="unlocks_per_month">10</field><field name="users">1</field>
+    </record>
+    <record id="plan_basic" model="jabjob.plan">
+        <field name="code">basic</field><field name="name">Basic</field><field name="sequence">3</field>
+        <field name="price_month">2800</field><field name="price_quarter">8000</field><field name="price_year">30500</field>
+        <field name="jobs_per_month">2</field><field name="unlocks_per_month">20</field><field name="users">1</field>
+        <field name="highlight" eval="True"/>
+    </record>
+    <record id="plan_growth" model="jabjob.plan">
+        <field name="code">growth</field><field name="name">Growth</field><field name="sequence">4</field>
+        <field name="price_month">4200</field><field name="price_quarter">11900</field><field name="price_year">45400</field>
+        <field name="jobs_per_month">3</field><field name="unlocks_per_month">50</field><field name="users">2</field>
+    </record>
+    <record id="plan_business" model="jabjob.plan">
+        <field name="code">business</field><field name="name">Business</field><field name="sequence">5</field>
+        <field name="price_month">6300</field><field name="price_quarter">18000</field><field name="price_year">68000</field>
+        <field name="jobs_per_month">5</field><field name="unlocks_per_month">100</field><field name="users">3</field>
+    </record>
+    <record id="plan_enterprise" model="jabjob.plan">
+        <field name="code">enterprise</field><field name="name">Enterprise</field><field name="sequence">6</field>
+        <field name="price_month">18000</field><field name="price_quarter">51300</field><field name="price_year">194400</field>
+        <field name="jobs_per_month">20</field><field name="unlocks_per_month">250</field><field name="users">10</field>
+    </record>
+</odoo>

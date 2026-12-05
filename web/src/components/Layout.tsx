@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           { to: '/me/profile', icon: '🏷️', label: t('my_tags') },
         ]
       : me?.role === 'employer'
-        ? [{ to: '/employer', icon: '💼', label: t('my_jobs'), end: true }, { to: '/employer/jobs/new', icon: '💬', label: t('new_job') }]
+        ? [{ to: '/employer', icon: '💼', label: t('my_jobs'), end: true }, { to: '/employer/jobs/new', icon: '💬', label: t('new_job') }, { to: '/employer/plan', icon: '💳', label: t('plan_menu') }]
         : [];
   return (
     <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '')}>
