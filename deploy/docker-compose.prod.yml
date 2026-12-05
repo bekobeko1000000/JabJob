@@ -1,0 +1,90 @@
+# Production API server for JabJob (Odoo, Postgres, video storage) with
+# automatic HTTPS. The web app itself is hosted on Vercel (web/vercel.json).
+#   Set up with deploy/install.sh (see README "Deploy to production").
+#   https://$JABJOB_API_DOMAIN:
+#     /api/             JabJob API, called by the app at $JABJOB_APP_ORIGIN (CORS)
+#     /odoo, /web       Odoo back office
+#     /jabjob-videos/   videos (presigned S3 URLs)
+name: jabjob-prod
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - odoo
+      - storage
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+      POSTGRES_DB: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 5s
+      retries: 30
+
+  storage:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: server -s3 -s3.config=/etc/seaweedfs/s3.json -dir=/data
+    volumes:
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+      - storage-data:/data
+
+  storage-init:
+    image: chrislusf/seaweedfs:latest
+    depends_on:
+      - storage
+    entrypoint: >
+      /bin/sh -c "
+      until echo 's3.bucket.list' | weed shell -master=storage:9333 >/dev/null 2>&1; do sleep 2; done;
+      echo 's3.bucket.create -name jabjob-videos' | weed shell -master=storage:9333 || true
+      "
+    restart: "no"
+
+  odoo:
+    build: ../odoo
+    image: jabjob-odoo:prod
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["odoo", "-d", "jabjob", "-i", "jabjob"]
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: ${DB_PASSWORD}
+      JABJOB_STORAGE: s3
+      JABJOB_S3_ENDPOINT: http://storage:8333
+      JABJOB_S3_PUBLIC_URL: same-origin
+      JABJOB_S3_BUCKET: jabjob-videos
+      JABJOB_S3_ACCESS_KEY: jabjob
+      JABJOB_S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}
+    volumes:
+      - ../addons:/mnt/extra-addons:ro
+      - ./odoo.conf:/etc/odoo/odoo.conf:ro
+      - odoo-data:/var/lib/odoo
+
+volumes:
+  caddy-data:
+  caddy-config:
+  db-data:
+  storage-data:
+  odoo-data:

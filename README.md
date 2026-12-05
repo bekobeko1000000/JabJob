@@ -30,6 +30,9 @@ docker compose up -d --build
 - In local mode the one-time sign-in code is shown on screen (`JABJOB_OTP_DEBUG=1` in
   `docker-compose.yml`). Turn it off and plug in an SMS or WhatsApp gateway before going live.
 
+The web app calls the API on its own address by default. When it is hosted elsewhere (Vercel), build
+it with `VITE_API_URL=https://api.your-domain` (see "Deploy to production").
+
 Front-end development without Docker for the web part:
 
 ```bash
@@ -58,6 +61,55 @@ Phones only allow the camera on HTTPS. To test against the stack on your compute
 temporary HTTPS address with a tunnel, for example
 `cloudflared tunnel --url http://localhost:8080` (free, no account), then open the printed
 `https://….trycloudflare.com` address in the phone's browser or enter it in the app.
+
+## Deploy to production (jabjobs.com)
+
+```
+ phone / browser ──► app.jabjobs.com  (Vercel: the React app, web/vercel.json)
+        │
+        └──────────► api.jabjobs.com  (your server: Caddy HTTPS → Odoo, Postgres, video storage; deploy/)
+```
+
+The app and the API are separate addresses on the same domain, so the sign-in cookie works
+(same site) and the API only accepts calls from the app's address (CORS, set by `deploy/install.sh`).
+The Android and iOS app opens `https://app.jabjobs.com`.
+
+**1. Server for the API** — Ubuntu 24.04, at least 2 vCPU and 4 GB RAM (8 GB is comfortable), 40 GB+
+disk, e.g. Hetzner CPX31/CX32 or DigitalOcean 4 GB in Frankfurt (good latency to Cairo and Dubai).
+Only ports 22, 80 and 443 need to be open.
+
+**2. DNS records** at your domain registrar:
+
+| Name | Type | Value |
+|---|---|---|
+| `api` | A | the server's IP address |
+| `app` | CNAME | `cname.vercel-dns.com` (Vercel shows the exact value) |
+| `@` (jabjobs.com) | A | `76.76.21.21` (Vercel; redirect it to app.jabjobs.com in Vercel) |
+| `www` | CNAME | `cname.vercel-dns.com` |
+
+**3. Install the API** (on the server, once `api` resolves to it):
+
+```bash
+git clone https://github.com/bekobeko1000000/jabjob.git && cd jabjob
+sudo deploy/install.sh api.jabjobs.com https://app.jabjobs.com you@example.com
+```
+
+It installs Docker if needed, generates the secrets into `deploy/.env`, gets HTTPS certificates,
+installs the Odoo module, replaces Odoo's default `admin/admin` password (printed once) and sets up
+nightly backups to `/var/backups/jabjob`. Before an SMS gateway is set up, put the testers' phone
+numbers in `JABJOB_OTP_TEST_PHONES` in `deploy/.env` (their sign-in code then shows on screen) and
+run the script again. Later: `sudo deploy/update.sh` deploys new code (backup, rebuild, module upgrade).
+
+**4. Vercel for the app** — New Project → import this repository → Root Directory `web` (Vite is
+detected; `web/vercel.json` does the rest) → Environment Variable `VITE_API_URL=https://api.jabjobs.com`
+→ Deploy. Then Settings → Domains: add `app.jabjobs.com`, and `jabjobs.com` / `www.jabjobs.com`
+redirecting to it. Vercel's Hobby plan is for non-commercial use; use Pro for the launch.
+
+**5. Phone** — open https://app.jabjobs.com, or install the APK from the latest
+"Android app" run in GitHub Actions (it opens app.jabjobs.com by default).
+
+Tested on one machine with the real names mapped locally (`HOST_MAP="*.jabjobs.com 127.0.0.1"
+INSECURE=1 BASE_URL=https://app.jabjobs.com MOBILE=1 node scripts/e2e.js`, Caddy `tls internal`).
 
 ## The flow
 
@@ -123,6 +175,7 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
 | `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. `JABJOB_S3_PUBLIC_URL=same-origin` (the compose default) sends video traffic through the web app's own address, which `web/nginx.conf` proxies to the store. |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
+| `JABJOB_OTP_TEST_PHONES` | Comma-separated phone numbers whose sign-in code is shown on screen (testers before SMS is set up). |
 | `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |
 | `JABJOB_SMS_FALLBACK` | `1` sends by SMS when a WhatsApp message fails. |
 | `JABJOB_TWILIO_ACCOUNT_SID`, `JABJOB_TWILIO_AUTH_TOKEN`, `JABJOB_TWILIO_SMS_FROM`, `JABJOB_TWILIO_WHATSAPP_FROM` | Twilio settings. |

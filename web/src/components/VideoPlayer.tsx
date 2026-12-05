@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { serverUrl } from '../api';
 
 // Plays a video with optional WebVTT captions (given as text by the API).
 export default function VideoPlayer({
@@ -44,7 +45,7 @@ export default function VideoPlayer({
     <div className={'player ' + (className || '')}>
       <video
         ref={ref}
-        src={src}
+        src={serverUrl(src)}
         playsInline
         autoPlay={autoPlay}
         muted={isMuted}

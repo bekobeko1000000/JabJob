@@ -40,11 +40,13 @@ async function record(page, seconds) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  // HOST_MAP="*.jabjobs.com 127.0.0.1" tests a production-style setup on this machine.
+  const hostMap = process.env.HOST_MAP ? [`--host-resolver-rules=MAP ${process.env.HOST_MAP}`, '--no-proxy-server'] : [];
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...hostMap] });
   const errors = []; global.__errs = errors;
   const mk = async () => {
-    const ctx = await browser.newContext(PHONE ? { ...PHONE, permissions: ['camera', 'microphone'] }
-      : { viewport: { width: 420, height: 860 }, permissions: ['camera', 'microphone'] });
+    const base = { permissions: ['camera', 'microphone'], ignoreHTTPSErrors: !!process.env.INSECURE };
+    const ctx = await browser.newContext(PHONE ? { ...PHONE, ...base } : { viewport: { width: 420, height: 860 }, ...base });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('pageerror ' + e.message));
     p.on('console', (m) => m.type() === 'error' && errors.push('console ' + m.text()));

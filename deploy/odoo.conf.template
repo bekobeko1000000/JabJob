@@ -1,0 +1,15 @@
+[options]
+addons_path = /mnt/extra-addons
+data_dir = /var/lib/odoo
+db_host = db
+db_port = 5432
+db_user = odoo
+db_password = __DB_PASSWORD__
+db_name = jabjob
+dbfilter = ^jabjob$
+list_db = False
+proxy_mode = True
+without_demo = all
+admin_passwd = __MASTER_PASSWORD__
+log_level = info
+limit_time_real = 600

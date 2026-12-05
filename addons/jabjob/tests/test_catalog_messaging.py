@@ -110,3 +110,17 @@ class TestMessaging(TransactionCase):
         self.Param.set_param('jabjob.sms_fallback', '1')
         self.Outbox._cron_retry_failed()
         self.assertEqual((msg.state, msg.channel, msg.attempts), ('sent', 'sms', 2))
+
+
+@tagged('post_install', '-at_install', 'jabjob')
+class TestOtpTestPhones(TransactionCase):
+
+    def test_code_shown_only_for_listed_phones(self):
+        from ..controllers.auth import _show_code
+        with patch.dict('os.environ', {'JABJOB_OTP_TEST_PHONES': '+20 100 123 4567, junk, 00971501112222'}):
+            import os
+            os.environ.pop('JABJOB_OTP_DEBUG', None)
+            self.env['ir.config_parameter'].sudo().set_param('jabjob.otp_debug', 'False')
+            self.assertTrue(_show_code(self.env, '+201001234567'))
+            self.assertTrue(_show_code(self.env, '+971501112222'))
+            self.assertFalse(_show_code(self.env, '+201009999999'))

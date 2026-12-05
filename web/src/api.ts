@@ -12,7 +12,18 @@ export class ApiError extends Error {
   }
 }
 
-const BASE = '/api/jabjob';
+// Where the Odoo API lives. Empty = same address as the app (dev proxy, single
+// server). Set VITE_API_URL=https://api.jabjobs.com when the app is hosted apart
+// (e.g. on Vercel); the API server must then allow this app's origin (CORS).
+export const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '');
+const BASE = API_ORIGIN + '/api/jabjob';
+
+/** Absolute URL for a server path such as /api/jabjob/videos/1/stream. */
+export function serverUrl(url: string): string;
+export function serverUrl(url: string | null): string | null;
+export function serverUrl(url: string | null): string | null {
+  return url && url.startsWith('/') ? API_ORIGIN + url : url;
+}
 
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
   const m = method || (body === undefined ? 'GET' : 'POST');
@@ -208,7 +219,7 @@ export async function uploadVideo(
   // XHR rather than fetch so we can show upload progress on slow mobile data.
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open(upload.method, upload.url);
+    xhr.open(upload.method, serverUrl(upload.url));
     const sameOrigin = upload.url.startsWith('/');
     if (sameOrigin) {
       xhr.withCredentials = true;
