@@ -1,0 +1,112 @@
+import json
+from unittest.mock import patch
+
+from odoo.tests import TransactionCase, tagged
+
+from ..services import messaging
+from .common import chat_job, make_employer
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+@tagged('post_install', '-at_install', 'jabjob')
+class TestCairoRoles(TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.emp_user, cls.org = make_employer(cls.env, '+201000000101')
+
+    def test_fifteen_templates_with_prompts(self):
+        roles = self.env['jabjob.role'].search([])
+        self.assertEqual(len(roles), 15)
+        for role in roles:
+            self.assertTrue(role.vesume_prompt, role.name)
+            self.assertTrue(role.skill_ids, role.name)
+            self.assertGreaterEqual(len(role.default_question_ids), 2, role.name)
+        self.assertEqual(len(set(roles.mapped('vesume_prompt'))), 15)
+        self.assertEqual(roles.filtered('is_casting'), self.env.ref('jabjob.role_actor'))
+
+    def test_chat_picks_most_specific_role(self):
+        cases = [
+            ('We need 2 medical receptionists for our clinic in Heliopolis', 'role_medical_receptionist', 2),
+            ('I need 5 German speaking call centre agents in Maadi', 'role_call_centre_euro', 5),
+            ('Hiring 10 call centre agents in Nasr City, fluent English', 'role_call_centre', 10),
+            ('3 receptionists for our office in New Cairo', 'role_receptionist', 3),
+            ('We need a model for a fashion shoot in Zamalek', 'role_actor', 1),
+        ]
+        for text, xmlid, count in cases:
+            job, _ = chat_job(self.env, self.emp_user, self.org, [text])
+            self.assertEqual(job.jabjob_role_id, self.env.ref('jabjob.' + xmlid), text)
+            self.assertEqual(job.headcount, count, text)
+            self.assertEqual(job.vesume_prompt, job.jabjob_role_id.vesume_prompt, text)
+
+
+@tagged('post_install', '-at_install', 'jabjob')
+class TestMessaging(TransactionCase):
+
+    def setUp(self):
+        super().setUp()
+        self.Param = self.env['ir.config_parameter'].sudo()
+        self.Outbox = self.env['jabjob.notification']
+        env_patch = patch.dict('os.environ', {}, clear=False)
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+        import os
+        for k in [k for k in os.environ if k.startswith('JABJOB_') and ('GATEWAY' in k or 'FALLBACK' in k)]:
+            del os.environ[k]
+
+    def test_log_stub_is_default(self):
+        msg = self.Outbox.notify(None, 'test', 'Hello', phone='+201001234567')
+        self.assertEqual((msg.state, msg.gateway), ('sent', 'log'))
+
+    def test_otp_code_never_stored(self):
+        phone, code = self.env['jabjob.otp'].issue('+201001234568')
+        msg = self.Outbox.search([('phone', '=', phone), ('kind', '=', 'otp')], limit=1)
+        self.assertNotIn(code, msg.body)
+        self.assertIn('••••••', msg.body)
+        self.assertFalse(msg.retryable)
+
+    def test_webhook_gateway(self):
+        self.Param.set_param('jabjob.sms_gateway', 'webhook')
+        self.Param.set_param('jabjob.webhook_url', 'https://sms.example/send')
+        self.Param.set_param('jabjob.webhook_token', 'tok')
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=FakeResponse({'id': 'abc'})) as op:
+            msg = self.Outbox.notify(None, 'test', 'Hi there', phone='+201001234569', channel='sms')
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, 'https://sms.example/send')
+        self.assertEqual(req.get_header('Authorization'), 'Bearer tok')
+        self.assertEqual(json.loads(req.data)['to'], '+201001234569')
+        self.assertEqual((msg.state, msg.provider_ref), ('sent', 'abc'))
+
+    def test_twilio_whatsapp_request(self):
+        self.Param.set_param('jabjob.whatsapp_gateway', 'twilio')
+        for k, v in [('twilio_account_sid', 'AC1'), ('twilio_auth_token', 't'), ('twilio_whatsapp_from', '+14155238886')]:
+            self.Param.set_param('jabjob.' + k, v)
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=FakeResponse({'sid': 'SM1'})) as op:
+            msg = self.Outbox.notify(None, 'test', 'Shortlisted!', phone='+201001234570')
+        req = op.call_args[0][0]
+        self.assertIn('/Accounts/AC1/Messages.json', req.full_url)
+        self.assertIn(b'To=whatsapp%3A%2B201001234570', req.data)
+        self.assertEqual(msg.provider_ref, 'SM1')
+
+    def test_failure_falls_back_to_sms_and_retry(self):
+        self.Param.set_param('jabjob.whatsapp_gateway', 'meta')  # not configured -> fails
+        msg = self.Outbox.notify(None, 'test', 'Hello', phone='+201001234571')
+        self.assertEqual(msg.state, 'failed')
+        self.assertIn('JABJOB_META_TOKEN', msg.error)
+        self.Param.set_param('jabjob.sms_fallback', '1')
+        self.Outbox._cron_retry_failed()
+        self.assertEqual((msg.state, msg.channel, msg.attempts), ('sent', 'sms', 2))

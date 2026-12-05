@@ -432,20 +432,24 @@ class RuleBasedJobChat:
     def _extract(self, low, job):
         env = self.env
         card = job.to_api(detail=True)
-        role = None
+        # Pick the role whose matched word is longest, so "medical receptionist"
+        # wins over "receptionist" and "call centre agent, German" over "call centre".
+        role, hit = None, ''
         for r in env['jabjob.role'].search([]):
             words = [r.name.lower()] + [w.strip().lower() for w in (r.keywords or '').split(',') if w.strip()]
-            if any(re.search(r'\b' + re.escape(w) + r's?\b', low) for w in words):
-                role = r
-                break
-        role = role or job.jabjob_role_id
+            for w in words:
+                if len(w) > len(hit) and re.search(r'\b' + re.escape(w) + r's?\b', low):
+                    role, hit = r, w
+        if not role:
+            role = job.jabjob_role_id
+            hit = role.name.lower() if role else ''
+        stem = re.escape(hit.split()[0][:5]) if hit else r'\w'
         headcount = card.get('headcount') or 1
-        m = re.search(r'\b(\d{1,3})\s+(?:\w+\s+){0,3}?' + (re.escape(role.name.lower()[:5]) if role else r'\w'), low)
+        m = re.search(r'\b(\d{1,3})\s+(?:\w+\s+){0,3}?' + stem, low)
         if m:
             headcount = int(m.group(1))
         else:
-            m = re.search(r'\b(' + '|'.join(self.NUMBER_WORDS) + r')\s+(?:\w+\s+)?(?:' +
-                          (re.escape(role.name.lower()[:5]) if role else 'xxxx') + ')', low)
+            m = re.search(r'\b(' + '|'.join(self.NUMBER_WORDS) + r')\s+(?:\w+\s+)?(?:' + (stem if hit else 'xxxx') + ')', low)
             if m:
                 headcount = self.NUMBER_WORDS[m.group(1)]
         area = None

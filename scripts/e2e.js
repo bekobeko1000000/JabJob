@@ -40,8 +40,8 @@ async function record(page, seconds) {
   const cand = await mk();
   await login(cand, 'candidate', '+97155' + sfx + '1', 'Sara Test');
   await cand.waitForURL(/\/me\/profile/);
-  await cand.click('.chip:has-text("Receptionist")');
-  await cand.click('.chip:has-text("Front desk")');
+  await cand.click('.chip:text-is("Front desk receptionist")');
+  await cand.click('.chip:text-is("Front desk")');
   await cand.locator('.lang-row', { hasText: 'English' }).locator('.chip:has-text("Fluent")').click();
   await cand.locator('label:has-text("Area") select').selectOption({ label: 'Dubai Marina, Dubai' });
   await cand.locator('label:has-text("Availability") select').selectOption('full_time');

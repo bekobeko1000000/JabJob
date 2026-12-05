@@ -56,7 +56,7 @@ class JabjobOtp(models.Model):
         })
         self.env['jabjob.notification'].notify(
             None, 'otp', f'Your JabJob code is {code}. It expires in {OTP_TTL_MINUTES} minutes.',
-            phone=phone, channel='sms')
+            phone=phone, channel='sms', secret=code)
         return phone, code
 
     @api.model

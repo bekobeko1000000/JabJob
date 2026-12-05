@@ -50,7 +50,7 @@ class TestApi(HttpCase):
         self.assertEqual(out['user']['role'], 'candidate')
 
         status, cat = self.call('/catalog')
-        role_id = next(r['id'] for r in cat['roles'] if r['name'] == 'Receptionist')
+        role_id = next(r['id'] for r in cat['roles'] if r['name'] == 'Front desk receptionist')
         en = next(l['id'] for l in cat['languages'] if l['code'] == 'en')
         marina = next(a['id'] for a in cat['areas'] if a['name'].startswith('Dubai Marina'))
         status, prof = self.call('/candidate/profile', {
