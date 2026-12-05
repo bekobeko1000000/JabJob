@@ -62,11 +62,12 @@ cd web && npm install && npm run dev   # http://localhost:5173, proxies /api to 
 
 Module `jabjob` depends on `hr_recruitment`, `portal` and `calendar`.
 
-- Catalogue: `jabjob.role` (15 launch roles with prompts and default questions),
+- Catalogue: `jabjob.role` (the 15 Cairo launch role templates from the product concept v0.3, each with its own Vesume prompt and suggested video-reply questions; regenerate `data/jabjob_catalog.xml` with `python3 scripts/gen_catalog.py`),
   `jabjob.skill`, `jabjob.language`, `jabjob.area` (Cairo and Dubai areas with coordinates).
 - People: `jabjob.candidate` (portal user, tags, languages, area, availability, pay,
   casting attributes). Employers are companies with portal users.
 - `jabjob.video` (Vesume or reply; storage key, transcript, captions, hints).
+- `jabjob.notification`: the WhatsApp and SMS outbox (see Messaging below).
 - `hr.job` and `hr.applicant` extended; `jabjob.swipe`, `jabjob.slot`,
   `jabjob.notification` (outbox), `jabjob.otp`.
 - Stages: Applied → Shortlisted → Questions sent → Answered → Round 2 → Hired.
@@ -99,6 +100,21 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
 | `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
+| `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |
+| `JABJOB_SMS_FALLBACK` | `1` sends by SMS when a WhatsApp message fails. |
+| `JABJOB_TWILIO_ACCOUNT_SID`, `JABJOB_TWILIO_AUTH_TOKEN`, `JABJOB_TWILIO_SMS_FROM`, `JABJOB_TWILIO_WHATSAPP_FROM` | Twilio settings. |
+| `JABJOB_META_TOKEN`, `JABJOB_META_PHONE_ID`, `JABJOB_META_API_VERSION` | WhatsApp Cloud API settings. |
+| `JABJOB_WEBHOOK_URL`, `JABJOB_WEBHOOK_TOKEN` | Your own adapter for a local SMS provider: receives `{"channel","to","body","kind","id"}` as JSON. |
+
+### Messaging
+
+Every WhatsApp or SMS message (sign-in codes, shortlist, questions, round 2, decision) is stored in
+Recruitment → JabJob → WhatsApp / SMS outbox and sent through the gateway set for its channel.
+Failed messages are retried every 10 minutes, up to 3 attempts, and can be re-sent from the outbox.
+Sign-in codes are sent but never stored: the outbox keeps a masked copy and never retries them.
+With the `log` stub nothing leaves the server; messages appear in the Odoo log.
+Before launch with the `meta` gateway, get a WhatsApp message template approved for each message
+kind: WhatsApp only allows free text within 24 hours of the person writing to you.
 
 ## AI scope
 
@@ -111,7 +127,7 @@ modelling, and only after a JabJob staff member approves the job.
 ## Tests
 
 ```bash
-scripts/runtests.sh                      # Odoo unit, flow and HTTP tests (13)
+scripts/runtests.sh                      # Odoo unit, flow and HTTP tests (20)
 python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against a running stack
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
 ```
@@ -125,8 +141,8 @@ BuildKit secret: `docker build --secret id=ca,src=/path/to/ca.crt ...`. Both Doc
 
 ## Not done yet
 
-- Real SMS or WhatsApp gateway for sign-in codes and notifications (an outbox and a `log` gateway exist).
+- WhatsApp and SMS gateways are written and unit-tested with mocked providers, but not yet tried with a live Twilio or Meta account. WhatsApp templates are not set up.
 - Live speech to text and the Claude assistant were not tested against the real APIs (no keys in the build environment); offline fallbacks are tested.
 - Video transcoding and thumbnails (videos play as recorded, WebM or MP4).
 - Payments and plans; connector to employers' own Odoo; mobile apps.
-- The 15 launch role templates and the area list need business review.
+- Dubai role templates (Cairo's 15 are in; Dubai follows the Cairo pilot). The area list needs business review.
