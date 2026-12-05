@@ -46,6 +46,20 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   return data as T;
 }
 
+/** Report a crash in the app to the server log (and Sentry, when the server has it on).
+ *  Each message once per page load, at most 5. */
+const reported = new Set<string>();
+export function reportError(message: string, stack?: string) {
+  if (!message || reported.has(message) || reported.size >= 5) return;
+  reported.add(message);
+  fetch(BASE + '/client-error', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+    body: JSON.stringify({ message, stack: stack?.slice(0, 2000), url: location.pathname }),
+  }).catch(() => undefined);
+}
+
 // ---------------------------------------------------------------- types
 export type Level = 'basic' | 'conversational' | 'fluent' | 'native';
 

@@ -114,6 +114,29 @@ runs in Docker, set `JABJOB_LOCAL_BIND=172.17.0.1` in `deploy/.env` and run `ins
 deploy `web/` there with `VITE_API_URL=https://api.jabjobs.com` (`web/vercel.json` is ready), and
 the API keeps allowing calls from `JABJOB_APP_ORIGIN` (CORS).
 
+**Security** (once, after the install):
+
+1. On your own computer, make an SSH key and put it on the server:
+   `ssh-keygen -t ed25519` then `ssh-copy-id root@<server-ip>` (Windows PowerShell:
+   `type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@<server-ip> "cat >> ~/.ssh/authorized_keys"`).
+   Check that `ssh root@<server-ip>` now logs in without asking for the password.
+2. `sudo deploy/harden.sh`: firewall (SSH, 80, 443 and anything else already serving), fail2ban,
+   automatic security updates, and SSH keys only (only once a key is there, so no lock-out).
+
+Also in place: HTTPS everywhere with HSTS and security headers, Odoo's database manager off,
+Odoo in multi-worker mode, sign-in codes limited per phone and per address and only texted to
+`JABJOB_SMS_COUNTRIES` (default Egypt and UAE), test numbers never texted.
+
+**Backups** run nightly to `/var/backups/jabjob` (7 days). Set `BACKUP_S3_BUCKET`,
+`BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` in `deploy/.env` to also copy
+them to Cloudflare R2, S3, B2 or Spaces (30 days). Restore the database:
+`docker exec -i jabjob-prod-db-1 pg_restore -U odoo -d jabjob --clean < db-<date>.dump`.
+
+**Monitoring**: `deploy/watchdog.sh` checks Odoo, the web app and the disk every 5 minutes and
+restarts what stopped answering. For alerts on your phone, install the ntfy app, subscribe to a
+long secret topic and set `JABJOB_ALERT_URL=https://ntfy.sh/<topic>`. Set `SENTRY_DSN` for error
+reports from the server and the app (no phone numbers are sent).
+
 **4. Phone** — open https://app.jabjobs.com, or install the APK from the latest
 "Android app" run in GitHub Actions (it opens app.jabjobs.com by default).
 

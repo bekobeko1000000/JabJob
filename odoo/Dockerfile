@@ -6,5 +6,5 @@ USER root
 # A corporate proxy CA can be passed with: --secret id=ca,src=/path/ca.crt
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then CERT="--cert /run/secrets/ca"; fi; \
-    pip3 install --no-cache-dir --break-system-packages $CERT --ignore-installed typing_extensions "anthropic>=0.70"
+    pip3 install --no-cache-dir --break-system-packages $CERT --ignore-installed typing_extensions "anthropic>=0.70" "sentry-sdk>=2.0"
 USER odoo

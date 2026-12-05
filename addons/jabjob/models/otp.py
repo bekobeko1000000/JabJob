@@ -1,4 +1,5 @@
 import hashlib
+import os
 import hmac
 import re
 import secrets
@@ -10,6 +11,7 @@ from odoo.exceptions import AccessDenied, UserError
 OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
 OTP_MAX_PER_HOUR = 5
+OTP_MAX_PER_IP_HOUR = 20
 
 
 def normalise_phone(phone):
@@ -21,6 +23,12 @@ def normalise_phone(phone):
     digits = re.sub(r'\D', '', phone)
     if phone.startswith('00'):
         digits = digits[2:]
+    elif not plus and digits.startswith('0'):
+        # A local number (e.g. 0100 123 4567 in Egypt): add the launch country's code, so the
+        # same phone is one account however it is typed and SMS can reach it.
+        cc = os.environ.get('JABJOB_DEFAULT_COUNTRY_CODE', '20').lstrip('+')
+        if cc:
+            digits, plus = cc + digits[1:], True
     if len(digits) < 8 or len(digits) > 15:
         raise UserError('That phone number does not look right.')
     return ('+' if plus else '') + digits
@@ -37,26 +45,41 @@ class JabjobOtp(models.Model):
     expires = fields.Datetime(required=True)
     attempts = fields.Integer(default=0)
     used = fields.Boolean(default=False)
+    ip = fields.Char('Requested from', index=True)
 
     def _hash(self, phone, code):
         secret = self.env['ir.config_parameter'].sudo().get_param('database.secret', 'jabjob')
         return hmac.new(secret.encode(), f'{phone}:{code}'.encode(), hashlib.sha256).hexdigest()
 
     @api.model
-    def issue(self, phone):
+    def issue(self, phone, ip=None, send=True):
+        """Create a code for this phone and text it (send=False: test numbers, shown on screen).
+
+        Limits keep SMS costs and abuse down: 5 codes an hour per phone, 20 per address, and
+        real messages only to the countries in JABJOB_SMS_COUNTRIES (default Egypt and UAE).
+        """
         phone = normalise_phone(phone)
         hour_ago = fields.Datetime.now() - timedelta(hours=1)
         if self.sudo().search_count([('phone', '=', phone), ('create_date', '>=', hour_ago)]) >= OTP_MAX_PER_HOUR:
             raise UserError('Too many codes requested. Please wait a while and try again.')
+        if ip and self.sudo().search_count([('ip', '=', ip), ('create_date', '>=', hour_ago)]) >= OTP_MAX_PER_IP_HOUR:
+            raise UserError('Too many codes requested. Please wait a while and try again.')
+        if send:
+            countries = [c.strip().lstrip('+') for c in
+                         os.environ.get('JABJOB_SMS_COUNTRIES', '20,971').split(',') if c.strip()]
+            if countries and not any(phone.startswith('+' + c) for c in countries):
+                raise UserError('JabJob is not available for phone numbers from this country yet.')
         code = f'{secrets.randbelow(10 ** 6):06d}'
         self.sudo().create({
             'phone': phone,
             'code_hash': self._hash(phone, code),
             'expires': fields.Datetime.now() + timedelta(minutes=OTP_TTL_MINUTES),
+            'ip': ip,
         })
-        self.env['jabjob.notification'].notify(
-            None, 'otp', f'Your JabJob code is {code}. It expires in {OTP_TTL_MINUTES} minutes.',
-            phone=phone, channel='sms', secret=code)
+        if send:
+            self.env['jabjob.notification'].notify(
+                None, 'otp', f'Your JabJob code is {code}. It expires in {OTP_TTL_MINUTES} minutes.',
+                phone=phone, channel='sms', secret=code)
         return phone, code
 
     @api.model

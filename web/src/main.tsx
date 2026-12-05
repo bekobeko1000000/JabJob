@@ -7,10 +7,19 @@ import Connect from './pages/Connect';
 import LaunchSplash from './components/LaunchSplash';
 import { isAppShell, openServer, rememberAppOrigin, savedServer } from './native';
 import { AuthProvider } from './auth';
+import { ApiError, reportError } from './api';
 import { I18nProvider } from './i18n';
 import './styles.css';
 
 rememberAppOrigin();
+
+window.addEventListener('error', (e) => reportError(e.message, e.error?.stack));
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  // Failed API calls are shown to the user already; report only real crashes.
+  if (r instanceof ApiError) return;
+  reportError(String(r?.message || r), r?.stack);
+});
 
 // Installed app: the bundled shell plays the logo animation, then goes straight to the saved
 // server, or asks for one. On the web, ?splash=1 previews the animation.

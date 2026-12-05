@@ -1,6 +1,6 @@
 {
     'name': 'JabJob - No CV hiring',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Human Resources/Recruitment',
     'summary': 'Video resumes (Vesumes), swipe shortlisting, video replies and round 2 interviews on top of Odoo Recruitment',
     'description': """

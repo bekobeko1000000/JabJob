@@ -1,9 +1,13 @@
+import logging
+
 from werkzeug.exceptions import NotFound
 
 from odoo import http
 from odoo.http import request
 
-from .common import ApiError, api, current_role, route
+from .common import ApiError, api, body, current_role, route
+
+_logger = logging.getLogger(__name__)
 
 
 def _can_view_video(video):
@@ -33,6 +37,19 @@ def _public_job(job):
 
 
 class JabjobPublicApi(http.Controller):
+
+    @route('/client-error', methods=['POST'], auth='public')
+    @api
+    def client_error(self):
+        """The web app reports its own crashes here, so they land in the server log (and in
+        Sentry when SENTRY_DSN is set). Short, text only."""
+        data = body()
+        msg = str(data.get('message') or '')[:500]
+        where = str(data.get('url') or '')[:200].split('?')[0]
+        stack = str(data.get('stack') or '')[:2000]
+        if msg:
+            _logger.error('Web app error at %s: %s\n%s', where, msg, stack)
+        return {'ok': True}
 
     @route('/public/jobs', auth='public')
     @api

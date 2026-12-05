@@ -79,6 +79,26 @@ class TestMessaging(TransactionCase):
         self.assertIn('••••••', msg.body)
         self.assertFalse(msg.retryable)
 
+    def test_otp_limits_and_countries(self):
+        from odoo.exceptions import UserError
+        from ..models.otp import normalise_phone
+        Otp = self.env['jabjob.otp']
+        # Local Egyptian form gets the country code; other forms unchanged
+        self.assertEqual(normalise_phone('0100 123 4567'), '+201001234567')
+        self.assertEqual(normalise_phone('00971 50 111 2222'), '+971501112222')
+        # Real SMS only to launch countries; test numbers (send=False) are not texted at all
+        with self.assertRaises(UserError):
+            Otp.issue('+447700900123')
+        before = self.Outbox.search_count([])
+        Otp.issue('+447700900124', send=False)
+        self.assertEqual(self.Outbox.search_count([]), before)
+        # At most 20 codes an hour from one address
+        for i in range(20):
+            Otp.issue(f'+2010012{i:05d}', ip='203.0.113.9', send=False)
+        with self.assertRaises(UserError):
+            Otp.issue('+201009999999', ip='203.0.113.9', send=False)
+        Otp.issue('+201009999999', ip='203.0.113.10', send=False)
+
     def test_webhook_gateway(self):
         self.Param.set_param('jabjob.sms_gateway', 'webhook')
         self.Param.set_param('jabjob.webhook_url', 'https://sms.example/send')

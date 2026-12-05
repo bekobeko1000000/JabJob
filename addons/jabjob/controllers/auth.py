@@ -58,9 +58,14 @@ class JabjobAuth(http.Controller):
     @api
     def otp_request(self):
         data = body()
-        phone, code = request.env['jabjob.otp'].sudo().issue(data.get('phone'))
-        out = {'phone': phone, 'sent': True}
-        if _show_code(request.env, phone):
+        phone = normalise_phone(data.get('phone'))
+        # Test numbers (JABJOB_OTP_TEST_PHONES) and local development get the code on screen
+        # and no SMS; everyone else gets a real message.
+        show = _show_code(request.env, phone)
+        phone, code = request.env['jabjob.otp'].sudo().issue(
+            phone, ip=request.httprequest.remote_addr, send=not show)
+        out = {'phone': phone, 'sent': not show}
+        if show:
             out['debug_code'] = code
         return out
 
