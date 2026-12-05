@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../i18n';
 import { Logo } from '../components/Logo';
-import { DEFAULT_SERVER, normaliseServer, openServer, savedServer } from '../native';
+import { DEFAULT_SERVER, normaliseServer, openServer, savedServer, setupPush } from '../native';
 
 /** First screen of the installed app: which JabJob server to use. */
 export default function Connect() {
@@ -20,6 +20,7 @@ export default function Connect() {
     try {
       // Reachability check only (the server is another origin, so the answer is opaque).
       await fetch(url + '/favicon.svg', { mode: 'no-cors', cache: 'no-store' });
+      await setupPush();
       openServer(url);
     } catch {
       setError(t('connect_failed'));

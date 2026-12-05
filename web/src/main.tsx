@@ -5,7 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import Connect from './pages/Connect';
 import LaunchSplash from './components/LaunchSplash';
-import { isAppShell, openServer, rememberAppOrigin, savedServer } from './native';
+import { isAppShell, openServer, rememberAppOrigin, savedServer, setupPush } from './native';
 import { AuthProvider } from './auth';
 import { ApiError, reportError } from './api';
 import { I18nProvider } from './i18n';
@@ -33,7 +33,9 @@ function WithSplash({ show, onDone, children }: { show: boolean; onDone?: () => 
   if (splash) return <LaunchSplash fade={!onDone} onDone={() => { onDone?.(); if (!onDone) setSplash(false); }} />;
   return <>{children}</>;
 }
-const openSaved = () => openServer(savedServer(), location.pathname === '/' ? '/' : location.pathname);
+// Push permission and token are asked during the logo animation
+const pushReady = shell ? setupPush() : Promise.resolve();
+const openSaved = () => { pushReady.then(() => openServer(savedServer(), location.pathname === '/' ? '/' : location.pathname)); };
 
 createRoot(document.getElementById('root')!).render(
   shell ? (

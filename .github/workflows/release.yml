@@ -45,6 +45,7 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      HAS_FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,7 +66,14 @@ jobs:
       - run: npm run build
         env:
           VITE_APP_SERVER_URL: ${{ env.APP_SERVER_URL }}
+          # Push needs the Firebase file; without it the app works, just without notifications
+          VITE_PUSH: ${{ env.HAS_FIREBASE == 'true' && '1' || '' }}
       - run: npx cap sync android
+      - name: Firebase file (push notifications)
+        if: env.HAS_FIREBASE == 'true'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
       - name: Upload key
         if: env.HAS_KEY == 'true'
         env:
@@ -99,9 +107,10 @@ jobs:
           # Until the store listing is approved Google only accepts draft releases
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
       - name: What is missing
-        if: env.HAS_KEY != 'true' || env.HAS_PLAY != 'true'
+        if: env.HAS_KEY != 'true' || env.HAS_PLAY != 'true' || env.HAS_FIREBASE != 'true'
         run: |
           echo "::warning::Built but not sent to Google Play. Missing secrets:${{ env.HAS_KEY != 'true' && ' ANDROID_KEYSTORE_BASE64/ANDROID_KEYSTORE_PASSWORD/ANDROID_KEY_ALIAS' || '' }}${{ env.HAS_PLAY != 'true' && ' PLAY_SERVICE_ACCOUNT_JSON' || '' }}"
+          if [ "$HAS_FIREBASE" != true ]; then echo "::warning::No GOOGLE_SERVICES_JSON secret: the Android app is built without push notifications."; fi
 
   ios:
     if: inputs.platforms != 'android'
@@ -123,6 +132,7 @@ jobs:
       - run: npm run build
         env:
           VITE_APP_SERVER_URL: ${{ env.APP_SERVER_URL }}
+          VITE_PUSH: '1'
       - run: npx cap sync ios
       - name: Build without signing (secrets missing)
         if: env.HAS_ASC != 'true' || github.event_name != 'workflow_dispatch'

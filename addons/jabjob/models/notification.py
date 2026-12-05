@@ -54,6 +54,8 @@ class JabjobNotification(models.Model):
             'retryable': not secret,
         })
         msg._deliver(text=body, secret=secret)
+        if partner and not secret:
+            self.env['jabjob.push.device'].sudo().notify_partner(partner, kind, body)
         return msg
 
     def _deliver(self, text=None, secret=None):

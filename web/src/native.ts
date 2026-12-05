@@ -13,6 +13,10 @@
 import { Capacitor } from '@capacitor/core';
 
 const SERVER_KEY = 'jj-server';
+const PUSH_KEY = 'jj-push';
+const PUSH_OPEN_KEY = 'jj-push-open';
+/** Push needs the Firebase file (Android) and push signing (iOS); release builds set VITE_PUSH=1. */
+const PUSH_ON = import.meta.env.VITE_PUSH === '1';
 const APP_ORIGIN_KEY = 'jj-app-origin';
 export const DEFAULT_SERVER = (import.meta.env.VITE_APP_SERVER_URL as string | undefined) || '';
 
@@ -45,8 +49,17 @@ export function normaliseServer(input: string): string {
 
 export function openServer(server: string, path = '/') {
   localStorage.setItem(SERVER_KEY, server);
+  // A tapped notification opens its own screen
+  const open = localStorage.getItem(PUSH_OPEN_KEY);
+  if (open && open.startsWith('/')) path = open;
+  localStorage.removeItem(PUSH_OPEN_KEY);
   const target = new URL(path, server + '/');
   target.searchParams.set('jjapp', location.origin);
+  const push = localStorage.getItem(PUSH_KEY);
+  if (push) {
+    target.searchParams.set('jjpush', push);
+    target.searchParams.set('jjplat', Capacitor.getPlatform());
+  }
   location.replace(target.toString());
 }
 
@@ -57,6 +70,11 @@ export function rememberAppOrigin() {
   if (origin && /^(https?|capacitor):\/\/localhost$/.test(origin)) {
     sessionStorage.setItem(APP_ORIGIN_KEY, origin);
     params.delete('jjapp');
+    const push = params.get('jjpush');
+    const plat = params.get('jjplat');
+    if (push && (plat === 'android' || plat === 'ios')) localStorage.setItem('jj-push-device', JSON.stringify({ token: push, platform: plat }));
+    params.delete('jjpush');
+    params.delete('jjplat');
     const qs = params.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
@@ -66,4 +84,43 @@ export function rememberAppOrigin() {
 export function changeServerUrl(): string | null {
   const origin = isAppShell() ? location.origin : sessionStorage.getItem(APP_ORIGIN_KEY);
   return origin ? origin + '/?connect=1' : null;
+}
+
+/** Shell only: ask for notification permission and get this phone's push token, which
+ *  openServer() hands to the server's pages. Waits at most `ms` so the launch stays quick. */
+let pushOnce: Promise<void> | null = null;
+export function setupPush(ms = 3000): Promise<void> {
+  if (!pushOnce) pushOnce = registerPush(ms);
+  return pushOnce;
+}
+
+async function registerPush(ms: number): Promise<void> {
+  if (!isAppShell() || !PUSH_ON) return;
+  try {
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+    const got = new Promise<void>((resolve) => {
+      PushNotifications.addListener('registration', (t) => { localStorage.setItem(PUSH_KEY, t.value); resolve(); });
+      PushNotifications.addListener('registrationError', () => resolve());
+    });
+    PushNotifications.addListener('pushNotificationActionPerformed', (a) => {
+      const path = a.notification.data?.path;
+      if (typeof path === 'string') localStorage.setItem(PUSH_OPEN_KEY, path);
+    });
+    let perm = await PushNotifications.checkPermissions();
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PushNotifications.requestPermissions();
+    if (perm.receive !== 'granted') return;
+    await PushNotifications.register();
+    await Promise.race([got, new Promise((r) => setTimeout(r, ms))]);
+  } catch {
+    /* push is optional */
+  }
+}
+
+/** Server pages inside the app: the phone's push token, if the shell passed one. */
+export function pushDevice(): { token: string; platform: string } | null {
+  try {
+    return JSON.parse(localStorage.getItem('jj-push-device') || 'null');
+  } catch {
+    return null;
+  }
 }

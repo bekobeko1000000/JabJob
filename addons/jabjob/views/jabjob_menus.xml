@@ -9,6 +9,7 @@
     <menuitem id="menu_jabjob_videos" name="Video moderation" parent="menu_jabjob_root" action="jabjob_video_action" sequence="5"/>
     <menuitem id="menu_jabjob_casting" name="Casting approvals" parent="menu_jabjob_root" action="hr_job_action_casting" sequence="6"/>
     <menuitem id="menu_jabjob_outbox" name="WhatsApp / SMS outbox" parent="menu_jabjob_root" action="jabjob_notification_action" sequence="7"/>
+    <menuitem id="menu_jabjob_push" name="Push phones" parent="menu_jabjob_root" action="jabjob_push_device_action" sequence="8"/>
     <menuitem id="menu_jabjob_swipes" name="Swipes" parent="menu_jabjob_root" action="jabjob_swipe_action" sequence="8"/>
 
     <menuitem id="menu_jabjob_subscriptions" name="Employer plans" parent="menu_jabjob_root" action="jabjob_subscription_action" sequence="9"/>

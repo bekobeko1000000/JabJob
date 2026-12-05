@@ -4,3 +4,4 @@ from . import test_api
 from . import test_catalog_messaging
 from . import test_media
 from . import test_billing
+from . import test_push

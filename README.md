@@ -79,6 +79,7 @@ One-time setup, as repository secrets (Settings → Secrets and variables → Ac
 | `PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud service account with a JSON key, invited in Play Console → Users and permissions with "Release to testing tracks". |
 | `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` | App Store Connect → Users and Access → Integrations → App Store Connect API → Team key with the **Admin** role (needed to create the signing certificate). `APPSTORE_KEY_P8` is the whole .p8 file. |
 | `APPLE_TEAM_ID` | developer.apple.com → Membership → Team ID. |
+| `GOOGLE_SERVICES_JSON` | Push on Android: Firebase console → project → add Android app `com.jabjob.app` → download `google-services.json`, paste its contents. |
 
 Before the first run: create the app in Play Console (package `com.jabjob.app`) and in App Store
 Connect (bundle id `com.jabjob.app`, registered under Identifiers). Google only accepts API uploads
@@ -269,6 +270,20 @@ Recruitment → JabJob → Employer plans. Payments are listed in Recruitment �
 | `JABJOB_VAT_PERCENT` | VAT added at checkout, default 0. |
 | `JABJOB_BILLING` | `1` applies plan limits. |
 | `JABJOB_SALES_WHATSAPP` | Number for the "Talk to us" button. |
+
+### Push notifications
+
+The installed app asks for notification permission at launch and gives its push token to the
+account that signs in on it (`jabjob.push.device`, menu **JabJob → Push phones**). Every WhatsApp
+message to a person (shortlisted, questions, round 2, hired, payment) also arrives as a push on
+their phones; a tap opens the matching screen. Sign-in codes never go by push. Both senders are
+optional:
+
+| Setting | Value |
+|---|---|
+| `JABJOB_FCM_CREDENTIALS` | Android. Firebase console → Project settings → Service accounts → Generate new private key; paste the downloaded JSON on one line (for example `jq -c . key.json`). |
+| `JABJOB_APNS_KEY`, `JABJOB_APNS_KEY_ID`, `JABJOB_APNS_TEAM_ID` | iPhone. developer.apple.com → Keys → new key with Apple Push Notifications service; the .p8 contents (one line, `\n` for line breaks), its Key ID and the Team ID. |
+| `JABJOB_APNS_SANDBOX=1` | Only for builds run from Xcode; TestFlight and App Store builds use production. |
 
 ### Videos
 

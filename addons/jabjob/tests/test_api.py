@@ -201,6 +201,14 @@ class TestApi(HttpCase):
         self.assertEqual((status, out['lang']), (200, 'en'))
         status, out = self.call('/me')
         self.assertEqual(out['user']['lang'], 'en')
+        # the installed app links its push token to the account
+        self.assertEqual(self.call('/push/register', {'token': 'tok-1', 'platform': 'web'})[0], 400)
+        self.assertEqual(self.call('/push/register', {'token': 'tok-1', 'platform': 'ios'})[0], 200)
+        dev = self.env['jabjob.push.device'].search([('token', '=', 'tok-1')])
+        self.assertEqual((dev.user_id, dev.platform), (user, 'ios'))
+        self.call('/push/unregister', {'token': 'tok-1'})
+        dev.invalidate_recordset()
+        self.assertFalse(dev.active)
 
     def test_catalogue_in_arabic(self):
         status, out = self.call('/catalog?jjlang=ar')
