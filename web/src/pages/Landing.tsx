@@ -27,6 +27,7 @@ export default function Landing() {
           <span className="muted">Describe the job in a chat and swipe through videos</span>
         </Link>
       </div>
+      <p><Link to="/jobs" className="btn block">🔎 {t('browse_jobs')}</Link></p>
     </div>
   );
 }

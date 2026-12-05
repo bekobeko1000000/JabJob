@@ -272,3 +272,10 @@ canvas, img, video { max-width: 100%; }
 .connect .card { width: 100%; }
 
 .connect .link { display: block; margin-top: .8rem; }
+
+/* Candidate job search */
+.find-jobs .search { margin: .3rem 0 .6rem; }
+.filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.filters select { flex: 1 1 140px; width: auto; min-width: 0; }
+.job-card .facts { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; color: var(--muted); }
+.tag.match { background: #fde8e8; color: var(--brand); }

@@ -13,7 +13,7 @@ export default function JobLink() {
   const [job, setJob] = useState<Job | null>(null);
   const [vesumes, setVesumes] = useState<Video[]>([]);
   const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
+  const [justApplied, setDone] = useState(false);
 
   useEffect(() => {
     api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError('This job link is not valid.'));
@@ -27,6 +27,7 @@ export default function JobLink() {
 
   if (error) return <div className="card narrow error">{error}</div>;
   if (!job) return <div className="center muted">…</div>;
+  const done = justApplied || (!!job.applied && me?.role === 'candidate');
 
   const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
   const apply = async () => {

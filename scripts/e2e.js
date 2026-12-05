@@ -103,6 +103,15 @@ async function record(page, seconds) {
   await emp.waitForSelector('text=Share kit');
   await shot(emp, '07-employer-job-share-kit');
   const shareLink = await emp.inputValue('.card:has-text("Share kit") input');
+
+  // Candidate finds the job in the app's Jobs tab and applies with one tap
+  await cand.goto(`${BASE}/jobs`);
+  await cand.fill('input.search', 'Marina Hotel Test');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
+  await shot(cand, '05b-candidate-find-jobs');
+  await cand.click('.job-card:has-text("Marina Hotel Test")');
+  await cand.click('button:has-text("Apply with")');
+  await cand.waitForSelector('.success');
   await emp.click('a:has-text("Review candidates")');
   await emp.waitForSelector('.swipe-card.top');
   if (!PHONE) await emp.setViewportSize({ width: 480, height: 900 });

@@ -26,6 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const tabs: Tab[] =
     me?.role === 'candidate'
       ? [
+          { to: '/jobs', icon: '🔎', label: t('find_jobs') },
           { to: '/me', icon: '🎥', label: t('my_vesumes'), end: true },
           { to: '/me/applications', icon: '📋', label: t('my_applications') },
           { to: '/me/profile', icon: '🏷️', label: t('my_tags') },

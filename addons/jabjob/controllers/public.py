@@ -24,7 +24,59 @@ def _can_view_video(video):
     return bool(cand.skill_card_public and video == cand.best_vesume_id)
 
 
+def _public_job(job):
+    data = job.to_api()
+    data['open'] = job.jabjob_state == 'published'
+    if not (job.pay_min or job.pay_max):
+        data.pop('pay', None)
+    return data
+
+
 class JabjobPublicApi(http.Controller):
+
+    @route('/public/jobs', auth='public')
+    @api
+    def jobs(self, q='', role_id=None, area_id=None, city=None, availability=None, limit=30, offset=0, **_kw):
+        """Open jobs to browse and search. For a signed-in candidate, jobs for their roles and
+        area come first and say whether they already applied."""
+        domain = [('is_jabjob', '=', True), ('jabjob_state', '=', 'published')]
+        q = (q or '').strip()
+        if q:
+            domain += ['|', '|', '|', '|', ('name', 'ilike', q), ('jabjob_role_id.name', 'ilike', q),
+                       ('employer_id.name', 'ilike', q), ('area_id.name', 'ilike', q),
+                       ('area_id.city', 'ilike', q)]
+        if role_id:
+            domain.append(('jabjob_role_id', '=', int(role_id)))
+        if area_id:
+            domain.append(('area_id', '=', int(area_id)))
+        if city:
+            domain.append(('area_id.city', '=', city))
+        if availability:
+            domain.append(('availability', '=', availability))
+        jobs = request.env['hr.job'].sudo().search(domain, order='create_date desc, id desc', limit=500)
+        cand = None
+        if current_role() == 'candidate':
+            cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', request.env.user.id)], limit=1)
+        applied = set()
+        if cand:
+            applied = set(request.env['hr.applicant'].sudo().with_context(active_test=False).search(
+                [('jabjob_candidate_id', '=', cand.id), ('job_id', 'in', jobs.ids)]).mapped('job_id').ids)
+
+        def match(job):
+            if not cand:
+                return 0
+            return (2 if job.jabjob_role_id in cand.role_ids else 0) + \
+                (1 if cand.area_id and job.area_id and job.area_id == cand.area_id else 0)
+
+        ranked = sorted(jobs, key=lambda j: -match(j))  # stable: newest first within a match level
+        limit, offset = min(int(limit or 30), 100), int(offset or 0)
+        out = []
+        for job in ranked[offset:offset + limit]:
+            data = _public_job(job)
+            data['match'] = match(job) >= 2
+            data['applied'] = job.id in applied
+            out.append(data)
+        return {'jobs': out, 'total': len(jobs)}
 
     @route('/public/jobs/<string:token>', auth='public')
     @api
@@ -32,9 +84,10 @@ class JabjobPublicApi(http.Controller):
         job = request.env['hr.job'].sudo().search([('share_token', '=', token)], limit=1)
         if not job or job.jabjob_state == 'draft':
             raise NotFound()
-        data = job.to_api()
-        data['open'] = job.jabjob_state == 'published'
-        data.pop('pay', None) if not (job.pay_min or job.pay_max) else None
+        data = _public_job(job)
+        if current_role() == 'candidate':
+            data['applied'] = bool(request.env['hr.applicant'].sudo().with_context(active_test=False).search_count(
+                [('jabjob_candidate_id.user_id', '=', request.env.user.id), ('job_id', '=', job.id)]))
         return {'job': data}
 
     @route('/public/card/<string:slug>', auth='public')

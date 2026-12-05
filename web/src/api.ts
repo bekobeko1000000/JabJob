@@ -178,6 +178,8 @@ export interface Job {
   chat?: { author: 'employer' | 'assistant'; body: string }[];
   slots?: Slot[];
   open?: boolean;
+  /** Signed-in candidate already applied (job pages and the job list). */
+  applied?: boolean;
 }
 
 export interface CandidateCard {
