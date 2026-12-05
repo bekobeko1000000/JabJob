@@ -208,3 +208,41 @@ section { margin-bottom: 1rem; }
 .stars button { background: none; border: 0; font-size: 1.4rem; color: #cbd5e1; cursor: pointer; padding: 0 .1rem; }
 .stars button.on { color: #f59e0b; }
 .job-link h2 { margin-top: .2rem; }
+
+/* ---- Phone layout (also used inside the Android and iOS app) ---- */
+.app { padding-top: env(safe-area-inset-top); }
+.two-col > *, .chat-page > *, .grid > *, .row > * { min-width: 0; }
+.row input { flex: 1 1 160px; }
+a, p, li, .card { overflow-wrap: anywhere; }
+canvas, img, video { max-width: 100%; }
+.tabbar { display: none; }
+@media (max-width: 640px) {
+  .topbar { padding: .55rem .9rem; gap: .6rem; }
+  .topbar .top-nav { display: none; }
+  .topbar-right { margin-left: auto; }
+  .topbar-right { font-size: .9rem; }
+  main { padding: .8rem .8rem 1rem; }
+  .has-tabs main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex;
+    background: #fff; border-top: 1px solid var(--line);
+    padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom));
+  }
+  .tabbar a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .3rem 0;
+    text-decoration: none; color: var(--muted); font-size: .72rem; border-radius: 10px;
+  }
+  .tabbar a.active { color: var(--brand); font-weight: 700; }
+  .tab-icon { font-size: 1.25rem; line-height: 1; }
+  .deck { height: calc(100dvh - 275px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 360px; }
+  .deck-actions { margin: .6rem 0 0; }
+  .page-head h2 { font-size: 1.3rem; }
+  .messages { max-height: 48dvh; }
+  .stage { max-height: calc(100dvh - 300px); }
+}
+
+/* Installed app: first-run Connect screen */
+.connect { min-height: 100dvh; display: grid; place-items: center; padding: calc(1rem + env(safe-area-inset-top)) 1rem 1rem; }
+.connect .card { width: 100%; }
+.brand.big { font-size: 1.6rem; margin-bottom: .6rem; }
+.connect .link { display: block; margin-top: .8rem; }

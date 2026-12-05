@@ -36,6 +36,29 @@ Front-end development without Docker for the web part:
 cd web && npm install && npm run dev   # http://localhost:5173, proxies /api to ODOO_URL (default localhost:8069)
 ```
 
+## Mobile app (Android and iOS)
+
+`web/` is also a [Capacitor](https://capacitorjs.com) app (`web/android`, `web/ios`). The installed
+app opens your JabJob server's web app inside its own WebView, so the app, the API and the videos
+share one HTTPS address and recording works exactly as in a phone browser (teleprompter, retakes,
+camera and microphone permissions asked by the app). On first start the app asks for the server
+address once; build with `VITE_APP_SERVER_URL=https://your-server` to preset it. Candidates who
+open a job link can still apply in the browser without installing anything.
+
+- **Android APK**: every push builds one in GitHub Actions (workflow "Android app"); download
+  `jabjob-android-debug` from the run's Artifacts and install it on the phone (allow installs from
+  this source). Locally: `cd web && npm ci && npm run build && npx cap sync android && cd android && ./gradlew assembleDebug` (needs Node 24, JDK 21 and the Android SDK).
+- **iOS**: `cd web && npm run build && npx cap sync ios && npx cap open ios`, then run from Xcode on a Mac.
+- Push notifications are not switched on yet: they need a Firebase project (Android) and an Apple
+  push key (iOS). Until then, WhatsApp and SMS carry the notifications.
+
+### Try it on your phone
+
+Phones only allow the camera on HTTPS. To test against the stack on your computer, give it a
+temporary HTTPS address with a tunnel, for example
+`cloudflared tunnel --url http://localhost:8080` (free, no account), then open the printed
+`https://….trycloudflare.com` address in the phone's browser or enter it in the app.
+
 ## The flow
 
 1. **Employer** signs up and creates a job by talking to the assistant ("I need 3
@@ -98,7 +121,7 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_CLAUDE_MODEL` | Default `claude-opus-5-5`. |
 | `JABJOB_STT`, `JABJOB_STT_API_KEY` | Speech to text: `none`, `elevenlabs` or `openai`. Without it, captions come from the teleprompter script. |
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
-| `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. |
+| `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. `JABJOB_S3_PUBLIC_URL=same-origin` (the compose default) sends video traffic through the web app's own address, which `web/nginx.conf` proxies to the store. |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
 | `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |
 | `JABJOB_SMS_FALLBACK` | `1` sends by SMS when a WhatsApp message fails. |
@@ -130,6 +153,7 @@ modelling, and only after a JabJob staff member approves the job.
 scripts/runtests.sh                      # Odoo unit, flow and HTTP tests (20)
 python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against a running stack
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
+MOBILE=1 NODE_PATH=$(npm root -g) node scripts/e2e.js   # the same flow on a phone screen (Pixel 7)
 ```
 
 `e2e.js` writes screenshots to `/tmp/shots`. `BASE_URL` changes the web address.
@@ -144,5 +168,5 @@ BuildKit secret: `docker build --secret id=ca,src=/path/to/ca.crt ...`. Both Doc
 - WhatsApp and SMS gateways are written and unit-tested with mocked providers, but not yet tried with a live Twilio or Meta account. WhatsApp templates are not set up.
 - Live speech to text and the Claude assistant were not tested against the real APIs (no keys in the build environment); offline fallbacks are tested.
 - Video transcoding and thumbnails (videos play as recorded, WebM or MP4).
-- Payments and plans; connector to employers' own Odoo; mobile apps.
+- Payments and plans; connector to employers' own Odoo; push notifications in the app.
 - Dubai role templates (Cairo's 15 are in; Dubai follows the Cairo pilot). The area list needs business review.

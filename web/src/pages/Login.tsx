@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { changeServerUrl } from '../native';
 
 // Phone number + one-time code. No email, no password (screen C2).
 export default function Login() {
@@ -116,6 +117,9 @@ export default function Login() {
         </form>
       )}
       {error && <p className="error">{error}</p>}
+      {changeServerUrl() && (
+        <a className="link small" href={changeServerUrl()!}>{t('change_server')}</a>
+      )}
     </div>
   );
 }

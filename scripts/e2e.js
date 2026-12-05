@@ -1,7 +1,21 @@
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
+// MOBILE=1 runs every page as a phone (Pixel 7: 412x915, touch, mobile user agent).
+const PHONE = process.env.MOBILE ? devices['Pixel 7'] : null;
+const SHOTS = process.env.SHOTS || '/tmp/shots';
 const BASE = process.env.BASE_URL || 'http://localhost:8080';
 const sfx = String(Date.now()).slice(-6);
-const shot = (p, n) => p.screenshot({ path: `/tmp/shots/${n}.png` });
+const shot = async (p, n) => {
+  // Report anything wider than the screen: on a phone that zooms the whole page out.
+  const wide = await p.evaluate(() => {
+    const w = Math.min(document.documentElement.clientWidth, screen.width);
+    if (document.documentElement.scrollWidth <= w + 1) return null;
+    return [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 1)
+      .slice(0, 5).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}px`);
+  });
+  if (wide) (global.__errs || []).push(`overflow on ${n}: ${wide.join(', ')}`);
+  if (process.env.DEBUG_SIZES) console.log(n, await p.evaluate(() => [innerWidth, document.documentElement.clientWidth, document.documentElement.scrollWidth, screen.width, visualViewport.scale]));
+  return p.screenshot({ path: `${SHOTS}/${n}.png` });
+};
 
 async function login(page, role, phone, name, company) {
   await page.goto(`${BASE}/login?as=${role}`);
@@ -29,7 +43,8 @@ async function record(page, seconds) {
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   const errors = []; global.__errs = errors;
   const mk = async () => {
-    const ctx = await browser.newContext({ viewport: { width: 420, height: 860 }, permissions: ['camera', 'microphone'] });
+    const ctx = await browser.newContext(PHONE ? { ...PHONE, permissions: ['camera', 'microphone'] }
+      : { viewport: { width: 420, height: 860 }, permissions: ['camera', 'microphone'] });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push('pageerror ' + e.message));
     p.on('console', (m) => m.type() === 'error' && errors.push('console ' + m.text()));
@@ -71,10 +86,10 @@ async function record(page, seconds) {
 
   // Employer: chat to create the job, publish, share kit, swipe
   const emp = await mk();
-  await emp.setViewportSize({ width: 1200, height: 860 });
+  if (!PHONE) await emp.setViewportSize({ width: 1200, height: 860 });
   await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
   await emp.waitForURL(`${BASE}/employer`);
-  await emp.click('a:has-text("New job")');
+  await emp.click('main a:has-text("New job")');
   await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
   await emp.click('.composer button');
   await emp.waitForSelector('.msg.typing', { state: 'detached' });
@@ -89,7 +104,7 @@ async function record(page, seconds) {
   const shareLink = await emp.inputValue('.card:has-text("Share kit") input');
   await emp.click('a:has-text("Review candidates")');
   await emp.waitForSelector('.swipe-card.top');
-  await emp.setViewportSize({ width: 480, height: 900 });
+  if (!PHONE) await emp.setViewportSize({ width: 480, height: 900 });
   await emp.waitForTimeout(800);
   await shot(emp, '08-employer-swipe-deck');
   const topName = await emp.textContent('.swipe-card.top .card-info strong');
@@ -122,7 +137,7 @@ async function record(page, seconds) {
   await cand.waitForSelector('.s-answers_sent');
 
   // Employer: compare, rate, slot, round 2
-  await emp.setViewportSize({ width: 1200, height: 900 });
+  if (!PHONE) await emp.setViewportSize({ width: 1200, height: 900 });
   await emp.goto(emp.url().replace(/\/shortlist.*/, ''));
   await emp.fill('.slot-form input[type=datetime-local]', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 16));
   await emp.fill('.slot-form input[placeholder]', 'Hotel lobby, Dubai Marina');
