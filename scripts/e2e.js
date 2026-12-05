@@ -50,6 +50,7 @@ async function record(page, seconds) {
     const base = { permissions: ['camera', 'microphone'], ignoreHTTPSErrors: !!process.env.INSECURE };
     const ctx = await browser.newContext(PHONE ? { ...PHONE, ...base } : { viewport: { width: 420, height: 860 }, ...base });
     const p = await ctx.newPage();
+    (global.__pages = global.__pages || []).push(p);
     p.on('pageerror', (e) => errors.push('pageerror ' + e.message));
     p.on('console', (m) => m.type() === 'error' && errors.push('console ' + m.text()));
     return p;
@@ -84,9 +85,18 @@ async function record(page, seconds) {
   await cand.waitForSelector('button:has-text("Publish Vesume")', { timeout: 30000 });
   await shot(cand, '04-vesume-review');
   await cand.click('button:has-text("Publish Vesume")');
-  await cand.waitForURL(`${BASE}/me`);
+  await cand.waitForURL(`${BASE}/me/vesumes`);
   await cand.waitForSelector('.tag.good');
+  await cand.waitForSelector('.main-badge');
+  await shot(cand, '05-candidate-vesumes');
+  await cand.goto(`${BASE}/me`);
+  await cand.waitForSelector('.quick-grid');
   await shot(cand, '05-candidate-home');
+  // Job alert
+  await cand.goto(`${BASE}/me/alerts`);
+  await cand.fill('input[placeholder*="Keywords"]', 'reception');
+  await cand.click('button:has-text("Create alert")');
+  await cand.waitForSelector('.list-row:has-text("reception")');
 
   // Employer: chat to create the job, publish, share kit, swipe
   const emp = await mk();
@@ -111,7 +121,11 @@ async function record(page, seconds) {
   await cand.goto(`${BASE}/jobs`);
   await cand.fill('input.search', 'Marina Hotel Test');
   await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
+  await cand.click('.job-card:has-text("Marina Hotel Test") .heart');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test") .heart.on');
   await shot(cand, '05b-candidate-find-jobs');
+  await cand.click('.segmented button:has-text("Saved")');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
   await cand.click('.job-card:has-text("Marina Hotel Test")');
   await cand.click('button:has-text("Apply with")');
   await cand.waitForSelector('.success');
@@ -137,7 +151,7 @@ async function record(page, seconds) {
 
   // Candidate answers 3 questions with retakes
   await cand.goto(`${BASE}/me/applications`);
-  await cand.click('a:has-text("Answer questions")');
+  await cand.click('a.btn:has-text("Answer questions")');
   for (let q = 0; q < 3; q++) {
     await cand.waitForSelector('.question-overlay');
     if (q === 0) await shot(cand, '09-video-reply-question');
@@ -204,12 +218,25 @@ async function record(page, seconds) {
   await cand.goto(`${BASE}/me/applications`);
   await cand.waitForSelector('.s-hired');
   await shot(cand, '12-candidate-hired');
+  await cand.click('.app-card-head:has-text("Marina Hotel Test")');
+  await cand.waitForSelector('.timeline .tl-done:has-text("Hired")');
+  await shot(cand, '12b-candidate-timeline');
+  // Profile with portfolio (link item)
+  await cand.goto(`${BASE}/me/profile`);
+  await cand.waitForSelector('.profile-card');
+  await cand.fill('.headline-input', 'Fluent English receptionist');
+  await cand.click('.portfolio-add button:has-text("Link")');
+  await cand.fill('.portfolio-form input[placeholder*="My Instagram"]', 'My showreel');
+  await cand.fill('.portfolio-form input[type="url"]', 'https://example.com/reel');
+  await cand.click('.portfolio-form button.primary');
+  await cand.waitForSelector('.portfolio-item:has-text("My showreel")');
+  await shot(cand, '12c-candidate-profile');
 
   // VIDEO_CHECK=1: the server compressed the Vesume to MP4, the app shows its thumbnail and it plays.
   if (process.env.VIDEO_CHECK) {
     let ok = false;
     for (let i = 0; i < 24 && !ok; i++) {
-      await cand.goto(`${BASE}/me`);
+      await cand.goto(`${BASE}/me/vesumes`);
       await cand.waitForSelector('.player video');
       ok = !!(await cand.getAttribute('.player video', 'poster'));
       if (!ok) await cand.waitForTimeout(5000);
@@ -286,4 +313,4 @@ async function record(page, seconds) {
   console.log('E2E OK. first deck card:', topName);
   console.log('errors:', errors.filter((e) => !/favicon|Failed to load resource/.test(e)));
   await browser.close();
-})().catch(async (e) => { console.error('E2E FAILED', e.message.slice(0, 300)); console.error(global.__errs); process.exit(1); });
+})().catch(async (e) => { console.error('E2E FAILED', e.message.slice(0, 300)); for (const [i, p] of (global.__pages || []).entries()) await p.screenshot({ path: `${SHOTS}/fail-${i}.png` }).catch(() => {}); console.error(global.__errs); process.exit(1); });

@@ -15,3 +15,4 @@ from . import report
 from . import analytics
 from . import inbox
 from . import message
+from . import candidate_extra

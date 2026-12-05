@@ -7,7 +7,7 @@
   --on-ink: #ffffff;    /* text on an ink-coloured background */
   --muted: #64748b;
   --line: #e4e7ee;
-  --line-strong: var(--line-strong);
+  --line-strong: #cbd2dd;
   --brand: #d6272c;     /* logo red */
   --brand-ink: #ffffff;
   --brand-soft: #fdeced;

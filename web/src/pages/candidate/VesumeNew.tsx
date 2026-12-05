@@ -67,7 +67,7 @@ export default function VesumeNew() {
       if (jobToken) {
         await api('/candidate/apply', { share_token: jobToken, vesume_id: video.id });
         nav('/me/applications');
-      } else nav('/me');
+      } else nav('/me/vesumes');
     } catch (e: any) {
       setError(e.message);
     } finally {

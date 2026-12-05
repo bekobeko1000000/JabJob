@@ -161,6 +161,11 @@ export interface Profile {
   skill_card_slug: string;
   skill_card_public: boolean;
   consent: boolean;
+  headline?: string;
+  photo_url?: string | null;
+  main_vesume_id?: number | null;
+  portfolio?: PortfolioItem[];
+  completeness?: Completeness;
 }
 
 export interface Slot {
@@ -184,6 +189,11 @@ export interface Application {
   questions: { id: number; text: string; max_seconds: number; answer: Video | null }[];
   slots: Slot[];
   booked_slot: Slot | null;
+  timeline?: TimelineStep[];
+  can_chat?: boolean;
+  employer_photo?: string | null;
+  employer_verified?: boolean;
+  job_token?: string;
 }
 
 export interface Job {
@@ -215,7 +225,17 @@ export interface Job {
   open?: boolean;
   /** Signed-in candidate already applied (job pages and the job list). */
   applied?: boolean;
+  match?: boolean;
+  match_score?: number | null;
+  saved?: boolean;
+  employer_verified?: boolean;
+  employer_photo?: string | null;
 }
+
+export interface TimelineStep { key: string; date: string | null; state: 'done' | 'current' | 'todo' | 'stopped'; hint?: string | null }
+export interface PortfolioItem { id: number; kind: 'photo' | 'certificate' | 'link'; title: string; url: string | null; image_url: string | null }
+export interface Completeness { score: number; missing: string[] }
+export interface JobAlert { id: number; name: string; q: string; role_id: number | null; role: string | null; city: string | null; availability: string | null; sent_count: number }
 
 export interface CandidateCard {
   id: number;
@@ -297,4 +317,23 @@ export function track(name: string, extra: { job_token?: string; source?: string
 export function linkSource(): string | undefined {
   const p = new URLSearchParams(location.search);
   return p.get('src') || p.get('utm_source') || undefined;
+}
+
+/** Shrink a photo on the phone before upload (max side ``max`` px, JPEG). */
+export function resizeImage(file: File, max = 1280, quality = 0.85): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => reject(new Error('That file is not a photo.'));
+    img.src = url;
+  });
 }

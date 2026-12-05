@@ -88,19 +88,22 @@ class JabjobPublicApi(http.Controller):
             applied = set(request.env['hr.applicant'].sudo().with_context(active_test=False).search(
                 [('jabjob_candidate_id', '=', cand.id), ('job_id', 'in', jobs.ids)]).mapped('job_id').ids)
 
-        def match(job):
-            if not cand:
-                return 0
-            return (2 if job.jabjob_role_id in cand.role_ids else 0) + \
-                (1 if cand.area_id and job.area_id and job.area_id == cand.area_id else 0)
+        from ..services import matching
+        scores = {j.id: matching.score(cand, j)[0] for j in jobs} if cand else {}
+        saved = set(cand.saved_job_ids.job_id.ids) if cand else set()
 
-        ranked = sorted(jobs, key=lambda j: -match(j))  # stable: newest first within a match level
+        # best matches first in steps of 10 points, newest first within a step
+        ranked = sorted(jobs, key=lambda j: -(scores.get(j.id, 0) // 10))
         limit, offset = min(int(limit or 30), 100), int(offset or 0)
         out = []
         for job in ranked[offset:offset + limit]:
             data = _public_job(job)
-            data['match'] = match(job) >= 2
+            data['match'] = scores.get(job.id, 0) >= 60
+            data['match_score'] = scores.get(job.id) if cand else None
             data['applied'] = job.id in applied
+            data['saved'] = job.id in saved
+            data['employer_verified'] = bool(job.employer_id.jabjob_verified)
+            data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None
             out.append(data)
         return {'jobs': out, 'total': len(jobs)}
 

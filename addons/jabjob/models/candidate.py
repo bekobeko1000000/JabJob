@@ -49,15 +49,25 @@ class JabjobCandidate(models.Model):
         default=lambda s: secrets.token_urlsafe(8), copy=False, index=True,
         help='Used for the public skill card link.')
     skill_card_public = fields.Boolean(default=True)
+    headline = fields.Char(help='One line under the name, e.g. "Hotel receptionist, 3 years, English and Arabic".')
+    main_vesume_id = fields.Many2one('jabjob.video', string='Main Vesume', ondelete='set null',
+                                     help='Chosen by the candidate: shown first on the skill card and for jobs '
+                                          'without a Vesume for their role.')
+    portfolio_ids = fields.One2many('jabjob.portfolio.item', 'candidate_id', string='Portfolio')
+    saved_job_ids = fields.One2many('jabjob.saved.job', 'candidate_id', string='Saved jobs')
+    alert_ids = fields.One2many('jabjob.job.alert', 'candidate_id', string='Job alerts')
     consent_date = fields.Datetime(help='When the candidate accepted video processing and storage.')
 
     _partner_uniq = models.Constraint('unique(partner_id)', 'This contact already has a candidate profile.')
     _slug_uniq = models.Constraint('unique(public_slug)', 'Skill card link must be unique.')
 
-    @api.depends('video_ids.state', 'video_ids.kind', 'video_ids.communication_score')
+    @api.depends('video_ids.state', 'video_ids.kind', 'video_ids.communication_score', 'main_vesume_id')
     def _compute_best_vesume(self):
         for cand in self:
             published = cand.video_ids.filtered(lambda v: v.kind == 'vesume' and v.state == 'published')
+            if cand.main_vesume_id in published:
+                cand.best_vesume_id = cand.main_vesume_id
+                continue
             cand.best_vesume_id = published.sorted(
                 lambda v: (v.communication_score or 0, v.create_date), reverse=True)[:1]
 

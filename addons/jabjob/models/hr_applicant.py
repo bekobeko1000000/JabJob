@@ -224,7 +224,47 @@ class HrApplicant(models.Model):
             'questions': questions,
             'slots': slots,
             'booked_slot': self._jj_slot_api(),
+            'timeline': self._jj_timeline(),
+            'can_chat': self.env['jabjob.message'].can_chat(self),
+            'employer_photo': f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None,
+            'employer_verified': bool(job.employer_id.jabjob_verified),
+            'job_token': job.share_token,
         }
+
+    def _jj_timeline(self):
+        """The steps of this application for the candidate's timeline, with dates."""
+        self.ensure_one()
+        ts = lambda d: fields.Datetime.to_string(d) if d else None
+        status = self.jabjob_status
+        slot = self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)], limit=1)
+        rank = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'hired']
+        reached = rank.index(status) if status in rank else -1
+        steps = [
+            ('applied', self.create_date, True),
+            ('viewed', self.viewed_date or self.swipe_date, bool(self.viewed_date or self.swipe_date) or reached >= 1),
+            ('shortlisted', self.swipe_date if self.swipe == 'right' else None, reached >= 1),
+            ('questions', self.questions_sent_date, reached >= 2),
+            ('answers', self.answers_date, reached >= 3),
+            ('interview', slot.start if slot else self.round2_invited_date, reached >= 4),
+            ('hired', self.hired_date, status == 'hired'),
+        ]
+        if not self.job_id.question_ids and not self.questions_sent_date:
+            steps = [st for st in steps if st[0] not in ('questions', 'answers')]
+        # The hint under the current step says what is happening now, from the status.
+        hint = {'sent': 'applied', 'shortlisted': 'shortlisted', 'answer_questions': 'questions',
+                'answers_sent': 'answers', 'round2': 'interview'}.get(status)
+        out, current_set = [], False
+        for key, date, done in steps:
+            state = 'done' if done else 'todo'
+            item = {'key': key, 'date': ts(date), 'state': state}
+            if not done and not current_set and status != 'not_selected':
+                item.update(state='current', hint=hint)
+                current_set = True
+            out.append(item)
+        if status == 'not_selected':
+            out = [st for st in out if st['state'] == 'done']
+            out.append({'key': 'not_selected', 'date': ts(self.refuse_date), 'state': 'stopped'})
+        return out
 
     def _jj_slot_api(self):
         slot = self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)], limit=1)
