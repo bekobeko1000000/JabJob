@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import matching
+from ..services import matching, texts
 
 
 class JabjobSwipe(models.Model):
@@ -35,13 +35,17 @@ class JabjobSwipe(models.Model):
                         prev_active=applicant.active)
         if direction == 'right':
             if not applicant:
+                # Shortlisting someone who did not apply uses one of the plan's shortlists
+                self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock')
                 applicant = self.env['jabjob.candidate'].create_application(
                     candidate, job, origin='search', stage_key='shortlisted')
                 vals.update(applicant_id=applicant.id, created_applicant=True)
                 self.env['jabjob.notification'].notify(
                     candidate.partner_id, 'shortlisted',
-                    f'{job.employer_id.name or "An employer"} liked your Vesume and shortlisted you '
-                    f'for {job.name}.', applicant=applicant)
+                    texts.text('shortlisted', texts.lang_of(candidate.partner_id), job=job.name,
+                               employer=job.employer_id.name or texts.text(
+                                   'employer_fallback_cap', texts.lang_of(candidate.partner_id))),
+                    applicant=applicant)
             applicant.jabjob_shortlist()
         elif applicant and applicant.active:
             applicant.jabjob_reject()

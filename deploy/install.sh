@@ -75,8 +75,10 @@ fi
 : "${JABJOB_APP_ORIGIN:?Usage: sudo deploy/install.sh api.jabjobs.com https://app.jabjobs.com you@example.com}"
 
 # 3. Config files generated from .env (not committed)
+# Odoo workers: 2 per CPU, at most 6 (each needs ~250 MB); JABJOB_ODOO_WORKERS overrides.
+WORKERS=${JABJOB_ODOO_WORKERS:-$(( $(nproc) * 2 > 6 ? 6 : $(nproc) * 2 ))}
 sed -e "s|__DB_PASSWORD__|$DB_PASSWORD|" -e "s|__MASTER_PASSWORD__|$ODOO_MASTER_PASSWORD|" \
-  odoo.conf.template > odoo.conf
+  -e "s|__WORKERS__|$WORKERS|" odoo.conf.template > odoo.conf
 cat > s3.json <<JSON
 {"identities": [{"name": "jabjob", "credentials": [{"accessKey": "jabjob", "secretKey": "$S3_SECRET_KEY"}],
   "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
@@ -93,7 +95,8 @@ HOSTS="$JABJOB_API_DOMAIN"
 if [ "$SERVE_APP" = 1 ]; then HOSTS="$HOSTS $APP_HOST ${JABJOB_REDIRECT_DOMAINS:-}"; fi
 if [ "${JABJOB_BEHIND_PROXY:-0}" = 1 ]; then
   addr() { local a=""; for h in "$@"; do a="$a${a:+, }http://$h"; done; echo "$a"; }  # the server's own web server does HTTPS
-  GLOBAL=$'{\n\tauto_https off\n}\n\n'
+  # trust the server's own web server for the visitor's address (X-Forwarded-For)
+  GLOBAL=$'{\n\tauto_https off\n\tservers {\n\t\ttrusted_proxies static private_ranges\n\t}\n}\n\n'
 else
   addr() { local a=""; for h in "$@"; do a="$a${a:+, }$h"; done; echo "$a"; }
   GLOBAL=""
@@ -104,9 +107,34 @@ fi
 SITE=$(addr "$JABJOB_API_DOMAIN")
 {
   printf '%s' "$GLOBAL"
+  cat <<'CADDY'
+# Security headers for every JabJob address
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}
+
+CADDY
   cat <<CADDY
 $SITE {
+	import security
 	encode gzip
+
+	# Odoo's database manager is off (list_db = False); refuse it here too.
+	@dbmanager path /web/database /web/database/*
+	handle @dbmanager {
+		respond 404
+	}
+
+	# Odoo live updates (bus) run on their own port when Odoo uses several workers
+	handle /websocket* {
+		reverse_proxy odoo:8072
+	}
 
 	# The web app on $JABJOB_APP_ORIGIN calls the API and uploads videos here.
 	@cors path /api/* /jabjob-videos/*
@@ -151,6 +179,7 @@ CADDY
 # The web app (also opened by the Android and iOS app). It reaches the API on its own
 # address (/api, /jabjob-videos), so no CORS is needed there.
 $(addr "$APP_HOST") {
+	import security
 	encode gzip
 	reverse_proxy web:80 {
 		header_up X-Forwarded-Proto https
@@ -160,6 +189,7 @@ CADDY
     if [ -n "${JABJOB_REDIRECT_DOMAINS:-}" ]; then cat <<CADDY
 
 $(addr $JABJOB_REDIRECT_DOMAINS) {
+	import security
 	redir https://$APP_HOST{uri} permanent
 }
 CADDY
@@ -204,6 +234,13 @@ fi
 cat > /etc/cron.d/jabjob-backup <<CRON
 0 3 * * * root $DEPLOY/backup.sh >> /var/log/jabjob-backup.log 2>&1
 CRON
+# Health checks every 5 minutes (restart + alert, see deploy/watchdog.sh)
+cat > /etc/cron.d/jabjob-watchdog <<CRON
+*/5 * * * * root $DEPLOY/watchdog.sh >> /var/log/jabjob-watchdog.log 2>&1
+CRON
+if [ "${JABJOB_OTP_DEBUG:-0}" = 1 ]; then
+  echo "!! JABJOB_OTP_DEBUG=1 shows every sign-in code on screen. Remove it from deploy/.env for real users."
+fi
 
 if [ "${JABJOB_BEHIND_PROXY:-0}" = 1 ]; then
   UP="http://$LOCAL"

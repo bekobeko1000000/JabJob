@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type Level, type Profile as P } from '../../api';
 import { useAuth } from '../../auth';
 import { Chips } from '../../components/Chips';
-import { label, useI18n } from '../../i18n';
+import { label, useI18n, tr } from '../../i18n';
 
 // Screen C3: skill tags. Takes under a minute.
 export default function Profile() {
@@ -106,15 +106,15 @@ export default function Profile() {
           </select>
         </label>
         <label>
-          Start date
+          {tr('start_date')}
           <input type="date" value={p.start_date || ''} onChange={(e) => set({ start_date: e.target.value || null })} />
         </label>
       </section>
       <section>
-        <h4>{t('expected_pay')} <span className="muted small">(only employers see this)</span></h4>
+        <h4>{t('expected_pay')} <span className="muted small">{tr('only_employers_see')}</span></h4>
         <div className="row">
-          <input type="number" min={0} placeholder="from" value={p.pay_min || ''} onChange={(e) => set({ pay_min: +e.target.value })} />
-          <input type="number" min={0} placeholder="to" value={p.pay_max || ''} onChange={(e) => set({ pay_max: +e.target.value })} />
+          <input type="number" min={0} placeholder={tr('from')} value={p.pay_min || ''} onChange={(e) => set({ pay_min: +e.target.value })} />
+          <input type="number" min={0} placeholder={tr('to')} value={p.pay_max || ''} onChange={(e) => set({ pay_max: +e.target.value })} />
           <select value={p.pay_period} onChange={(e) => set({ pay_period: e.target.value })}>
             {catalog.pay_periods.map((x) => <option key={x} value={x}>{label(x)}</option>)}
           </select>
@@ -122,18 +122,18 @@ export default function Profile() {
       </section>
       {isCasting && (
         <section>
-          <h4>Casting details <span className="muted small">(only shown for approved casting roles)</span></h4>
+          <h4>{tr('casting_details')} <span className="muted small">{tr('casting_note')}</span></h4>
           <div className="two-col">
             <label>Gender
               <select value={p.casting.gender || ''} onChange={(e) => set({ casting: { ...p.casting, gender: e.target.value || null } })}>
-                <option value="">—</option><option value="female">Female</option><option value="male">Male</option>
+                <option value="">—</option><option value="female">{tr('female')}</option><option value="male">{tr('male')}</option>
               </select>
             </label>
-            <label>Height (cm)<input type="number" value={p.casting.height_cm || ''} onChange={(e) => set({ casting: { ...p.casting, height_cm: +e.target.value } })} /></label>
-            <label>Playing age from<input type="number" value={p.casting.playing_age_min || ''} onChange={(e) => set({ casting: { ...p.casting, playing_age_min: +e.target.value } })} /></label>
-            <label>Playing age to<input type="number" value={p.casting.playing_age_max || ''} onChange={(e) => set({ casting: { ...p.casting, playing_age_max: +e.target.value } })} /></label>
-            <label>Accents<input value={p.casting.accents || ''} onChange={(e) => set({ casting: { ...p.casting, accents: e.target.value } })} /></label>
-            <label>Look<input value={p.casting.look || ''} onChange={(e) => set({ casting: { ...p.casting, look: e.target.value } })} /></label>
+            <label>{tr('height_cm')}<input type="number" value={p.casting.height_cm || ''} onChange={(e) => set({ casting: { ...p.casting, height_cm: +e.target.value } })} /></label>
+            <label>{tr('playing_age_from')}<input type="number" value={p.casting.playing_age_min || ''} onChange={(e) => set({ casting: { ...p.casting, playing_age_min: +e.target.value } })} /></label>
+            <label>{tr('playing_age_to')}<input type="number" value={p.casting.playing_age_max || ''} onChange={(e) => set({ casting: { ...p.casting, playing_age_max: +e.target.value } })} /></label>
+            <label>{tr('accents')}<input value={p.casting.accents || ''} onChange={(e) => set({ casting: { ...p.casting, accents: e.target.value } })} /></label>
+            <label>{tr('look')}<input value={p.casting.look || ''} onChange={(e) => set({ casting: { ...p.casting, look: e.target.value } })} /></label>
           </div>
         </section>
       )}

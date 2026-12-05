@@ -79,6 +79,42 @@ class TestMessaging(TransactionCase):
         self.assertIn('••••••', msg.body)
         self.assertFalse(msg.retryable)
 
+    def test_messages_follow_app_language(self):
+        self.env['jabjob.otp'].issue('+201001234570', lang='ar')
+        msg = self.Outbox.search([('phone', '=', '+201001234570'), ('kind', '=', 'otp')], limit=1)
+        self.assertIn('كود JabJob', msg.body)
+        partner = self.env['res.partner'].create({'name': 'Mona', 'phone': '+201001234571', 'jabjob_lang': 'ar'})
+        from ..services import texts
+        self.assertIn('مبروك', texts.text('hired', texts.lang_of(partner), job='Receptionist'))
+        self.assertTrue(texts.text('hired', texts.lang_of(self.env['res.partner']), job='X').startswith('Congrat'))
+
+    def test_otp_limits_and_countries(self):
+        from odoo.exceptions import UserError
+        from ..models.otp import normalise_phone
+        Otp = self.env['jabjob.otp']
+        # Local Egyptian form gets the country code; other forms unchanged
+        self.assertEqual(normalise_phone('0100 123 4567'), '+201001234567')
+        self.assertEqual(normalise_phone('00971 50 111 2222'), '+971501112222')
+        # Real SMS only to launch countries; test numbers (send=False) are not texted at all
+        with self.assertRaises(UserError):
+            Otp.issue('+447700900123')
+        before = self.Outbox.search_count([])
+        Otp.issue('+447700900124', send=False)
+        self.assertEqual(self.Outbox.search_count([]), before)
+        # At most 20 codes an hour from one address, 5 per phone (real messages only)
+        for i in range(20):
+            Otp.issue(f'+2010012{i:05d}', ip='203.0.113.9')
+        with self.assertRaises(UserError):
+            Otp.issue('+201009999999', ip='203.0.113.9')
+        Otp.issue('+201009999999', ip='203.0.113.10')
+        for i in range(5):
+            Otp.issue('+201008888888', ip=f'203.0.114.{i}')
+        with self.assertRaises(UserError):
+            Otp.issue('+201008888888', ip='203.0.114.9')
+        # Test numbers (code on screen) are not limited
+        for i in range(25):
+            Otp.issue('+201007777777', ip='203.0.113.9', send=False)
+
     def test_webhook_gateway(self):
         self.Param.set_param('jabjob.sms_gateway', 'webhook')
         self.Param.set_param('jabjob.webhook_url', 'https://sms.example/send')
@@ -101,6 +137,40 @@ class TestMessaging(TransactionCase):
         self.assertIn('/Accounts/AC1/Messages.json', req.full_url)
         self.assertIn(b'To=whatsapp%3A%2B201001234570', req.data)
         self.assertEqual(msg.provider_ref, 'SM1')
+
+    def test_wapilot_gateway(self):
+        self.Param.set_param('jabjob.whatsapp_gateway', 'wapilot')
+        self.Param.set_param('jabjob.wapilot_token', 'wt')
+        self.Param.set_param('jabjob.wapilot_instance', 'jabjob1')
+        ok = FakeResponse({'success': True, 'message_id': 'd175'})
+        # QR instance: any text, chat id as number@c.us
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            msg = self.Outbox.notify(None, 'shortlist', 'You are shortlisted', phone='+201001234572')
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, 'https://api.wapilot.net/api/v2/jabjob1/send-message')
+        self.assertEqual(req.get_header('Token'), 'wt')
+        self.assertEqual(req.get_header('Idempotency-key'), f'jabjob-{msg.id}')
+        self.assertEqual(json.loads(req.data), {'chat_id': '201001234572@c.us', 'text': 'You are shortlisted'})
+        self.assertEqual((msg.state, msg.gateway, msg.provider_ref), ('sent', 'wapilot', 'd175'))
+        # Official instance: sign-in codes use the approved authentication template, sent first
+        self.Param.set_param('jabjob.wapilot_mode', 'official')
+        self.Param.set_param('jabjob.wapilot_otp_template', 'jabjob_login')
+        with patch.dict('os.environ', {'JABJOB_OTP_CHANNEL': 'whatsapp'}), \
+                patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            phone, code = self.env['jabjob.otp'].issue('+201001234573')
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, 'https://api.wapilot.net/api/v2/official/jabjob1/send-otp')
+        self.assertEqual(json.loads(req.data), {'chat_id': '201001234573', 'otp': code, 'priority': 0, 'template': {
+            'name': 'jabjob_login', 'language': {'code': 'en_US'}}})
+        stored = self.Outbox.search([('phone', '=', phone), ('kind', '=', 'otp')], limit=1)
+        self.assertEqual((stored.channel, stored.state), ('whatsapp', 'sent'))
+        self.assertNotIn(code, stored.body)
+        # A refusal is a failure, kept for retry
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=FakeResponse(
+                {'success': False, 'message': 'The WhatsApp connection is not ready to send messages.'})):
+            msg = self.Outbox.notify(None, 'shortlist', 'Hi', phone='+201001234574')
+        self.assertEqual(msg.state, 'failed')
+        self.assertIn('not ready', msg.error)
 
     def test_failure_falls_back_to_sms_and_retry(self):
         self.Param.set_param('jabjob.whatsapp_gateway', 'meta')  # not configured -> fails

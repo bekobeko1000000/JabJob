@@ -6,7 +6,11 @@ from odoo.exceptions import AccessDenied
 from odoo.http import request
 
 from .common import ApiError, api, body, current_role, route
-from ..models.otp import normalise_phone
+from ..models.otp import normalise_phone, otp_channel
+
+
+def _lang(value):
+    return value if value in ('en', 'ar') else 'en'
 
 
 def _me():
@@ -15,7 +19,7 @@ def _me():
         return {'user': None}
     user = request.env.user
     data = {'user': {'id': user.id, 'name': user.name, 'phone': user.partner_id.phone or user.login,
-                     'role': role, 'lang': user.lang}}
+                     'role': role, 'lang': user.partner_id.jabjob_lang or 'en'}}
     cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
     if role == 'employer':
         org = user.partner_id.commercial_partner_id
@@ -58,9 +62,14 @@ class JabjobAuth(http.Controller):
     @api
     def otp_request(self):
         data = body()
-        phone, code = request.env['jabjob.otp'].sudo().issue(data.get('phone'))
-        out = {'phone': phone, 'sent': True}
-        if _show_code(request.env, phone):
+        phone = normalise_phone(data.get('phone'))
+        # Test numbers (JABJOB_OTP_TEST_PHONES) and local development get the code on screen
+        # and no SMS; everyone else gets a real message.
+        show = _show_code(request.env, phone)
+        phone, code = request.env['jabjob.otp'].sudo().issue(
+            phone, ip=request.httprequest.remote_addr, send=not show, lang=_lang(data.get('lang')))
+        out = {'phone': phone, 'sent': not show, 'channel': otp_channel()}
+        if show:
             out['debug_code'] = code
         return out
 
@@ -140,6 +149,25 @@ class JabjobAuth(http.Controller):
         partner.jabjob_role = role
         return _me()
 
+    @route('/auth/delete-account', methods=['POST'])
+    @api
+    def delete_account(self):
+        data = body()
+        if data.get('confirm') != 'DELETE':
+            raise ApiError('Type DELETE to confirm.')
+        user = request.env.user
+        request.session.logout(keep_db=True)
+        user.sudo().jabjob_delete_account()
+        return {'ok': True}
+
+    @route('/auth/lang', methods=['POST'], auth='user')
+    @api
+    def set_lang(self):
+        """Language of this person's WhatsApp/SMS messages; the app keeps it in step."""
+        lang = _lang(body().get('lang'))
+        request.env.user.partner_id.sudo().jabjob_lang = lang
+        return {'ok': True, 'lang': lang}
+
     @route('/auth/logout', methods=['POST'], auth='public')
     @api
     def logout(self):
@@ -158,7 +186,7 @@ class JabjobAuth(http.Controller):
             'skills': [{'id': s.id, 'name': s.name} for s in env['jabjob.skill'].sudo().search([])],
             'languages': [{'id': l.id, 'name': l.name, 'code': l.code}
                           for l in env['jabjob.language'].sudo().search([])],
-            'areas': [{'id': a.id, 'name': a.display_name, 'city': a.city}
+            'areas': [{'id': a.id, 'name': a.display_name, 'city': a.city, 'city_name': a.city_label()}
                       for a in env['jabjob.area'].sudo().search([])],
             'levels': ['basic', 'conversational', 'fluent', 'native'],
             'availability': ['full_time', 'part_time', 'shifts', 'event_days'],

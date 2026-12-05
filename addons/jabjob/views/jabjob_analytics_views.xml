@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="jabjob_kpi_day_view_list" model="ir.ui.view">
+        <field name="name">jabjob.kpi.day.list</field>
+        <field name="model">jabjob.kpi.day</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <header>
+                    <button name="action_rebuild_90" type="object" string="Recount last 90 days" display="always"/>
+                </header>
+                <field name="day"/>
+                <field name="new_candidates" sum="Total"/>
+                <field name="new_employers" sum="Total"/>
+                <field name="vesumes" sum="Total"/>
+                <field name="jobs" sum="Total"/>
+                <field name="job_link_views" sum="Total"/>
+                <field name="applications" sum="Total"/>
+                <field name="shortlisted" sum="Total"/>
+                <field name="rejected" sum="Total" optional="hide"/>
+                <field name="questions_sent" sum="Total"/>
+                <field name="answers" sum="Total"/>
+                <field name="round2" sum="Total"/>
+                <field name="hires" sum="Total"/>
+                <field name="payments" sum="Total" optional="show"/>
+                <field name="revenue_egp" sum="Total" optional="show"/>
+                <field name="active_users" optional="show"/>
+                <field name="reports" sum="Total" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_kpi_day_view_graph" model="ir.ui.view">
+        <field name="name">jabjob.kpi.day.graph</field>
+        <field name="model">jabjob.kpi.day</field>
+        <field name="arch" type="xml">
+            <graph string="JabJob numbers" type="line" sample="1">
+                <field name="day" interval="week"/>
+                <field name="applications" type="measure"/>
+                <field name="shortlisted" type="measure"/>
+                <field name="hires" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="jabjob_kpi_day_view_pivot" model="ir.ui.view">
+        <field name="name">jabjob.kpi.day.pivot</field>
+        <field name="model">jabjob.kpi.day</field>
+        <field name="arch" type="xml">
+            <pivot string="JabJob numbers">
+                <field name="day" interval="month" type="row"/>
+                <field name="new_candidates" type="measure"/>
+                <field name="new_employers" type="measure"/>
+                <field name="jobs" type="measure"/>
+                <field name="applications" type="measure"/>
+                <field name="shortlisted" type="measure"/>
+                <field name="hires" type="measure"/>
+                <field name="revenue_egp" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="jabjob_kpi_day_view_search" model="ir.ui.view">
+        <field name="name">jabjob.kpi.day.search</field>
+        <field name="model">jabjob.kpi.day</field>
+        <field name="arch" type="xml">
+            <search>
+                <filter name="last_30" string="Last 30 days"
+                        domain="[('day', '&gt;=', (context_today() - relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <filter name="day" string="Day" date="day"/>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_kpi_day_action" model="ir.actions.act_window">
+        <field name="name">Analytics</field>
+        <field name="res_model">jabjob.kpi.day</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="context">{'search_default_last_30': 1}</field>
+        <field name="help" type="html"><p>Numbers appear after the hourly update. Use "Recount last 90 days" in the list view to fill in the past.</p></field>
+    </record>
+
+    <record id="jabjob_event_view_list" model="ir.ui.view">
+        <field name="name">jabjob.event.list</field>
+        <field name="model">jabjob.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="role"/>
+                <field name="platform"/>
+                <field name="lang"/>
+                <field name="job_id"/>
+                <field name="source"/>
+                <field name="user_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_event_view_pivot" model="ir.ui.view">
+        <field name="name">jabjob.event.pivot</field>
+        <field name="model">jabjob.event</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="name" type="row"/>
+                <field name="platform" type="col"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="jabjob_event_action" model="ir.actions.act_window">
+        <field name="name">App events</field>
+        <field name="res_model">jabjob.event</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+</odoo>

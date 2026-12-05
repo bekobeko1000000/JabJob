@@ -6,14 +6,23 @@
     <menuitem id="menu_jabjob_applications" name="Applications" parent="menu_jabjob_root" action="hr_applicant_action_jabjob" sequence="2"/>
     <menuitem id="menu_jabjob_candidates" name="Candidates" parent="menu_jabjob_root" action="jabjob_candidate_action" sequence="3"/>
     <menuitem id="menu_jabjob_employers" name="Employers" parent="menu_jabjob_root" action="jabjob_employer_action" sequence="4"/>
-    <menuitem id="menu_jabjob_videos" name="Video moderation" parent="menu_jabjob_root" action="jabjob_video_action" sequence="5"/>
+    <menuitem id="menu_jabjob_analytics" name="Analytics" parent="menu_jabjob_root" sequence="3"/>
+    <menuitem id="menu_jabjob_kpi" name="Numbers per day" parent="menu_jabjob_analytics" action="jabjob_kpi_day_action" sequence="1"/>
+    <menuitem id="menu_jabjob_events" name="App events" parent="menu_jabjob_analytics" action="jabjob_event_action" sequence="2"/>
+    <menuitem id="menu_jabjob_reports" name="Moderation queue" parent="menu_jabjob_root" action="jabjob_report_action" sequence="4"/>
+    <menuitem id="menu_jabjob_videos" name="Videos" parent="menu_jabjob_root" action="jabjob_video_action" sequence="5"/>
     <menuitem id="menu_jabjob_casting" name="Casting approvals" parent="menu_jabjob_root" action="hr_job_action_casting" sequence="6"/>
     <menuitem id="menu_jabjob_outbox" name="WhatsApp / SMS outbox" parent="menu_jabjob_root" action="jabjob_notification_action" sequence="7"/>
+    <menuitem id="menu_jabjob_push" name="Push phones" parent="menu_jabjob_root" action="jabjob_push_device_action" sequence="8"/>
     <menuitem id="menu_jabjob_swipes" name="Swipes" parent="menu_jabjob_root" action="jabjob_swipe_action" sequence="8"/>
+
+    <menuitem id="menu_jabjob_subscriptions" name="Employer plans" parent="menu_jabjob_root" action="jabjob_subscription_action" sequence="9"/>
+    <menuitem id="menu_jabjob_payments" name="Payments" parent="menu_jabjob_root" action="jabjob_payment_action" sequence="10"/>
 
     <menuitem id="menu_jabjob_config" name="JabJob" parent="hr_recruitment.menu_hr_recruitment_configuration" sequence="50"/>
     <menuitem id="menu_jabjob_roles" name="Role templates" parent="menu_jabjob_config" action="jabjob_role_action" sequence="1"/>
     <menuitem id="menu_jabjob_skills" name="Skill tags" parent="menu_jabjob_config" action="jabjob_skill_action" sequence="2"/>
     <menuitem id="menu_jabjob_languages" name="Languages" parent="menu_jabjob_config" action="jabjob_language_action" sequence="3"/>
+    <menuitem id="menu_jabjob_plans" name="Plans" parent="menu_jabjob_config" action="jabjob_plan_action" sequence="5"/>
     <menuitem id="menu_jabjob_areas" name="Areas" parent="menu_jabjob_config" action="jabjob_area_action" sequence="4"/>
 </odoo>

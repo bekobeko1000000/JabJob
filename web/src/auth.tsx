@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, type Catalog, type Me } from './api';
+import { pushDevice } from './native';
 
 interface AuthState {
   me: Me | null;
@@ -18,6 +19,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const out = await api<{ user: Me | null }>('/me');
+    // WhatsApp messages follow the language the person uses the app in
+    const lang = localStorage.getItem('jj_lang') || 'en';
+    if (out.user && out.user.lang !== lang) {
+      api('/auth/lang', { lang }).then(() => { out.user!.lang = lang; }).catch(() => {});
+    }
+    // Installed app: link this phone's push token to the signed-in account (once per session)
+    const device = pushDevice();
+    if (out.user && device && sessionStorage.getItem('jj-push-sent') !== device.token + out.user.id) {
+      api('/push/register', device).then(() => sessionStorage.setItem('jj-push-sent', device.token + out.user!.id)).catch(() => {});
+    }
     setMe(out.user);
     return out.user;
   }, []);
@@ -27,6 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const logout = async () => {
+    const device = pushDevice();
+    if (device) await api('/push/unregister', { token: device.token }).catch(() => {});
+    sessionStorage.removeItem('jj-push-sent');
     await api('/auth/logout', {});
     setMe(null);
   };

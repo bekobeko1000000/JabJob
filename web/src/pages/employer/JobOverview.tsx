@@ -1,11 +1,12 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { api, type Job } from '../../api';
-import { label, useI18n } from '../../i18n';
+import { label, useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
 
-const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
 // Screen E2 (share kit) plus the job's pipeline, edits and round 2 slots.
 export default function JobOverview() {
@@ -31,7 +32,7 @@ export default function JobOverview() {
   }, [id]);
   const link = job ? `${location.origin}/j/${job.share_token}` : '';
   useEffect(() => {
-    if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link, { width: 180, margin: 1 });
+    if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link + '?src=qr', { width: 180, margin: 1 });
   }, [link]);
 
   if (!job) return <div className="center muted">…</div>;
@@ -75,10 +76,10 @@ export default function JobOverview() {
     g.fillText(job.title, 80, 280, 920);
     g.font = '44px system-ui';
     g.fillText(`${job.employer}${job.area ? ' · ' + job.area.name : ''}`, 80, 360, 920);
-    g.fillText('No CV. Apply with a short video.', 80, 440, 920);
+    g.fillText(tr('poster_apply'), 80, 440, 920);
     g.drawImage(qrRef.current!, 330, 560, 420, 420);
     g.font = '36px system-ui';
-    g.fillText('Scan to apply', 430, 1050);
+    g.fillText(tr('scan_to_apply'), 430, 1050);
     g.fillStyle = '#94a3b8';
     g.fillText(link, 80, 1250, 920);
     const a = document.createElement('a');
@@ -97,12 +98,12 @@ export default function JobOverview() {
         </div>
       </div>
       <div className="pipeline">
-        <div><b>{c.sent || 0}</b>Applied</div>
-        <div><b>{c.shortlisted || 0}</b>Shortlisted</div>
-        <div><b>{c.answer_questions || 0}</b>Answering</div>
-        <div><b>{c.answers_sent || 0}</b>Answered</div>
-        <div><b>{c.round2 || 0}</b>Round 2</div>
-        <div><b>{c.hired || 0}</b>Hired</div>
+        <div><b>{c.sent || 0}</b>{tr('cnt_applied')}</div>
+        <div><b>{c.shortlisted || 0}</b>{tr('cnt_shortlisted')}</div>
+        <div><b>{c.answer_questions || 0}</b>{tr('cnt_answering')}</div>
+        <div><b>{c.answers_sent || 0}</b>{tr('cnt_answered')}</div>
+        <div><b>{c.round2 || 0}</b>{tr('cnt_round2')}</div>
+        <div><b>{c.hired || 0}</b>{tr('cnt_hired')}</div>
       </div>
       <div className="two-col top">
         <div>
@@ -116,18 +117,18 @@ export default function JobOverview() {
                   <button className="link danger" onClick={() => setQuestions(questions.filter((_, j) => j !== i))}>✕</button>
                 </div>
               ))}
-              {questions.length < 5 && <button className="link" onClick={() => setQuestions([...questions, ''])}>+ Add question</button>}
+              {questions.length < 5 && <button className="link" onClick={() => setQuestions([...questions, ''])}>{tr('add_question')}</button>}
               <div className="row">
                 <button className="btn primary" onClick={save}>{t('save')}</button>
-                <button className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+                <button className="btn ghost" onClick={() => setEditing(false)}>{tr('cancel')}</button>
               </div>
             </div>
           ) : (
             <>
               <JobCardView job={job} />
               <div className="row">
-                <button className="link" onClick={() => setEditing(true)}>✏️ Edit prompt and questions</button>
-                <Link className="link" to={`/employer/jobs/${job.id}/chat`}>💬 Change by chatting</Link>
+                <button className="link" onClick={() => setEditing(true)}>{tr('edit_prompt')}</button>
+                <Link className="link" to={`/employer/jobs/${job.id}/chat`}>{tr('change_by_chat')}</Link>
               </div>
             </>
           )}
@@ -143,16 +144,16 @@ export default function JobOverview() {
               <canvas ref={qrRef} />
               <div className="col">
                 <a className="btn" target="_blank" rel="noreferrer"
-                  href={`https://wa.me/?text=${encodeURIComponent(`We're hiring: ${job.title}. No CV, apply with a short video: ${link}`)}`}>WhatsApp</a>
-                <button className="btn" onClick={downloadPoster}>QR poster (PNG)</button>
+                  href={`https://wa.me/?text=${encodeURIComponent(tr('wa_hiring').replace('{title}', job.title).replace('{link}', link + '?src=whatsapp'))}`}>WhatsApp</a>
+                <button className="btn" onClick={downloadPoster}>{tr('qr_poster')}</button>
               </div>
             </div>
           </div>
           <div className="card">
-            <h3>{t('round2')} slots</h3>
+            <h3>{tr('round2_slots')}</h3>
             {(job.slots || []).map((s) => (
               <div key={s.id} className="row between small">
-                <span>{fmt(s.start)} · {s.duration_minutes} min · {label(s.mode)} {s.location || ''}</span>
+                <span>{fmt(s.start)} · {tr('n_min').replace('{n}', String(s.duration_minutes))} · {label(s.mode)} {s.location || ''}</span>
                 {s.booked ? <span className="tag good">{t('booked')}</span> : <button className="link danger" onClick={() => delSlot(s.id)}>✕</button>}
               </div>
             ))}
@@ -162,16 +163,16 @@ export default function JobOverview() {
                 <option value="in_person">{label('in_person')}</option>
                 <option value="video">{label('video')}</option>
               </select>
-              <input placeholder="Address or video link" value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
+              <input placeholder={tr('address_or_link')} value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
               <button className="btn" disabled={!slot.start} onClick={addSlot}>{t('add_slot')}</button>
             </div>
           </div>
           {job.state === 'published' && (
-            <button className="link danger" onClick={async () => { if (confirm('Close this job?')) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>Close job</button>
+            <button className="link danger" onClick={async () => { if (confirm(tr('close_job_q'))) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>{tr('close_job')}</button>
           )}
         </div>
       </div>
-      {error && <p className="error">{error}</p>}
+      <ErrorNote error={error} />
     </div>
   );
 }

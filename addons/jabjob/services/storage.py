@@ -141,3 +141,28 @@ def delete(env, key):
     req = urllib.request.Request(url, method='DELETE')
     with urllib.request.urlopen(req, timeout=30):  # noqa: S310
         return True
+
+
+def download_to(env, key, path):
+    """Download an object to a local file (no size cap), e.g. for compressing a video."""
+    cfg = _config(env, public=False)
+    url = presign_url('GET', cfg['endpoint'], cfg['bucket'], key, cfg['region'],
+                      cfg['access_key'], cfg['secret_key'], 600)
+    with urllib.request.urlopen(url, timeout=120) as resp, open(path, 'wb') as out:  # noqa: S310
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+
+
+def upload_from(env, key, path, content_type):
+    """Upload a local file to object storage."""
+    cfg = _config(env, public=False)
+    url = presign_url('PUT', cfg['endpoint'], cfg['bucket'], key, cfg['region'],
+                      cfg['access_key'], cfg['secret_key'], 600)
+    with open(path, 'rb') as data:
+        req = urllib.request.Request(url, data=data, method='PUT', headers={
+            'Content-Type': content_type, 'Content-Length': str(os.path.getsize(path))})
+        with urllib.request.urlopen(req, timeout=300):  # noqa: S310
+            return True

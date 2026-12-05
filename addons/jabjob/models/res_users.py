@@ -1,4 +1,6 @@
-from odoo import api, models
+import uuid
+
+from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import AccessDenied
 
 from .otp import normalise_phone
@@ -27,6 +29,8 @@ class ResUsers(models.Model):
         Users = self.sudo().with_context(no_reset_password=True, mail_create_nosubscribe=True)
         portal = self.env.ref('base.group_portal')
         partner_vals = {'name': name or phone, 'phone': phone, 'jabjob_role': role}
+        if lang:
+            partner_vals['jabjob_lang'] = 'ar' if lang.startswith('ar') else 'en'
         if lang and self.env['res.lang']._lang_get(lang):
             partner_vals['lang'] = lang
         if role == 'employer':
@@ -43,3 +47,34 @@ class ResUsers(models.Model):
         if role == 'candidate':
             self.env['jabjob.candidate'].sudo().create({'partner_id': partner.id, 'user_id': user.id})
         return user
+
+    def jabjob_delete_account(self):
+        """Delete a JabJob account at the person's request (app stores require it in the app).
+
+        Videos are deleted from storage, the candidate profile is removed, applications keep
+        only an anonymous placeholder so employers' hiring history adds up, and the user can no
+        longer sign in. The phone number becomes free for a new account.
+        """
+        # As the system user: Odoo refuses to deactivate the account that is making the request.
+        for user in self.with_env(self.env(user=SUPERUSER_ID, su=True)):
+            partner = user.partner_id
+            candidate = self.env['jabjob.candidate'].sudo().with_context(active_test=False).search(
+                [('partner_id', '=', partner.id)])
+            for cand in candidate:
+                cand.video_ids.filtered(lambda v: v.state != 'deleted').action_delete()
+                cand.applicant_ids.with_context(active_test=False).write({
+                    'partner_name': 'Deleted user', 'email_from': False, 'partner_phone': False,
+                    'active': False})
+                cand.write({'active': False, 'skill_card_public': False})
+            org = partner.commercial_partner_id
+            if partner.jabjob_role == 'employer' and org != partner:
+                others = self.sudo().search([('partner_id', 'child_of', org.id), ('id', '!=', user.id)])
+                if not others:  # last person of the company: close its open jobs
+                    self.env['hr.job'].sudo().search([('employer_id', '=', org.id),
+                                                      ('jabjob_state', '=', 'published')]).action_jabjob_close()
+            self.env['jabjob.notification'].sudo().search([('partner_id', '=', partner.id)]).write(
+                {'phone': False, 'body': '(deleted)'})
+            tag = uuid.uuid4().hex[:10]
+            user.write({'login': f'deleted-{tag}', 'active': False})
+            partner.write({'name': 'Deleted user', 'phone': False, 'email': False, 'active': False,
+                           'jabjob_role': False, 'comment': f'Account deleted on request {fields.Date.today()}'})

@@ -1,10 +1,10 @@
 import type { Video } from '../api';
-import { label, useI18n } from '../i18n';
+import { label, useI18n, tr, type Key } from '../i18n';
 
-const FLAG_TEXT: Record<string, string> = {
-  too_short: 'Short video',
-  too_long: 'Long video',
-  no_speech: 'No speech heard',
+const FLAG_TEXT: Record<string, Key> = {
+  too_short: 'flag_too_short',
+  too_long: 'flag_too_long',
+  no_speech: 'flag_no_speech',
 };
 
 // Communication hint shown next to a video. A hint, never a decision.
@@ -20,7 +20,7 @@ export default function HintBox({ video, compact = false }: { video: Video; comp
         {h.language_level && !compact ? ` · ${label(h.language_level)}` : ''}
       </span>
       {h.quality_flags.map((f) => (
-        <span key={f} className="tag warn">{FLAG_TEXT[f] || f}</span>
+        <span key={f} className="tag warn">{FLAG_TEXT[f] ? tr(FLAG_TEXT[f]) : f}</span>
       ))}
     </div>
   );

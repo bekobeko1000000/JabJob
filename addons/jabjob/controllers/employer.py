@@ -5,7 +5,8 @@ from werkzeug.exceptions import NotFound
 from odoo import fields, http
 from odoo.http import request
 
-from .common import (ApiError, api, body, employer_applicant, employer_job, employer_org, route, to_ids)
+from .common import (ApiError, api, body, employer_applicant, employer_job, employer_org, reader_lang, route,
+                     to_ids)
 from ..services import ai
 
 
@@ -131,10 +132,11 @@ class JabjobEmployerApi(http.Controller):
         data = body()
         total, rows = request.env['jabjob.swipe'].sudo().deck(
             job, filters=data.get('filters') or {}, limit=min(int(data.get('limit') or 20), 50))
-        Candidate = request.env['jabjob.candidate'].sudo()
+        lang_ctx = {'lang': reader_lang()} if reader_lang() else {}
+        Candidate = request.env['jabjob.candidate'].sudo().with_context(**lang_ctx)
         cards = []
         for cand, _score, _reasons, applied in rows:
-            card = Candidate.card_for_employer(cand, job)
+            card = Candidate.card_for_employer(cand.with_context(**lang_ctx), job.with_context(**lang_ctx))
             card['applied'] = applied
             cards.append(card)
         return {'total': total, 'cards': cards}
@@ -156,7 +158,9 @@ class JabjobEmployerApi(http.Controller):
     def undo(self, job_id):
         job = employer_job(job_id)
         swipe = request.env['jabjob.swipe'].sudo().undo_last(job, request.env.user)
-        return {'candidate': request.env['jabjob.candidate'].sudo().card_for_employer(swipe.candidate_id, job)}
+        lang_ctx = {'lang': reader_lang()} if reader_lang() else {}
+        return {'candidate': request.env['jabjob.candidate'].sudo().with_context(**lang_ctx).card_for_employer(
+            swipe.candidate_id.with_context(**lang_ctx), job.with_context(**lang_ctx))}
 
     # -- shortlist, questions, compare (E5, E6) -------------------------
     @route('/employer/jobs/<int:job_id>/applicants')

@@ -13,3 +13,11 @@ without_demo = all
 admin_passwd = __MASTER_PASSWORD__
 log_level = info
 limit_time_real = 600
+# Several worker processes (set by install.sh from the CPU count); live updates on 8072
+workers = __WORKERS__
+max_cron_threads = 1
+gevent_port = 8072
+limit_memory_soft = 671088640
+limit_memory_hard = 805306368
+limit_time_cpu = 300
+limit_request = 8192

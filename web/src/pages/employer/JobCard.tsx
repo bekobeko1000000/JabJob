@@ -1,6 +1,6 @@
 import type { Job } from '../../api';
 import { Tag } from '../../components/Chips';
-import { label, useI18n } from '../../i18n';
+import { label, useI18n, tr } from '../../i18n';
 
 // The structured job card built by the job chat (screen E1).
 export default function JobCardView({ job }: { job: Job }) {
@@ -12,7 +12,7 @@ export default function JobCardView({ job }: { job: Job }) {
       <div className="facts">
         {job.area && <span>📍 {job.area.name} ({job.radius_km} km)</span>}
         {job.availability && <span>🕒 {label(job.availability)}</span>}
-        {job.start_by && <span>📅 Start by {job.start_by}</span>}
+        {job.start_by && <span>📅 {tr('start_by').replace('{date}', job.start_by)}</span>}
         {(job.pay.min || job.pay.max) ? <span>💰 {job.pay.min ? job.pay.min.toLocaleString() : ''}{job.pay.max ? `–${job.pay.max.toLocaleString()}` : ''} {job.pay.currency} {label(job.pay.period)}</span> : null}
         {job.shift_notes && <span>📝 {job.shift_notes}</span>}
       </div>

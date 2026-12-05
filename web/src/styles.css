@@ -187,7 +187,8 @@ section { margin-bottom: 1rem; }
 .pipeline div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .6rem; text-align: center; font-size: .8rem; color: var(--muted); }
 .pipeline b { display: block; font-size: 1.4rem; color: var(--ink); }
 @media (max-width: 720px) { .pipeline { grid-template-columns: repeat(3, 1fr); } }
-.slot-form { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
+.slot-form > * { min-width: 0; }
+.slot-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; margin-top: .6rem; }
 
 .chat-page { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; align-items: start; }
 @media (max-width: 820px) { .chat-page { grid-template-columns: 1fr; } }
@@ -245,7 +246,7 @@ canvas, img, video { max-width: 100%; }
 @media (max-width: 640px) {
   .topbar { padding: .55rem .9rem; gap: .6rem; }
   .topbar .top-nav { display: none; }
-  .topbar-right { margin-left: auto; }
+  .topbar-right { margin-inline-start: auto; }
   .topbar-right { font-size: .9rem; }
   main { padding: .8rem .8rem 1rem; }
   .has-tabs main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
@@ -279,3 +280,39 @@ canvas, img, video { max-width: 100%; }
 .filters select { flex: 1 1 140px; width: auto; min-width: 0; }
 .job-card .facts { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; color: var(--muted); }
 .tag.match { background: #fde8e8; color: var(--brand); }
+
+/* Plans and payments */
+.tag.bad { background: #fee2e2; color: #991b1b; }
+.banner.good { background: #dcfce7; border-color: var(--good); }
+.banner.bad { background: #fee2e2; border-color: var(--bad); }
+.usage { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin: 0 0 1rem; background: var(--card); }
+.segmented button { border: 0; background: none; padding: .45rem 1rem; border-radius: 999px; font: inherit; cursor: pointer; color: var(--muted); }
+.segmented button.on { background: var(--brand); color: #fff; }
+.plans .plan { display: flex; flex-direction: column; gap: .4rem; position: relative; }
+.plans .plan h3 { margin: .2rem 0 0; }
+.plans .plan .price { font-size: 1.5rem; font-weight: 700; }
+.plans .plan ul { margin: .3rem 0 .8rem; padding-inline-start: 1.1rem; flex: 1; }
+.plans .plan.highlight { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(214, 39, 44, .15); }
+.plans .plan.current { outline: 2px solid var(--good); }
+.plans .plan > .tag { align-self: flex-start; }
+.payment-row { padding: .45rem 0; border-bottom: 1px solid var(--line); gap: .5rem; }
+.payment-row:last-child { border-bottom: 0; }
+
+/* Account and legal pages */
+.narrow-page { max-width: 520px; margin-inline: auto; }
+.stack { display: flex; flex-direction: column; gap: .6rem; }
+.legal { max-width: 760px; margin-inline: auto; line-height: 1.6; }
+.legal h3 { margin-top: 1.4rem; }
+.legal-links a { color: inherit; }
+.center { text-align: center; }
+.topbar-right a.link { text-decoration: none; }
+
+/* Arabic screens show English user content (job titles, questions) too: let each paragraph
+   take the direction of its own text so punctuation stays at the right end. */
+[dir='rtl'] :is(p, li, h1, h2, h3, h4, blockquote, .prompt, .muted, strong) { unicode-bidi: plaintext; }
+
+/* Report a video or job */
+.report-link { margin-top: .4rem; color: var(--muted, #64748b); background: none; border: 0; padding: 0; cursor: pointer; }
+.report-box { display: grid; gap: .4rem; margin-top: .5rem; padding: .6rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: inherit; }
+.report-box .row { gap: .5rem; justify-content: flex-end; }

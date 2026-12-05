@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Arabic catalogue names; runs on every update so new entries in services/arabic_catalog.py load. -->
+    <function model="jabjob.role" name="_jabjob_load_arabic"/>
+</odoo>

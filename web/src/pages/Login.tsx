@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, ApiError } from '../api';
+import { api, ApiError, track } from '../api';
 import { useAuth } from '../auth';
-import { useI18n } from '../i18n';
+import { useI18n, tr } from '../i18n';
 import { changeServerUrl } from '../native';
 
 // Phone number + one-time code. No email, no password (screen C2).
 export default function Login() {
   const [params] = useSearchParams();
+  useEffect(() => { track('login_start'); }, []);
   const role = (params.get('as') as 'candidate' | 'employer') || 'candidate';
   const next = params.get('next');
   const { refresh } = useAuth();
@@ -16,6 +17,7 @@ export default function Login() {
   const [step, setStep] = useState<'phone' | 'code' | 'signup'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
+  const [channel, setChannel] = useState<'whatsapp' | 'sms'>('sms');
   const [devCode, setDevCode] = useState('');
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
@@ -29,7 +31,7 @@ export default function Login() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+      setError(e instanceof ApiError ? e.message : tr('try_again'));
     } finally {
       setBusy(false);
     }
@@ -44,8 +46,9 @@ export default function Login() {
 
   const requestCode = () =>
     run(async () => {
-      const out = await api<{ phone: string; debug_code?: string }>('/auth/otp/request', { phone });
+      const out = await api<{ phone: string; debug_code?: string; channel?: string }>('/auth/otp/request', { phone, lang: localStorage.getItem('jj_lang') || 'en' });
       setPhone(out.phone);
+      setChannel(out.channel === 'whatsapp' ? 'whatsapp' : 'sms');
       setDevCode(out.debug_code || '');
       if (out.debug_code) {
         // Test number (no SMS yet): use the code straight away, no code screen.
@@ -89,7 +92,9 @@ export default function Login() {
       )}
       {step === 'code' && (
         <form onSubmit={(e) => (e.preventDefault(), verify())}>
-          <p className="muted">{phone}</p>
+          <p className="muted">
+            {t(channel === 'whatsapp' ? 'code_sent_whatsapp' : 'code_sent_sms')} <bdi dir="ltr">{phone}</bdi>
+          </p>
           <label>
             {t('code')}
             <input

@@ -27,7 +27,10 @@ export function serverUrl(url: string | null): string | null {
 
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
   const m = method || (body === undefined ? 'GET' : 'POST');
-  const res = await fetch(BASE + path, {
+  // Catalogue names (roles, skills, areas) come back in the app's language
+  const lang = localStorage.getItem('jj_lang') === 'ar' ? 'ar' : 'en';
+  const url = BASE + path + (path.includes('?') ? '&' : '?') + 'jjlang=' + lang;
+  const res = await fetch(url, {
     method: m,
     credentials: 'include',
     headers: m === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
@@ -46,6 +49,20 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   return data as T;
 }
 
+/** Report a crash in the app to the server log (and Sentry, when the server has it on).
+ *  Each message once per page load, at most 5. */
+const reported = new Set<string>();
+export function reportError(message: string, stack?: string) {
+  if (!message || reported.has(message) || reported.size >= 5) return;
+  reported.add(message);
+  fetch(BASE + '/client-error', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+    body: JSON.stringify({ message, stack: stack?.slice(0, 2000), url: location.pathname }),
+  }).catch(() => undefined);
+}
+
 // ---------------------------------------------------------------- types
 export type Level = 'basic' | 'conversational' | 'fluent' | 'native';
 
@@ -53,7 +70,7 @@ export interface Catalog {
   roles: { id: number; name: string; is_casting: boolean; vesume_prompt: string; skill_ids: number[] }[];
   skills: { id: number; name: string }[];
   languages: { id: number; name: string; code: string }[];
-  areas: { id: number; name: string; city: string }[];
+  areas: { id: number; name: string; city: string; city_name?: string }[];
   levels: Level[];
   availability: string[];
   experience: string[];
@@ -85,12 +102,14 @@ export interface Hints {
 export interface Video {
   id: number;
   kind: 'vesume' | 'reply';
-  state: 'draft' | 'uploaded' | 'published' | 'deleted';
+  state: 'draft' | 'uploaded' | 'published' | 'hidden' | 'deleted';
   role: { id: number; name: string } | null;
   question: string | false;
   question_id: number | null;
   duration: number;
   play_url: string | null;
+  thumb_url?: string | null;
+  mime_type?: string | false;
   captions_vtt: string | false;
   transcript: string | false;
   hints: Hints;
@@ -236,4 +255,30 @@ export async function uploadVideo(
     xhr.onerror = () => reject(new Error('Upload failed. Check your connection and try again.'));
     xhr.send(blob);
   });
+}
+
+/** App events for JabJob's own analytics (no IP address or device id is stored). */
+export function track(name: string, extra: { job_token?: string; source?: string } = {}) {
+  try {
+    fetch(BASE + '/track', {
+      method: 'POST',
+      credentials: 'include',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+      body: JSON.stringify({
+        name,
+        platform: sessionStorage.getItem('jj-platform') || 'web',
+        lang: localStorage.getItem('jj_lang') === 'ar' ? 'ar' : 'en',
+        ...extra,
+      }),
+    }).catch(() => {});
+  } catch {
+    /* analytics never breaks the app */
+  }
+}
+
+/** Where a link was shared (?src=whatsapp, ?utm_source=tiktok, QR posters use ?src=qr). */
+export function linkSource(): string | undefined {
+  const p = new URLSearchParams(location.search);
+  return p.get('src') || p.get('utm_source') || undefined;
 }

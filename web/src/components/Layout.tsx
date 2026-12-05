@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { hidePlanSales } from '../native';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { LogoMark, Wordmark } from './Logo';
@@ -8,7 +9,7 @@ import { LogoMark, Wordmark } from './Logo';
 type Tab = { to: string; icon: string; label: string; end?: boolean };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { me, logout, refresh } = useAuth();
+  const { me, refresh } = useAuth();
   const nav = useNavigate();
   // One phone, both sides: an employer can try the candidate side and back.
   const other = me?.role === 'candidate' ? 'employer' : me?.role === 'employer' ? 'candidate' : null;
@@ -32,7 +33,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           { to: '/me/profile', icon: '🏷️', label: t('my_tags') },
         ]
       : me?.role === 'employer'
-        ? [{ to: '/employer', icon: '💼', label: t('my_jobs'), end: true }, { to: '/employer/jobs/new', icon: '💬', label: t('new_job') }]
+        ? [{ to: '/employer', icon: '💼', label: t('my_jobs'), end: true }, { to: '/employer/jobs/new', icon: '💬', label: t('new_job') }, ...(hidePlanSales() ? [] : [{ to: '/employer/plan', icon: '💳', label: t('plan_menu') }])]
         : [];
   return (
     <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '')}>
@@ -56,9 +57,9 @@ export default function Layout({ children }: { children: ReactNode }) {
             </button>
           )}
           {me && (
-            <button className="link" onClick={logout}>
-              {t('sign_out')}
-            </button>
+            <NavLink className="link" to="/account">
+              {t('account')}
+            </NavLink>
           )}
         </div>
       </header>

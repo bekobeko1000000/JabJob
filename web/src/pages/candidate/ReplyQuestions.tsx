@@ -88,7 +88,7 @@ export default function ReplyQuestions() {
         <Recorder key={q.id} mode="reply" question={q.text} maxSeconds={q.max_seconds || 90} onAccept={onAccept} />
       ) : q.answer ? (
         <>
-          <VideoPlayer src={q.answer.play_url} vtt={q.answer.captions_vtt} className="tall" />
+          <VideoPlayer src={q.answer.play_url} poster={q.answer.thumb_url} vtt={q.answer.captions_vtt} className="tall" />
           {q.answer.feedback && <p className="small"><b>{t('feedback_private')}:</b> {q.answer.feedback}</p>}
           <button className="btn ghost" onClick={() => setRecording(true)}>↺ {t('retake')}</button>
         </>

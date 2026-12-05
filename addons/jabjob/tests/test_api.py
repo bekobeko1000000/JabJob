@@ -192,3 +192,53 @@ class TestApi(HttpCase):
         res = self.url_open('/api/jabjob/auth/otp/request', data=json.dumps({'phone': '+971500000000'}),
                             headers={'Content-Type': 'application/json'})
         self.assertEqual(res.status_code, 403)
+
+    def test_app_language(self):
+        self.login('+201000000612', role='candidate', name='Lang', consent=True, lang='ar_001')
+        user = self.env['res.users'].search([('login', '=', '+201000000612')])
+        self.assertEqual(user.partner_id.jabjob_lang, 'ar')
+        status, out = self.call('/auth/lang', {'lang': 'en'})
+        self.assertEqual((status, out['lang']), (200, 'en'))
+        status, out = self.call('/me')
+        self.assertEqual(out['user']['lang'], 'en')
+        # the installed app links its push token to the account
+        self.assertEqual(self.call('/push/register', {'token': 'tok-1', 'platform': 'web'})[0], 400)
+        self.assertEqual(self.call('/push/register', {'token': 'tok-1', 'platform': 'ios'})[0], 200)
+        dev = self.env['jabjob.push.device'].search([('token', '=', 'tok-1')])
+        self.assertEqual((dev.user_id, dev.platform), (user, 'ios'))
+        self.call('/push/unregister', {'token': 'tok-1'})
+        dev.invalidate_recordset()
+        self.assertFalse(dev.active)
+
+    def test_catalogue_in_arabic(self):
+        status, out = self.call('/catalog?jjlang=ar')
+        names = {r['name'] for r in out['roles']}
+        self.assertIn('موظف استقبال', names)
+        self.assertIn('دبي مارينا، دبي', {a['name'] for a in out['areas']})
+        status, out = self.call('/catalog?jjlang=en')
+        self.assertIn('Front desk receptionist', {r['name'] for r in out['roles']})
+
+    def test_track_events(self):
+        self.assertEqual(self.call('/track', {'name': 'hack'})[0], 400)
+        status, _out = self.call('/track', {'name': 'job_link_view', 'platform': 'android', 'source': 'qr'})
+        self.assertEqual(status, 200)
+        ev = self.env['jabjob.event'].search([], limit=1)
+        self.assertEqual((ev.name, ev.platform, ev.source, ev.role), ('job_link_view', 'android', 'qr', 'visitor'))
+
+    def test_delete_account(self):
+        self.login('+201000000611', role='candidate', name='Delete Me', consent=True)
+        user = self.env['res.users'].search([('login', '=', '+201000000611')])
+        cand = self.env['jabjob.candidate'].search([('user_id', '=', user.id)])
+        status, out = self.call('/auth/delete-account', {'confirm': 'nope'})
+        self.assertEqual(status, 400)
+        status, out = self.call('/auth/delete-account', {'confirm': 'DELETE'})
+        self.assertEqual(status, 200, out)
+        user.invalidate_recordset()
+        self.assertFalse(user.active)
+        self.assertTrue(user.login.startswith('deleted-'))
+        self.assertEqual(user.partner_id.name, 'Deleted user')
+        self.assertFalse(user.partner_id.phone)
+        self.assertFalse(cand.with_context(active_test=False).active)
+        # The number can sign up again as a new person
+        out = self.login('+201000000611', role='candidate', name='Back Again', consent=True)
+        self.assertEqual(out['user']['name'], 'Back Again')

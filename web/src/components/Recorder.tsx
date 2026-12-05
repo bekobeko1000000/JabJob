@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
+import { track } from '../api';
 
 // Camera recorder used for both modes:
 //  - "vesume": the candidate's own script scrolls over the camera like a
@@ -134,6 +135,7 @@ export default function Recorder({
   };
 
   const startCountdown = () => {
+    track('vesume_record_start');
     setPhase('countdown');
     setCount(3);
     let n = 3;

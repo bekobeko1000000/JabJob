@@ -63,6 +63,30 @@ temporary HTTPS address with a tunnel, for example
 `cloudflared tunnel --url http://localhost:8080` (free, no account), then open the printed
 `https://….trycloudflare.com` address in the phone's browser or enter it in the app.
 
+### Store releases (Google Play and App Store)
+
+The **Store release** workflow (Actions tab → Store release → Run workflow) builds signed store versions
+and sends them to Google Play's internal testing track and to TestFlight. Release to the public stays a
+button in Play Console / App Store Connect. Listing texts, privacy answers and review notes are in
+[store/listing.md](store/listing.md); privacy policy and terms are at `/privacy` and `/terms`, and
+accounts can be deleted in the app (Account → Delete account), as both stores require.
+
+One-time setup, as repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Where it comes from |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` | Run `scripts/make-android-upload-key.sh` on any machine with Docker; it prints them. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud service account with a JSON key, invited in Play Console → Users and permissions with "Release to testing tracks". |
+| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` | App Store Connect → Users and Access → Integrations → App Store Connect API → Team key with the **Admin** role (needed to create the signing certificate). `APPSTORE_KEY_P8` is the whole .p8 file. |
+| `APPLE_TEAM_ID` | developer.apple.com → Membership → Team ID. |
+| `GOOGLE_SERVICES_JSON` | Push on Android: Firebase console → project → add Android app `com.jabjob.app` → download `google-services.json`, paste its contents. |
+
+Before the first run: create the app in Play Console (package `com.jabjob.app`) and in App Store
+Connect (bundle id `com.jabjob.app`, registered under Identifiers). Google only accepts API uploads
+after the first AAB was uploaded by hand: download it from the first run's artifacts and upload it
+in Play Console → Testing → Internal testing. Plans are sold on the website only; the installed app
+hides prices and checkout, as both stores require their own billing for in-app digital purchases.
+
 ## Deploy to production (jabjobs.com)
 
 Everything runs on one server:
@@ -113,6 +137,29 @@ runs in Docker, set `JABJOB_LOCAL_BIND=172.17.0.1` in `deploy/.env` and run `ins
 **Hosting the app elsewhere instead** (e.g. Vercel): set `JABJOB_SERVE_APP=0` in `deploy/.env`,
 deploy `web/` there with `VITE_API_URL=https://api.jabjobs.com` (`web/vercel.json` is ready), and
 the API keeps allowing calls from `JABJOB_APP_ORIGIN` (CORS).
+
+**Security** (once, after the install):
+
+1. On your own computer, make an SSH key and put it on the server:
+   `ssh-keygen -t ed25519` then `ssh-copy-id root@<server-ip>` (Windows PowerShell:
+   `type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@<server-ip> "cat >> ~/.ssh/authorized_keys"`).
+   Check that `ssh root@<server-ip>` now logs in without asking for the password.
+2. `sudo deploy/harden.sh`: firewall (SSH, 80, 443 and anything else already serving), fail2ban,
+   automatic security updates, and SSH keys only (only once a key is there, so no lock-out).
+
+Also in place: HTTPS everywhere with HSTS and security headers, Odoo's database manager off,
+Odoo in multi-worker mode, sign-in codes limited per phone and per address and only texted to
+`JABJOB_SMS_COUNTRIES` (default Egypt and UAE), test numbers never texted.
+
+**Backups** run nightly to `/var/backups/jabjob` (7 days). Set `BACKUP_S3_BUCKET`,
+`BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` in `deploy/.env` to also copy
+them to Cloudflare R2, S3, B2 or Spaces (30 days). Restore the database:
+`docker exec -i jabjob-prod-db-1 pg_restore -U odoo -d jabjob --clean < db-<date>.dump`.
+
+**Monitoring**: `deploy/watchdog.sh` checks Odoo, the web app and the disk every 5 minutes and
+restarts what stopped answering. For alerts on your phone, install the ntfy app, subscribe to a
+long secret topic and set `JABJOB_ALERT_URL=https://ntfy.sh/<topic>`. Set `SENTRY_DSN` for error
+reports from the server and the app (no phone numbers are sent).
 
 **4. Phone** — open https://app.jabjobs.com, or install the APK from the latest
 "Android app" run in GitHub Actions (it opens app.jabjobs.com by default).
@@ -183,12 +230,15 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_STT`, `JABJOB_STT_API_KEY` | Speech to text: `none`, `elevenlabs` or `openai`. Without it, captions come from the teleprompter script. |
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
 | `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. `JABJOB_S3_PUBLIC_URL=same-origin` (the compose default) sends video traffic through the web app's own address, which `web/nginx.conf` proxies to the store. |
+| `JABJOB_VIDEO_CRF`, `JABJOB_VIDEO_THREADS` | Video compression quality, default `26` (23 = sharper, 28 = smaller), and CPU threads it may use (default 2). |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
 | `JABJOB_OTP_TEST_PHONES` | Comma-separated phone numbers whose sign-in code is shown on screen (testers before SMS is set up). |
-| `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |
+| `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only), `wapilot` (WhatsApp only) or `webhook`. |
 | `JABJOB_SMS_FALLBACK` | `1` sends by SMS when a WhatsApp message fails. |
 | `JABJOB_TWILIO_ACCOUNT_SID`, `JABJOB_TWILIO_AUTH_TOKEN`, `JABJOB_TWILIO_SMS_FROM`, `JABJOB_TWILIO_WHATSAPP_FROM` | Twilio settings. |
 | `JABJOB_META_TOKEN`, `JABJOB_META_PHONE_ID`, `JABJOB_META_API_VERSION` | WhatsApp Cloud API settings. |
+| `JABJOB_WHATSAPP_GATEWAY=wapilot`, `JABJOB_WAPILOT_TOKEN`, `JABJOB_WAPILOT_INSTANCE`, `JABJOB_WAPILOT_MODE`, `JABJOB_WAPILOT_OTP_TEMPLATE`, `JABJOB_WAPILOT_OTP_LANG` | WhatsApp through WaPilot API v2. Mode `qr` (linked phone, default) sends any text; `official` sends sign-in codes with an approved authentication template. |
+| `JABJOB_OTP_CHANNEL` | `whatsapp` sends sign-in codes by WhatsApp (e.g. with WaPilot); default `sms`. |
 | `JABJOB_WEBHOOK_URL`, `JABJOB_WEBHOOK_TOKEN` | Your own adapter for a local SMS provider: receives `{"channel","to","body","kind","id"}` as JSON. |
 
 ### Messaging
@@ -201,6 +251,68 @@ With the `log` stub nothing leaves the server; messages appear in the Odoo log.
 Before launch with the `meta` gateway, get a WhatsApp message template approved for each message
 kind: WhatsApp only allows free text within 24 hours of the person writing to you.
 
+### Plans and payments
+
+Employers see their plan, usage and the plans to buy under **Plan** in the app. Plans (Free, Starter,
+Basic, Growth, Business, Enterprise, in EGP ex-VAT) are editable in Recruitment → Configuration →
+JabJob → Plans. Paying goes through Paymob's hosted checkout (cards and wallets); Paymob calls
+`/api/jabjob/paymob/callback`, which is checked with the HMAC secret before the plan is switched on.
+Repeated callbacks are ignored, a wrong amount is refused, and a refund ends the plan.
+Limits (open jobs and candidates shortlisted from search per 30 days; applicants who applied
+themselves are free) apply only with `JABJOB_BILLING=1`. Staff can give a plan by hand in
+Recruitment → JabJob → Employer plans. Payments are listed in Recruitment → JabJob → Payments.
+
+| Variable | Meaning |
+|---|---|
+| `JABJOB_PAYMOB_SECRET_KEY`, `JABJOB_PAYMOB_PUBLIC_KEY`, `JABJOB_PAYMOB_HMAC_SECRET` | From Paymob → Developers → API keys. |
+| `JABJOB_PAYMOB_INTEGRATION_IDS` | Payment integration ids to offer (card, wallet), comma separated. |
+| `JABJOB_PAYMOB_BASE_URL` | Default `https://accept.paymob.com` (UAE: `https://uae.paymob.com`). |
+| `JABJOB_VAT_PERCENT` | VAT added at checkout, default 0. |
+| `JABJOB_BILLING` | `1` applies plan limits. |
+| `JABJOB_SALES_WHATSAPP` | Number for the "Talk to us" button. |
+
+### Analytics
+
+Kept inside Odoo, with no outside trackers. **JabJob → Analytics → Numbers per day** shows the
+funnel per day (sign-ups, Vesumes, jobs, job-link views, applications, shortlists, questions,
+answers, round 2, hires, payments and revenue) as a graph, pivot or list, updated hourly; "Recount
+last 90 days" fills in the past. **App events** counts what leaves no other record (app opened,
+job link opened and from where: `?src=whatsapp`, `?src=qr` are added to shared links, sign-in
+started, recording started, job chat started) by platform and language. No IP address or device id
+is stored, and events older than 400 days are deleted.
+
+### Moderation
+
+Anyone can report a Vesume (from the employer's deck or a public skill card) or a job (from its
+link page). Reports land in **JabJob → Moderation queue**: *Hide content* hides the video (the
+candidate gets a WhatsApp message and cannot republish it) or closes the job; *Dismiss* closes the
+reports; *Hide and block account* also switches the account off. Three reports from different
+people hide an item straight away until someone reviews it. One report per person per item, and
+at most 20 reports a day from one address.
+
+### Push notifications
+
+The installed app asks for notification permission at launch and gives its push token to the
+account that signs in on it (`jabjob.push.device`, menu **JabJob → Push phones**). Every WhatsApp
+message to a person (shortlisted, questions, round 2, hired, payment) also arrives as a push on
+their phones; a tap opens the matching screen. Sign-in codes never go by push. Both senders are
+optional:
+
+| Setting | Value |
+|---|---|
+| `JABJOB_FCM_CREDENTIALS` | Android. Firebase console → Project settings → Service accounts → Generate new private key; paste the downloaded JSON on one line (for example `jq -c . key.json`). |
+| `JABJOB_APNS_KEY`, `JABJOB_APNS_KEY_ID`, `JABJOB_APNS_TEAM_ID` | iPhone. developer.apple.com → Keys → new key with Apple Push Notifications service; the .p8 contents (one line, `\n` for line breaks), its Key ID and the Team ID. |
+| `JABJOB_APNS_SANDBOX=1` | Only for builds run from Xcode; TestFlight and App Store builds use production. |
+
+### Videos
+
+After each upload, a background job (Odoo cron "JabJob: compress new videos and make thumbnails", started
+at once and also every 5 minutes) turns the recording into an H.264/AAC MP4 of at most 720p with the
+index at the front, so it plays on every phone (iPhone included) and starts without downloading the whole
+file. It also makes a JPEG thumbnail that the app shows before the video plays. Recordings shrink 3 to 8
+times. If compression fails, the original is kept and still plays (Recruitment → JabJob → Videos shows
+the state). The Odoo image includes ffmpeg.
+
 ## AI scope
 
 AI is used only for communication: transcripts, captions, skill-tag suggestions,
@@ -212,7 +324,7 @@ modelling, and only after a JabJob staff member approves the job.
 ## Tests
 
 ```bash
-scripts/runtests.sh                      # Odoo unit, flow and HTTP tests (20)
+scripts/runtests.sh                      # Odoo unit, flow, HTTP and video tests (26)
 python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against a running stack
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
 MOBILE=1 NODE_PATH=$(npm root -g) node scripts/e2e.js   # the same flow on a phone screen (Pixel 7)
@@ -229,6 +341,5 @@ BuildKit secret: `docker build --secret id=ca,src=/path/to/ca.crt ...`. Both Doc
 
 - WhatsApp and SMS gateways are written and unit-tested with mocked providers, but not yet tried with a live Twilio or Meta account. WhatsApp templates are not set up.
 - Live speech to text and the Claude assistant were not tested against the real APIs (no keys in the build environment); offline fallbacks are tested.
-- Video transcoding and thumbnails (videos play as recorded, WebM or MP4).
-- Payments and plans; connector to employers' own Odoo; push notifications in the app.
+- Live Paymob payment not yet tried (tested with Paymob's documented callback and HMAC); connector to employers' own Odoo; push notifications in the app.
 - Dubai role templates (Cairo's 15 are in; Dubai follows the Cairo pilot). The area list needs business review.

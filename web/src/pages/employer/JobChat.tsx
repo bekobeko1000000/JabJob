@@ -1,7 +1,8 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api, type Job } from '../../api';
-import { useI18n } from '../../i18n';
+import { api, track, type Job } from '../../api';
+import { useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
 
 // Screen E1: the employer describes the job in plain words; the assistant
@@ -32,6 +33,7 @@ export default function JobChat() {
   const send = async () => {
     const message = text.trim();
     if (!message) return;
+    if (chat.length === 0) track('job_chat_start');
     setBusy(true);
     setError('');
     setChat((c) => [...c, { author: 'employer', body: message }]);
@@ -79,15 +81,15 @@ export default function JobChat() {
           />
           <button className="btn primary" disabled={busy || !text.trim()}>{t('send')}</button>
         </form>
-        {error && <p className="error">{error}</p>}
+        <ErrorNote error={error} />
       </div>
       <aside>
-        {job ? <JobCardView job={job} /> : <div className="card muted">The job card appears here as you chat.</div>}
+        {job ? <JobCardView job={job} /> : <div className="card muted">{tr('card_appears')}</div>}
         {job && ready && job.state === 'draft' && (
           <button className="btn primary block big" onClick={publish}>✓ {t('publish_job')}</button>
         )}
         {job && job.state !== 'draft' && (
-          <button className="btn block" onClick={() => nav(`/employer/jobs/${job.id}`)}>Back to the job →</button>
+          <button className="btn block" onClick={() => nav(`/employer/jobs/${job.id}`)}>{tr('back_to_job')}</button>
         )}
       </aside>
     </div>

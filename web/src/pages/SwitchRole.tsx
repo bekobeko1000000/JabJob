@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
-import { useI18n } from '../i18n';
+import { useI18n, tr } from '../i18n';
 
 /** First switch to the other side of JabJob with the same phone: a company name to post jobs,
  *  or consent to record videos. Later switches happen straight from the top bar. */
@@ -29,7 +29,7 @@ export default function SwitchRole() {
       if (next && next.startsWith('/')) return nav(next, { replace: true });
       nav(now?.role === 'employer' ? '/employer' : now?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+      setError(e instanceof ApiError ? e.message : tr('try_again'));
       setBusy(false);
     }
   };

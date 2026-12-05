@@ -9,8 +9,11 @@ const shot = async (p, n) => {
   const wide = await p.evaluate(() => {
     const w = Math.min(document.documentElement.clientWidth, screen.width);
     if (document.documentElement.scrollWidth <= w + 1) return null;
+    const out = (e) => { const r = e.getBoundingClientRect(); return r.right > w + 1 || r.left < -1; };
+    const leaves = [...document.querySelectorAll('body *')].filter((e) => out(e) && ![...e.children].some(out));
+    if (leaves.length) return leaves.slice(0, 5).map((e) => `${e.tagName}.${e.className} ${(e.textContent || '').slice(0, 30)} ${Math.round(e.getBoundingClientRect().left)}..${Math.round(e.getBoundingClientRect().right)}px`);
     return [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 1)
-      .slice(0, 5).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}px`);
+      .filter((e) => ![...e.children].some((c) => c.getBoundingClientRect().right > w + 1)).slice(0, 5).map((e) => `${e.tagName}.${e.className} ${(e.textContent || '').slice(0, 30)} ${Math.round(e.getBoundingClientRect().right)}px`);
   });
   if (wide) (global.__errs || []).push(`overflow on ${n}: ${wide.join(', ')}`);
   if (process.env.DEBUG_SIZES) console.log(n, await p.evaluate(() => [innerWidth, document.documentElement.clientWidth, document.documentElement.scrollWidth, screen.width, visualViewport.scale]));
@@ -149,6 +152,7 @@ async function record(page, seconds) {
   // Employer: compare, rate, slot, round 2
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 900 });
   await emp.goto(emp.url().replace(/\/shortlist.*/, ''));
+  const jobPathSaved = new URL(emp.url()).pathname;
   await emp.fill('.slot-form input[type=datetime-local]', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 16));
   await emp.fill('.slot-form input[placeholder]', 'Hotel lobby, Dubai Marina');
   await emp.click('button:has-text("Add slot")');
@@ -177,11 +181,83 @@ async function record(page, seconds) {
   await cand.waitForSelector('.s-hired');
   await shot(cand, '12-candidate-hired');
 
+  // VIDEO_CHECK=1: the server compressed the Vesume to MP4, the app shows its thumbnail and it plays.
+  if (process.env.VIDEO_CHECK) {
+    let ok = false;
+    for (let i = 0; i < 24 && !ok; i++) {
+      await cand.goto(`${BASE}/me`);
+      await cand.waitForSelector('.player video');
+      ok = !!(await cand.getAttribute('.player video', 'poster'));
+      if (!ok) await cand.waitForTimeout(5000);
+    }
+    if (!ok) throw new Error('Vesume was not compressed within 2 minutes (no thumbnail)');
+    const info = await cand.evaluate(async () => {
+      const v = document.querySelector('.player video');
+      const img = new Image(); img.src = v.poster;
+      await img.decode();
+      await new Promise((r) => (v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
+      return { src: v.currentSrc, w: v.videoWidth, h: v.videoHeight, thumbW: img.naturalWidth };
+    });
+    if (!/\.mp4|\/stream/.test(info.src) || !info.h || info.h > 720 || !info.thumbW) throw new Error('bad video ' + JSON.stringify({ ...info, src: info.src.split('?')[0] }));
+    await shot(cand, '14-candidate-home-thumbnail');
+    console.log('video check:', JSON.stringify(info));
+  }
+
+  // Employer plan page: current plan, usage and the plans to buy
+  await emp.goto(`${BASE}/employer/plan`);
+  await emp.waitForSelector('.plans .plan:has-text("Basic")');
+  await emp.click('.segmented button:nth-child(2)');
+  await shot(emp, '15-employer-plan');
+
+  // Account page and the privacy policy (store requirements)
+  await cand.goto(`${BASE}/account`);
+  await cand.waitForSelector('button:has-text("Delete account")');
+  await cand.click('a:has-text("Privacy policy")');
+  await cand.waitForSelector('h2:has-text("Privacy policy")');
+
   // Public job link page
   const anon = await mk();
   await anon.goto(shareLink);
   await anon.waitForSelector('text=Apply with a video');
   await shot(anon, '13-public-job-link');
+  // Reporting a job sends it to the moderation queue
+  await anon.click('button.report-link');
+  await anon.selectOption('.report-box select', 'fake');
+  await anon.click('.report-box button.danger');
+  await anon.waitForSelector('.report-done');
+
+  // Arabic: the same screens right-to-left. Reports any English words left on a screen.
+  const jobPath = jobPathSaved.match(/\/employer\/jobs\/\d+/)?.[0];
+  const arTour = [
+    [cand, '/me', 'ar-01-candidate-home'], [cand, '/me/profile', 'ar-02-candidate-profile'],
+    [cand, '/me/applications', 'ar-03-candidate-applications'], [cand, '/jobs', 'ar-04-jobs'],
+    [cand, '/account', 'ar-05-account'], [emp, '/employer', 'ar-06-employer-jobs'],
+    ...(jobPath ? [[emp, jobPath, 'ar-07-job-overview'], [emp, jobPath + '/shortlist', 'ar-08-shortlist'], [emp, jobPath + '/deck', 'ar-09-deck']] : []),
+    [emp, '/employer/plan', 'ar-10-plan'], [anon, new URL(shareLink).pathname, 'ar-11-job-link'],
+  ];
+  const allowed = /^(JabJob|Vesume|WhatsApp|QR|PNG|CV|DELETE|EGP|AED|UTC|Paymob|[A-Z]{2,3})$/;
+  for (const [p, path, name] of arTour) {
+    await p.evaluate(() => localStorage.setItem('jj_lang', 'ar'));
+    await p.goto(BASE + path);
+    await p.waitForLoadState('networkidle');
+    await p.waitForTimeout(400);
+    const dir = await p.evaluate(() => document.documentElement.dir);
+    if (dir !== 'rtl') errors.push(`${name}: not right-to-left`);
+    const english = await p.evaluate(() => {
+      const out = new Set();
+      const walk = document.createTreeWalker(document.querySelector('#root') || document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const el = n.parentElement;
+        if (!el || el.closest('[data-user-content], .card-info h3, video, script, style')) continue;
+        const words = (n.textContent || '').match(/[A-Za-z]{3,}/g);
+        if (words) out.add(n.textContent.trim().slice(0, 60));
+      }
+      return [...out];
+    });
+    const left = english.filter((t) => !t.split(/[^A-Za-z]+/).filter(Boolean).every((w) => allowed.test(w) || w.length < 3));
+    if (left.length) console.log(`${name} English text:`, JSON.stringify(left.slice(0, 12)));
+    await shot(p, name);
+  }
 
   console.log('E2E OK. first deck card:', topName);
   console.log('errors:', errors.filter((e) => !/favicon|Failed to load resource/.test(e)));

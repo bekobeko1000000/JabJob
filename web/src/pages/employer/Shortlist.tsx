@@ -1,18 +1,19 @@
+import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type CandidateStatus, type EmployerApplicant, type Job } from '../../api';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
-import { label, useI18n } from '../../i18n';
+import { label, useI18n, tr, type Key } from '../../i18n';
 
-const TABS: { key: string; statuses: CandidateStatus[]; title: string }[] = [
-  { key: 'short', statuses: ['shortlisted'], title: 'Shortlisted' },
-  { key: 'asked', statuses: ['answer_questions'], title: 'Waiting for answers' },
-  { key: 'answered', statuses: ['answers_sent'], title: 'Compare answers' },
-  { key: 'round2', statuses: ['round2'], title: 'Round 2' },
-  { key: 'hired', statuses: ['hired'], title: 'Hired' },
+const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
+  { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
+  { key: 'asked', statuses: ['answer_questions'], title: 'tab_asked' },
+  { key: 'answered', statuses: ['answers_sent'], title: 'tab_answered' },
+  { key: 'round2', statuses: ['round2'], title: 'tab_round2' },
+  { key: 'hired', statuses: ['hired'], title: 'tab_hired' },
 ];
-const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
 // Screens E5 (shortlist, send questions), E6 (compare answers, rate),
 // E7 (round 2 invite) and E8 (decide).
@@ -70,7 +71,7 @@ export default function Shortlist() {
       <div className="tabs">
         {TABS.map((x) => (
           <button key={x.key} className={'tab' + (tab === x.key ? ' on' : '')} onClick={() => { setTab(x.key); setSelected([]); }}>
-            {x.title} <span className="count">{count(x.statuses)}</span>
+            {tr(x.title)} <span className="count">{count(x.statuses)}</span>
           </button>
         ))}
       </div>
@@ -78,12 +79,12 @@ export default function Shortlist() {
       {list.length > 0 && (
         <div className="bulk row">
           {tab === 'short' && (
-            <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids }), 'Questions sent on WhatsApp.')}>
+            <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids }), tr('msg_q_sent'))}>
               🎥 {t('send_questions')} ({ids.length})
             </button>
           )}
           {(tab === 'answered' || tab === 'short') && (
-            <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), 'Invited to round 2.')}>
+            <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), tr('msg_round2'))}>
               📅 {t('invite_round2')} ({ids.length})
             </button>
           )}
@@ -94,13 +95,13 @@ export default function Shortlist() {
               </select>
             </label>
           )}
-          <span className="muted small">{selected.length ? `${selected.length} selected` : 'Applies to everyone in this list unless you select some'}</span>
+          <span className="muted small">{selected.length ? tr('n_selected').replace('{n}', String(selected.length)) : tr('applies_all')}</span>
         </div>
       )}
       {tab === 'short' && !!job.questions?.length && (
-        <details className="small"><summary>Questions that will be sent</summary><ol>{job.questions.map((q) => <li key={q.id}>{q.text}</li>)}</ol></details>
+        <details className="small"><summary>{tr('questions_to_send')}</summary><ol>{job.questions.map((q) => <li key={q.id}>{q.text}</li>)}</ol></details>
       )}
-      {list.length === 0 && <p className="muted">Nobody here yet.</p>}
+      {list.length === 0 && <p className="muted">{tr('nobody_yet')}</p>}
 
       <div className={tab === 'answered' ? 'compare' : 'grid'}>
         {list.map((a) => {
@@ -117,13 +118,13 @@ export default function Shortlist() {
                   {a.replies.map((r) => (
                     <div key={r.id} className="answer">
                       <div className="small"><b>{r.question}</b></div>
-                      <VideoPlayer src={r.play_url} vtt={r.captions_vtt} rate={rate} />
+                      <VideoPlayer src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} rate={rate} />
                       <HintBox video={r} compact />
                     </div>
                   ))}
                 </div>
               ) : (
-                <VideoPlayer src={c.vesume?.play_url || null} vtt={c.vesume?.captions_vtt} />
+                <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} />
               )}
               {(tab === 'answered' || tab === 'round2') && (
                 <>
@@ -138,14 +139,14 @@ export default function Shortlist() {
               {tab === 'asked' && a.questions_deadline && <div className="small muted">Answer by {fmt(a.questions_deadline)}</div>}
               {tab === 'round2' && (
                 <div className="small">
-                  {a.slot ? <>📅 {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">Waiting for the candidate to pick a time</span>}
+                  {a.slot ? <>📅 {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
                   {a.contact && <div>📞 {a.contact.phone}</div>}
                 </div>
               )}
               {(tab === 'round2' || tab === 'answered') && (
                 <div className="row">
-                  <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), `${c.name} hired.`)}>✓ {t('hire')}</button>
-                  <button className="btn ghost" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false }), `${c.name} was sent a polite message.`)}>{t('not_selected')}</button>
+                  <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('hire')}</button>
+                  <button className="btn ghost" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false }), tr('msg_rejected').replace('{name}', c.name))}>{t('not_selected')}</button>
                 </div>
               )}
               {tab === 'hired' && a.contact && <div className="small">📞 {a.contact.phone}</div>}
@@ -154,7 +155,7 @@ export default function Shortlist() {
         })}
       </div>
       {info && <p className="success">{info}</p>}
-      {error && <p className="error">{error}</p>}
+      <ErrorNote error={error} />
     </div>
   );
 }

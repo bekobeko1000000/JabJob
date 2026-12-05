@@ -2,6 +2,8 @@ from datetime import timedelta
 
 from odoo import fields, models
 
+from ..services import texts
+
 
 class JabjobSlot(models.Model):
     """A round 2 interview slot the employer offers. When a candidate picks
@@ -45,8 +47,9 @@ class JabjobSlot(models.Model):
         self.write({'applicant_id': applicant.id, 'event_id': event.id})
         self.env['jabjob.notification'].notify(
             applicant.partner_id, 'round2_booked',
-            f'Your round 2 interview for {job.name} is booked for {fields.Datetime.to_string(self.start)} (UTC). '
-            f'{self.location or ""}', applicant=applicant)
+            texts.text('round2_booked', texts.lang_of(applicant.partner_id), job=job.name,
+                       when=fields.Datetime.to_string(self.start), location=self.location or ''),
+            applicant=applicant)
 
     def release(self):
         for slot in self:

@@ -1,9 +1,13 @@
+import logging
+
 from werkzeug.exceptions import NotFound
 
 from odoo import http
 from odoo.http import request
 
-from .common import ApiError, api, current_role, route
+from .common import ApiError, api, body, current_role, route
+
+_logger = logging.getLogger(__name__)
 
 
 def _can_view_video(video):
@@ -33,6 +37,19 @@ def _public_job(job):
 
 
 class JabjobPublicApi(http.Controller):
+
+    @route('/client-error', methods=['POST'], auth='public')
+    @api
+    def client_error(self):
+        """The web app reports its own crashes here, so they land in the server log (and in
+        Sentry when SENTRY_DSN is set). Short, text only."""
+        data = body()
+        msg = str(data.get('message') or '')[:500]
+        where = str(data.get('url') or '')[:200].split('?')[0]
+        stack = str(data.get('stack') or '')[:2000]
+        if msg:
+            _logger.error('Web app error at %s: %s\n%s', where, msg, stack)
+        return {'ok': True}
 
     @route('/public/jobs', auth='public')
     @api
@@ -104,9 +121,56 @@ class JabjobPublicApi(http.Controller):
             'skills': cand.skill_ids.mapped('name'),
             'languages': [{'name': l.language_id.name, 'level': l.level} for l in cand.language_line_ids],
             'area': cand.area_id.display_name or None,
-            'vesume': {'id': v.id, 'play_url': v.play_url(), 'captions_vtt': v.captions_vtt,
+            'vesume': {'id': v.id, 'play_url': v.play_url(), 'thumb_url': v.thumb_url(), 'captions_vtt': v.captions_vtt,
                        'duration': v.duration},
         }}
+
+    @route('/track', methods=['POST'], auth='public')
+    @api
+    def track(self):
+        """A few app events for analytics. No IP address or device id is kept."""
+        from ..models.analytics import EVENTS, PLATFORMS
+        data = body()
+        name = data.get('name')
+        if name not in dict(EVENTS):
+            raise ApiError('Unknown event.')
+        env = request.env
+        job = None
+        if data.get('job_token'):
+            job = env['hr.job'].sudo().search([('share_token', '=', str(data['job_token']))], limit=1)
+        platform = data.get('platform') if data.get('platform') in dict(PLATFORMS) else 'web'
+        env['jabjob.event'].sudo().create({
+            'name': name,
+            'user_id': False if env.user._is_public() else env.user.id,
+            'role': current_role() if current_role() in ('candidate', 'employer') else 'visitor',
+            'platform': platform,
+            'lang': 'ar' if data.get('lang') == 'ar' else 'en',
+            'job_id': job.id if job else False,
+            'source': str(data.get('source') or '')[:40] or False,
+        })
+        return {'ok': True}
+
+    @route('/report', methods=['POST'], auth='public')
+    @api
+    def report(self):
+        """Report a video (by id) or a job (by its link token) to JabJob's moderators."""
+        data = body()
+        env = request.env
+        video = job = None
+        if data.get('video_id'):
+            video = env['jabjob.video'].sudo().browse(int(data['video_id'])).exists()
+            if not video or video.state not in ('published', 'uploaded', 'hidden'):
+                raise NotFound()
+        elif data.get('job_token'):
+            job = env['hr.job'].sudo().search([('share_token', '=', str(data['job_token']))], limit=1)
+            if not job:
+                raise NotFound()
+        else:
+            raise ApiError('Say which video or job you are reporting.')
+        user = None if env.user._is_public() else env.user
+        env['jabjob.report'].sudo().file(data.get('reason'), user=user, ip=request.httprequest.remote_addr,
+                                         video=video, job=job, note=data.get('note'))
+        return {'ok': True}
 
     # -- local storage backend (development) ---------------------------
     @http.route('/api/jabjob/videos/<int:video_id>/upload', type='http', auth='user',
@@ -127,6 +191,14 @@ class JabjobPublicApi(http.Controller):
         ctype = (upload.mimetype if upload else request.httprequest.content_type) or video.mime_type
         video.store_local(data, ctype)
         return {'ok': True, 'size': len(data)}
+
+    @http.route('/api/jabjob/videos/<int:video_id>/thumb', type='http', auth='public', methods=['GET'])
+    def thumb(self, video_id, **kw):
+        video = request.env['jabjob.video'].sudo().browse(video_id).exists()
+        if not video or not video.thumb_attachment_id or video.state == 'deleted' or not _can_view_video(video):
+            raise NotFound()
+        return request.env['ir.binary']._get_stream_from(video.thumb_attachment_id).get_response(
+            as_attachment=False)
 
     @http.route('/api/jabjob/videos/<int:video_id>/stream', type='http', auth='public', methods=['GET'])
     def stream(self, video_id, **kw):

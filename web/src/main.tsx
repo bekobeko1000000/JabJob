@@ -5,12 +5,25 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import Connect from './pages/Connect';
 import LaunchSplash from './components/LaunchSplash';
-import { isAppShell, openServer, rememberAppOrigin, savedServer } from './native';
+import { isAppShell, openServer, rememberAppOrigin, savedServer, setupPush } from './native';
 import { AuthProvider } from './auth';
+import { ApiError, linkSource, reportError, track } from './api';
 import { I18nProvider } from './i18n';
 import './styles.css';
 
 rememberAppOrigin();
+if (!isAppShell() && !sessionStorage.getItem('jj-opened')) {
+  sessionStorage.setItem('jj-opened', '1');
+  track('app_open', { source: linkSource() });
+}
+
+window.addEventListener('error', (e) => reportError(e.message, e.error?.stack));
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  // Failed API calls are shown to the user already; report only real crashes.
+  if (r instanceof ApiError) return;
+  reportError(String(r?.message || r), r?.stack);
+});
 
 // Installed app: the bundled shell plays the logo animation, then goes straight to the saved
 // server, or asks for one. On the web, ?splash=1 previews the animation.
@@ -24,7 +37,9 @@ function WithSplash({ show, onDone, children }: { show: boolean; onDone?: () => 
   if (splash) return <LaunchSplash fade={!onDone} onDone={() => { onDone?.(); if (!onDone) setSplash(false); }} />;
   return <>{children}</>;
 }
-const openSaved = () => openServer(savedServer(), location.pathname === '/' ? '/' : location.pathname);
+// Push permission and token are asked during the logo animation
+const pushReady = shell ? setupPush() : Promise.resolve();
+const openSaved = () => { pushReady.then(() => openServer(savedServer(), location.pathname === '/' ? '/' : location.pathname)); };
 
 createRoot(document.getElementById('root')!).render(
   shell ? (
