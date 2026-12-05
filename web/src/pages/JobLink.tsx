@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, ApiError, type Job, type Video } from '../api';
+import { useAuth } from '../auth';
+import { label, useI18n } from '../i18n';
+
+// Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
+export default function JobLink() {
+  const { token } = useParams();
+  const { me } = useAuth();
+  const { t } = useI18n();
+  const nav = useNavigate();
+  const [job, setJob] = useState<Job | null>(null);
+  const [vesumes, setVesumes] = useState<Video[]>([]);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError('This job link is not valid.'));
+  }, [token]);
+  useEffect(() => {
+    if (me?.role === 'candidate')
+      api<{ videos: Video[] }>('/candidate/videos').then((o) =>
+        setVesumes(o.videos.filter((v) => v.kind === 'vesume' && v.state === 'published')),
+      );
+  }, [me]);
+
+  if (error) return <div className="card narrow error">{error}</div>;
+  if (!job) return <div className="center muted">…</div>;
+
+  const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
+  const apply = async () => {
+    try {
+      await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id });
+      setDone(true);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not apply.');
+    }
+  };
+  const here = `/j/${token}`;
+
+  return (
+    <div className="card narrow job-link">
+      <div className="muted small">{job.employer}</div>
+      <h2>{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</h2>
+      <div className="facts">
+        {job.area && <span>📍 {job.area.name}</span>}
+        {job.availability && <span>🕒 {label(job.availability)}</span>}
+        {job.pay && (job.pay.min || job.pay.max) ? (
+          <span>💰 {job.pay.min ? job.pay.min.toLocaleString() : ''}{job.pay.max ? `–${job.pay.max.toLocaleString()}` : ''} {job.pay.currency} {label(job.pay.period)}</span>
+        ) : null}
+        {job.languages.map((l) => <span key={l.code}>🗣 {l.name} ({label(l.min_level)})</span>)}
+      </div>
+      {job.vesume_prompt && (
+        <div className="prompt-box">
+          <div className="muted small">What to say in your video</div>
+          {job.vesume_prompt}
+        </div>
+      )}
+      {!job.open && <p className="error">This job is closed.</p>}
+      {job.open && done && (
+        <p className="success">
+          ✓ {t('applied')}. <Link to="/me/applications">{t('my_applications')}</Link>
+        </p>
+      )}
+      {job.open && !done && !me && (
+        <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
+          🎥 {t('apply_with_video')}
+        </button>
+      )}
+      {job.open && !done && me?.role === 'candidate' && (
+        forRole ? (
+          <>
+            <p className="muted small">You will apply with your Vesume: {forRole.role?.name}</p>
+            <button className="btn primary block big" onClick={apply}>{t('apply_with_video')}</button>
+            <Link className="link" to={`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`}>Record a new Vesume for this job</Link>
+          </>
+        ) : (
+          <button className="btn primary block big" onClick={() => nav(`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`)}>
+            🎥 {t('record_vesume')}
+          </button>
+        )
+      )}
+      {me?.role === 'employer' && <p className="muted">You are signed in as an employer.</p>}
+    </div>
+  );
+}

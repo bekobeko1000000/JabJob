@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api, type Level, type Profile as P } from '../../api';
+import { useAuth } from '../../auth';
+import { Chips } from '../../components/Chips';
+import { label, useI18n } from '../../i18n';
+
+// Screen C3: skill tags. Takes under a minute.
+export default function Profile() {
+  const { catalog, refresh } = useAuth();
+  const { t } = useI18n();
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const welcome = params.get('welcome');
+  const [p, setP] = useState<P | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api<P>('/candidate/profile').then(setP);
+  }, []);
+
+  const roleSkills = useMemo(() => {
+    if (!catalog || !p) return [];
+    const ids = new Set(catalog.roles.filter((r) => p.role_ids.includes(r.id)).flatMap((r) => r.skill_ids));
+    p.skill_ids.forEach((id) => ids.add(id));
+    return catalog.skills.filter((s) => ids.has(s.id));
+  }, [catalog, p]);
+  const isCasting = !!catalog?.roles.some((r) => r.is_casting && p?.role_ids.includes(r.id));
+
+  if (!catalog || !p) return <div className="center muted">…</div>;
+  const set = (patch: Partial<P>) => {
+    setSaved(false);
+    setP({ ...p, ...patch });
+  };
+  const langLevel = (code: string) => p.languages.find((l) => l.code === code)?.level;
+  const setLang = (id: number, code: string, level: Level | '') => {
+    const rest = p.languages.filter((l) => l.code !== code);
+    set({ languages: level ? [...rest, { language_id: id, code, level, heard: false }] : rest });
+  };
+
+  const save = async () => {
+    setError('');
+    try {
+      const out = await api<P>('/candidate/profile', {
+        role_ids: p.role_ids, skill_ids: p.skill_ids, area_id: p.area_id, availability: p.availability,
+        experience: p.experience, pay_min: p.pay_min, pay_max: p.pay_max, pay_period: p.pay_period,
+        start_date: p.start_date, languages: p.languages.map((l) => ({ language_id: l.language_id, level: l.level })),
+        casting: isCasting ? p.casting : undefined, consent: true,
+      }, 'PUT');
+      setP(out);
+      setSaved(true);
+      await refresh();
+      if (welcome) nav(`/me/vesume/new?role=${out.role_ids[0] || ''}`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  return (
+    <div className="page narrow-page">
+      <h2>{t('my_profile')}</h2>
+      <section>
+        <h4>{t('pick_role')}</h4>
+        <Chips options={catalog.roles} value={p.role_ids} onChange={(v) => set({ role_ids: v as number[] })} />
+      </section>
+      {roleSkills.length > 0 && (
+        <section>
+          <h4>{t('skills')}</h4>
+          <Chips options={roleSkills} value={p.skill_ids} onChange={(v) => set({ skill_ids: v as number[] })} />
+        </section>
+      )}
+      <section>
+        <h4>{t('languages')}</h4>
+        {catalog.languages.slice(0, 6).map((l) => (
+          <div className="lang-row" key={l.id}>
+            <span>{l.name}</span>
+            <Chips
+              multiple={false}
+              options={catalog.levels.map((lv) => ({ id: lv, name: label(lv) }))}
+              value={langLevel(l.code) ? [langLevel(l.code)!] : []}
+              onChange={(v) => setLang(l.id, l.code, (v[0] as Level) || '')}
+            />
+          </div>
+        ))}
+      </section>
+      <section className="two-col">
+        <label>
+          {t('area')}
+          <select value={p.area_id || ''} onChange={(e) => set({ area_id: +e.target.value || null })}>
+            <option value="">—</option>
+            {catalog.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+        <label>
+          {t('availability')}
+          <select value={p.availability || ''} onChange={(e) => set({ availability: e.target.value || null })}>
+            <option value="">—</option>
+            {catalog.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
+          </select>
+        </label>
+        <label>
+          {t('experience')}
+          <select value={p.experience || ''} onChange={(e) => set({ experience: e.target.value || null })}>
+            <option value="">—</option>
+            {catalog.experience.map((a) => <option key={a} value={a}>{label(a)}</option>)}
+          </select>
+        </label>
+        <label>
+          Start date
+          <input type="date" value={p.start_date || ''} onChange={(e) => set({ start_date: e.target.value || null })} />
+        </label>
+      </section>
+      <section>
+        <h4>{t('expected_pay')} <span className="muted small">(only employers see this)</span></h4>
+        <div className="row">
+          <input type="number" min={0} placeholder="from" value={p.pay_min || ''} onChange={(e) => set({ pay_min: +e.target.value })} />
+          <input type="number" min={0} placeholder="to" value={p.pay_max || ''} onChange={(e) => set({ pay_max: +e.target.value })} />
+          <select value={p.pay_period} onChange={(e) => set({ pay_period: e.target.value })}>
+            {catalog.pay_periods.map((x) => <option key={x} value={x}>{label(x)}</option>)}
+          </select>
+        </div>
+      </section>
+      {isCasting && (
+        <section>
+          <h4>Casting details <span className="muted small">(only shown for approved casting roles)</span></h4>
+          <div className="two-col">
+            <label>Gender
+              <select value={p.casting.gender || ''} onChange={(e) => set({ casting: { ...p.casting, gender: e.target.value || null } })}>
+                <option value="">—</option><option value="female">Female</option><option value="male">Male</option>
+              </select>
+            </label>
+            <label>Height (cm)<input type="number" value={p.casting.height_cm || ''} onChange={(e) => set({ casting: { ...p.casting, height_cm: +e.target.value } })} /></label>
+            <label>Playing age from<input type="number" value={p.casting.playing_age_min || ''} onChange={(e) => set({ casting: { ...p.casting, playing_age_min: +e.target.value } })} /></label>
+            <label>Playing age to<input type="number" value={p.casting.playing_age_max || ''} onChange={(e) => set({ casting: { ...p.casting, playing_age_max: +e.target.value } })} /></label>
+            <label>Accents<input value={p.casting.accents || ''} onChange={(e) => set({ casting: { ...p.casting, accents: e.target.value } })} /></label>
+            <label>Look<input value={p.casting.look || ''} onChange={(e) => set({ casting: { ...p.casting, look: e.target.value } })} /></label>
+          </div>
+        </section>
+      )}
+      <button className="btn primary block" onClick={save}>{welcome ? t('next') : t('save')}</button>
+      {saved && <p className="success">✓ {t('saved')}</p>}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}

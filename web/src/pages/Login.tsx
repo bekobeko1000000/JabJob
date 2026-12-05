@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { api, ApiError } from '../api';
+import { useAuth } from '../auth';
+import { useI18n } from '../i18n';
+
+// Phone number + one-time code. No email, no password (screen C2).
+export default function Login() {
+  const [params] = useSearchParams();
+  const role = (params.get('as') as 'candidate' | 'employer') || 'candidate';
+  const next = params.get('next');
+  const { refresh } = useAuth();
+  const { t, lang } = useI18n();
+  const nav = useNavigate();
+  const [step, setStep] = useState<'phone' | 'code' | 'signup'>('phone');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [devCode, setDevCode] = useState('');
+  const [name, setName] = useState('');
+  const [company, setCompany] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const done = async () => {
+    const me = await refresh();
+    if (next) return nav(next, { replace: true });
+    if (me?.role === 'employer') return nav('/employer', { replace: true });
+    nav(me?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });
+  };
+
+  const requestCode = () =>
+    run(async () => {
+      const out = await api<{ phone: string; debug_code?: string }>('/auth/otp/request', { phone });
+      setPhone(out.phone);
+      setDevCode(out.debug_code || '');
+      setStep('code');
+    });
+
+  const verify = () =>
+    run(async () => {
+      const out = await api<{ needs_signup?: boolean }>('/auth/otp/verify', { phone, code });
+      if (out.needs_signup) setStep('signup');
+      else await done();
+    });
+
+  const signup = () =>
+    run(async () => {
+      await api('/auth/otp/verify', {
+        phone, code, role, name, company_name: company, consent, lang: lang === 'ar' ? 'ar_001' : undefined,
+      });
+      await done();
+    });
+
+  return (
+    <div className="card narrow">
+      <h2>{role === 'employer' ? t('im_employer') : t('im_candidate')}</h2>
+      {step === 'phone' && (
+        <form onSubmit={(e) => (e.preventDefault(), requestCode())}>
+          <label>
+            {t('phone')}
+            <input
+              type="tel" inputMode="tel" autoComplete="tel" placeholder="+20 100 123 4567"
+              value={phone} onChange={(e) => setPhone(e.target.value)} required
+            />
+          </label>
+          <button className="btn primary block" disabled={busy}>{t('send_code')}</button>
+        </form>
+      )}
+      {step === 'code' && (
+        <form onSubmit={(e) => (e.preventDefault(), verify())}>
+          <p className="muted">{phone}</p>
+          <label>
+            {t('code')}
+            <input
+              inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus
+            />
+          </label>
+          {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
+          <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
+          <button type="button" className="link" onClick={() => setStep('phone')}>{t('back')}</button>
+        </form>
+      )}
+      {step === 'signup' && (
+        <form onSubmit={(e) => (e.preventDefault(), signup())}>
+          <label>
+            {t('your_name')}
+            <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+          </label>
+          {role === 'employer' && (
+            <label>
+              {t('company_name')}
+              <input value={company} onChange={(e) => setCompany(e.target.value)} required />
+            </label>
+          )}
+          {role === 'candidate' && (
+            <label className="check">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+              <span>{t('consent')}</span>
+            </label>
+          )}
+          <button className="btn primary block" disabled={busy}>{t('create_account')}</button>
+        </form>
+      )}
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}
