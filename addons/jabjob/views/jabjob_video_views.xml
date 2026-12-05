@@ -67,6 +67,8 @@
                             <field name="processing_state"/>
                             <field name="thumb_key"/>
                             <field name="thumb_attachment_id"/>
+                            <field name="original_key"/>
+                            <field name="processed_date"/>
                         </group>
                     </group>
                     <group string="Communication hints (never used to reject anyone)">

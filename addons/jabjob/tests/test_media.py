@@ -69,3 +69,20 @@ class TestVideoProcessing(TransactionCase):
         self.env['jabjob.video']._cron_process_videos()
         self.assertEqual(video.processing_state, 'failed')
         self.assertEqual(video.attachment_id.raw, b'not a video')
+
+    def test_replaced_originals_deleted_after_an_hour(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+        from odoo import fields
+        now = fields.Datetime.now()
+        old = self.env['jabjob.video'].create({
+            'candidate_id': self.candidate.id, 'kind': 'vesume', 'storage_backend': 's3',
+            'storage_key': 'v/1.mp4', 'original_key': 'v/1.webm', 'processed_date': now - timedelta(hours=2)})
+        fresh = self.env['jabjob.video'].create({
+            'candidate_id': self.candidate.id, 'kind': 'vesume', 'storage_backend': 's3',
+            'storage_key': 'v/2.mp4', 'original_key': 'v/2.webm', 'processed_date': now})
+        with patch('odoo.addons.jabjob.services.storage.delete') as delete:
+            self.env['jabjob.video']._delete_replaced_originals()
+        delete.assert_called_once_with(self.env, 'v/1.webm')
+        self.assertFalse(old.original_key)
+        self.assertEqual(fresh.original_key, 'v/2.webm')

@@ -206,7 +206,7 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_STT`, `JABJOB_STT_API_KEY` | Speech to text: `none`, `elevenlabs` or `openai`. Without it, captions come from the teleprompter script. |
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
 | `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. `JABJOB_S3_PUBLIC_URL=same-origin` (the compose default) sends video traffic through the web app's own address, which `web/nginx.conf` proxies to the store. |
-| `JABJOB_VIDEO_CRF` | Video compression quality, default `26` (23 = sharper, 28 = smaller). |
+| `JABJOB_VIDEO_CRF`, `JABJOB_VIDEO_THREADS` | Video compression quality, default `26` (23 = sharper, 28 = smaller), and CPU threads it may use (default 2). |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
 | `JABJOB_OTP_TEST_PHONES` | Comma-separated phone numbers whose sign-in code is shown on screen (testers before SMS is set up). |
 | `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |

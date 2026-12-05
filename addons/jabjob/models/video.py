@@ -4,6 +4,8 @@ import os
 import shutil
 import uuid
 
+import psycopg2
+
 from odoo import api, fields, models, modules
 from odoo.exceptions import UserError
 
@@ -62,6 +64,8 @@ class JabjobVideo(models.Model):
     ], copy=False, index=True)
     original_size_bytes = fields.Integer('Size as recorded')
     thumb_key = fields.Char(copy=False)
+    original_key = fields.Char('Original recording (deleted soon)', copy=False)
+    processed_date = fields.Datetime(copy=False)
     thumb_attachment_id = fields.Many2one('ir.attachment', copy=False)
 
     # AI: communication only. Hints, never decisions.
@@ -153,55 +157,58 @@ class JabjobVideo(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def _cron_process_videos(self, limit=5):
-        videos = self.sudo().search([('processing_state', '=', 'pending'),
-                                     ('state', 'in', ('uploaded', 'published'))], limit=limit, order='id')
-        for v in videos:
-            v._process_media()
-            if not modules.module.current_test:
-                self.env.cr.commit()  # one video at a time: a later failure keeps earlier work
-        remaining = self.sudo().search_count([('processing_state', '=', 'pending'),
-                                              ('state', 'in', ('uploaded', 'published'))])
-        if remaining:
+        domain = [('processing_state', '=', 'pending'), ('state', 'in', ('uploaded', 'published'))]
+        for video_id in self.sudo().search(domain, limit=limit, order='id').ids:
+            self.sudo().browse(video_id)._process_media()
+        self._delete_replaced_originals()
+        if self.sudo().search_count(domain):
             self.env.ref('jabjob.cron_process_videos')._trigger()
 
     def _process_media(self):
-        """Replace the recording with a compressed MP4 and add a thumbnail."""
+        """Replace the recording with a compressed MP4 and add a thumbnail.
+
+        No database snapshot is held while ffmpeg runs (it can take a while and the candidate may
+        publish the video meanwhile), and the original file is only deleted an hour later, by
+        _delete_replaced_originals, so a page that already has its address can still play it.
+        """
         self.ensure_one()
+        commit = not modules.module.current_test
         if not media.available():
+            self.processing_state = 'skipped'
+            return
+        s3 = self.storage_backend == 's3'
+        key = self.storage_key
+        if not (key if s3 else self.attachment_id):
             self.processing_state = 'skipped'
             return
         work = media.workdir()
         try:
             src = os.path.join(work, 'in')
-            if self.storage_backend == 's3' and self.storage_key:
-                storage.download_to(self.env, self.storage_key, src)
-            elif self.attachment_id:
+            if s3:
+                if commit:
+                    self.env.cr.commit()  # end the snapshot before the long work
+                storage.download_to(self.env, key, src)
+            else:
                 with open(src, 'wb') as f:
                     f.write(self.attachment_id.sudo().raw)
-            else:
-                self.processing_state = 'skipped'
-                return
+                if commit:
+                    self.env.cr.commit()
             original_size = os.path.getsize(src)
             mp4, jpg, duration = media.transcode(src, work)
-            self.invalidate_recordset(['state'])
-            if self.state == 'deleted':  # deleted while we worked
-                return
+            self.invalidate_recordset()
+            if self.state == 'deleted' or (s3 and self.storage_key != key):
+                return  # deleted or replaced while we worked
             vals = {'processing_state': 'done', 'mime_type': 'video/mp4', 'original_size_bytes': original_size,
-                    'size_bytes': os.path.getsize(mp4)}
+                    'size_bytes': os.path.getsize(mp4), 'processed_date': fields.Datetime.now()}
             if duration and not self.duration:
                 vals['duration'] = duration
-            if self.storage_backend == 's3':
-                old_key = self.storage_key
-                base = old_key.rsplit('.', 1)[0]
-                new_key = base + ('.mp4' if not old_key.endswith('.mp4') else '-c.mp4')
+            if s3:
+                base = key.rsplit('.', 1)[0]
+                new_key = base + ('-c.mp4' if key.endswith('.mp4') else '.mp4')
                 storage.upload_from(self.env, new_key, mp4, 'video/mp4')
                 storage.upload_from(self.env, base + '.jpg', jpg, 'image/jpeg')
-                vals.update(storage_key=new_key, thumb_key=base + '.jpg')
+                vals.update(storage_key=new_key, thumb_key=base + '.jpg', original_key=key)
                 self.write(vals)
-                try:
-                    storage.delete(self.env, old_key)
-                except Exception:  # noqa: BLE001 - an orphan file is not worth failing for
-                    _logger.warning('Could not delete original %s', old_key)
             else:
                 with open(mp4, 'rb') as f:
                     self.store_local(f.read(), 'video/mp4')
@@ -214,11 +221,34 @@ class JabjobVideo(models.Model):
                 vals['thumb_attachment_id'] = thumb.id
                 vals.pop('size_bytes')  # set by store_local
                 self.write(vals)
+            if commit:
+                self.env.cr.commit()
+        except psycopg2.errors.SerializationFailure:
+            # The row changed under us (e.g. published at that moment): try again on the next run.
+            _logger.info('Video %s changed while compressing; will retry', self.id)
+            if commit:
+                self.env.cr.rollback()
         except Exception:  # noqa: BLE001 - keep the original, it still plays
             _logger.exception('Could not compress video %s', self.id)
+            if commit:
+                self.env.cr.rollback()
+            self.invalidate_recordset()
             self.processing_state = 'failed'
+            if commit:
+                self.env.cr.commit()
         finally:
             shutil.rmtree(work, ignore_errors=True)
+
+    @api.model
+    def _delete_replaced_originals(self, older_than_minutes=70):
+        """Delete recordings that were replaced by their MP4 over an hour ago (play links last 1 hour)."""
+        limit = fields.Datetime.subtract(fields.Datetime.now(), minutes=older_than_minutes)
+        for v in self.sudo().search([('original_key', '!=', False), ('processed_date', '<', limit)], limit=200):
+            try:
+                storage.delete(self.env, v.original_key)
+            except Exception:  # noqa: BLE001 - an orphan file is not worth failing for
+                _logger.warning('Could not delete original %s', v.original_key)
+            v.original_key = False
 
     def thumb_url(self):
         self.ensure_one()
@@ -251,16 +281,18 @@ class JabjobVideo(models.Model):
                     storage.delete(self.env, v.storage_key)
                 except Exception:
                     _logger.exception('Could not delete %s from storage', v.storage_key)
-            if v.storage_backend == 's3' and v.thumb_key:
+            for extra in (v.thumb_key, v.original_key) if v.storage_backend == 's3' else ():
+                if not extra:
+                    continue
                 try:
-                    storage.delete(self.env, v.thumb_key)
+                    storage.delete(self.env, extra)
                 except Exception:
-                    _logger.exception('Could not delete %s from storage', v.thumb_key)
+                    _logger.exception('Could not delete %s from storage', extra)
             if v.attachment_id:
                 v.attachment_id.sudo().unlink()
             if v.thumb_attachment_id:
                 v.thumb_attachment_id.sudo().unlink()
-            v.write({'state': 'deleted', 'thumb_key': False, 'transcript': False, 'captions_vtt': False,
+            v.write({'state': 'deleted', 'thumb_key': False, 'original_key': False, 'transcript': False, 'captions_vtt': False,
                      'script': False, 'storage_key': False})
 
     # ------------------------------------------------------------------

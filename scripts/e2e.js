@@ -177,6 +177,28 @@ async function record(page, seconds) {
   await cand.waitForSelector('.s-hired');
   await shot(cand, '12-candidate-hired');
 
+  // VIDEO_CHECK=1: the server compressed the Vesume to MP4, the app shows its thumbnail and it plays.
+  if (process.env.VIDEO_CHECK) {
+    let ok = false;
+    for (let i = 0; i < 24 && !ok; i++) {
+      await cand.goto(`${BASE}/me`);
+      await cand.waitForSelector('.player video');
+      ok = !!(await cand.getAttribute('.player video', 'poster'));
+      if (!ok) await cand.waitForTimeout(5000);
+    }
+    if (!ok) throw new Error('Vesume was not compressed within 2 minutes (no thumbnail)');
+    const info = await cand.evaluate(async () => {
+      const v = document.querySelector('.player video');
+      const img = new Image(); img.src = v.poster;
+      await img.decode();
+      await new Promise((r) => (v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
+      return { src: v.currentSrc, w: v.videoWidth, h: v.videoHeight, thumbW: img.naturalWidth };
+    });
+    if (!/\.mp4|\/stream/.test(info.src) || !info.h || info.h > 720 || !info.thumbW) throw new Error('bad video ' + JSON.stringify(info));
+    await shot(cand, '14-candidate-home-thumbnail');
+    console.log('video check:', JSON.stringify(info));
+  }
+
   // Public job link page
   const anon = await mk();
   await anon.goto(shareLink);
