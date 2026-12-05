@@ -194,7 +194,7 @@ async function record(page, seconds) {
       await new Promise((r) => (v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
       return { src: v.currentSrc, w: v.videoWidth, h: v.videoHeight, thumbW: img.naturalWidth };
     });
-    if (!/\.mp4|\/stream/.test(info.src) || !info.h || info.h > 720 || !info.thumbW) throw new Error('bad video ' + JSON.stringify(info));
+    if (!/\.mp4|\/stream/.test(info.src) || !info.h || info.h > 720 || !info.thumbW) throw new Error('bad video ' + JSON.stringify({ ...info, src: info.src.split('?')[0] }));
     await shot(cand, '14-candidate-home-thumbnail');
     console.log('video check:', JSON.stringify(info));
   }

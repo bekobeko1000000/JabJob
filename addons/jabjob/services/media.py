@@ -54,7 +54,7 @@ def transcode(src, workdir):
     mp4 = os.path.join(workdir, 'out.mp4')
     jpg = os.path.join(workdir, 'thumb.jpg')
     # Even width, height at most 720; keep the phone's portrait/landscape shape.
-    scale = f"scale=-2:'min({MAX_HEIGHT},trunc(ih/2)*2)'"
+    scale = f"scale=-2:'min({MAX_HEIGHT},trunc(ih/2)*2)',setsar=1"
     _run(
         ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', src, '-vf', scale, '-c:v', 'libx264', '-preset', 'veryfast',
          '-crf', CRF, '-threads', THREADS, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-ac', '1',
