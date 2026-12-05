@@ -1,0 +1,164 @@
+const { chromium } = require('playwright');
+const BASE = process.env.BASE_URL || 'http://localhost:8080';
+const sfx = String(Date.now()).slice(-6);
+const shot = (p, n) => p.screenshot({ path: `/tmp/shots/${n}.png` });
+
+async function login(page, role, phone, name, company) {
+  await page.goto(`${BASE}/login?as=${role}`);
+  await page.fill('input[type=tel]', phone);
+  await page.click('button:has-text("Send code")');
+  const code = (await page.textContent('.dev-note b')).trim();
+  await page.fill('input[autocomplete=one-time-code]', code);
+  await page.click('button:has-text("Continue")');
+  await page.waitForSelector('text=Create account');
+  await page.fill('label:has-text("Your name") input', name);
+  if (company) await page.fill('label:has-text("Company name") input', company);
+  else await page.check('label.check input');
+  await page.click('button:has-text("Create account")');
+}
+
+async function record(page, seconds) {
+  await page.click('button:has-text("Start recording")');
+  await page.waitForSelector('.timer', { timeout: 10000 });
+  await page.waitForTimeout(seconds * 1000);
+  await page.click('button:has-text("Stop")');
+  await page.waitForSelector('button:has-text("Use this take")');
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const errors = []; global.__errs = errors;
+  const mk = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 420, height: 860 }, permissions: ['camera', 'microphone'] });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push('pageerror ' + e.message));
+    p.on('console', (m) => m.type() === 'error' && errors.push('console ' + m.text()));
+    return p;
+  };
+
+  // Candidate: sign up, tags, Vesume with teleprompter
+  const cand = await mk();
+  await login(cand, 'candidate', '+97155' + sfx + '1', 'Sara Test');
+  await cand.waitForURL(/\/me\/profile/);
+  await cand.click('.chip:has-text("Receptionist")');
+  await cand.click('.chip:has-text("Front desk")');
+  await cand.locator('.lang-row', { hasText: 'English' }).locator('.chip:has-text("Fluent")').click();
+  await cand.locator('label:has-text("Area") select').selectOption({ label: 'Dubai Marina, Dubai' });
+  await cand.locator('label:has-text("Availability") select').selectOption('full_time');
+  await shot(cand, '01-candidate-tags');
+  await cand.click('button:has-text("Next")');
+  await cand.waitForURL(/vesume\/new/);
+  await cand.fill('textarea', 'Hello, my name is Sara. I have worked at the front desk of a Dubai Marina hotel for three years. I handle check-in, reservations in Opera and guest complaints with a smile. I speak fluent English and Arabic.');
+  await shot(cand, '02-vesume-script');
+  await cand.click('button:has-text("Next")');
+  await cand.waitForSelector('.teleprompter');
+  await cand.click('button:has-text("Start recording")');
+  await cand.waitForSelector('.timer');
+  await cand.waitForTimeout(2500);
+  await shot(cand, '03-vesume-recording-teleprompter');
+  await cand.waitForTimeout(1000);
+  await cand.click('button:has-text("Stop")');
+  await cand.waitForSelector('button:has-text("Use this take")');
+  await cand.click('button:has-text("Retake")');
+  await record(cand, 4);
+  await cand.click('button:has-text("Use this take")');
+  await cand.waitForSelector('button:has-text("Publish Vesume")', { timeout: 30000 });
+  await shot(cand, '04-vesume-review');
+  await cand.click('button:has-text("Publish Vesume")');
+  await cand.waitForURL(`${BASE}/me`);
+  await cand.waitForSelector('.tag.good');
+  await shot(cand, '05-candidate-home');
+
+  // Employer: chat to create the job, publish, share kit, swipe
+  const emp = await mk();
+  await emp.setViewportSize({ width: 1200, height: 860 });
+  await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
+  await emp.waitForURL(`${BASE}/employer`);
+  await emp.click('a:has-text("New job")');
+  await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
+  await emp.click('.composer button');
+  await emp.waitForSelector('.msg.typing', { state: 'detached' });
+  await emp.fill('.composer textarea', 'Full time shifts, 9,000 to 11,000 AED per month');
+  await emp.click('.composer button');
+  await emp.waitForSelector('.msg.typing', { state: 'detached' });
+  await emp.waitForSelector('button:has-text("Publish job")');
+  await shot(emp, '06-employer-job-chat');
+  await emp.click('button:has-text("Publish job")');
+  await emp.waitForSelector('text=Share kit');
+  await shot(emp, '07-employer-job-share-kit');
+  const shareLink = await emp.inputValue('.card:has-text("Share kit") input');
+  await emp.click('a:has-text("Review candidates")');
+  await emp.waitForSelector('.swipe-card.top');
+  await emp.setViewportSize({ width: 480, height: 900 });
+  await emp.waitForTimeout(800);
+  await shot(emp, '08-employer-swipe-deck');
+  const topName = await emp.textContent('.swipe-card.top .card-info strong');
+  // swipe until Sara is on top: left on others, right on Sara
+  for (let i = 0; i < 20; i++) {
+    const name = await emp.textContent('.swipe-card.top .card-info strong').catch(() => null);
+    if (!name) break;
+    if (name === 'Sara Test') { await emp.click('.round.yes'); break; }
+    await emp.click('.round.no');
+    await emp.waitForTimeout(400);
+  }
+  await emp.waitForTimeout(500);
+  await emp.click('a:has-text("Shortlist")');
+  await emp.waitForSelector('.applicant');
+  await emp.click('button:has-text("Send video questions")');
+  await emp.waitForSelector('text=Questions sent');
+
+  // Candidate answers 3 questions with retakes
+  await cand.goto(`${BASE}/me/applications`);
+  await cand.click('a:has-text("Answer questions")');
+  for (let q = 0; q < 3; q++) {
+    await cand.waitForSelector('.question-overlay');
+    if (q === 0) await shot(cand, '09-video-reply-question');
+    await record(cand, 2);
+    await cand.click('button:has-text("Use this take")');
+    await cand.waitForTimeout(300);
+  }
+  await cand.waitForSelector('button:has-text("Send answers")', { timeout: 30000 });
+  await cand.click('button:has-text("Send answers")');
+  await cand.waitForSelector('.s-answers_sent');
+
+  // Employer: compare, rate, slot, round 2
+  await emp.setViewportSize({ width: 1200, height: 900 });
+  await emp.goto(emp.url().replace(/\/shortlist.*/, ''));
+  await emp.fill('.slot-form input[type=datetime-local]', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 16));
+  await emp.fill('.slot-form input[placeholder]', 'Hotel lobby, Dubai Marina');
+  await emp.click('button:has-text("Add slot")');
+  await emp.waitForSelector('.card:has-text("Round 2 slots") .row.between');
+  await emp.click('a:has-text("Shortlist")');
+  await emp.click('.tab:has-text("Compare answers")');
+  await emp.waitForSelector('.answers .answer');
+  await emp.click('.stars button >> nth=4');
+  await shot(emp, '10-employer-compare-answers');
+  await emp.click('button:has-text("Invite to round 2")');
+  await emp.waitForSelector('text=Invited to round 2');
+
+  // Candidate books the slot
+  await cand.goto(`${BASE}/me/applications`);
+  await cand.click('.slots button');
+  await cand.waitForSelector('text=Booked');
+  await shot(cand, '11-candidate-round2-booked');
+
+  // Employer hires
+  await emp.reload();
+  await emp.click('.tab:has-text("Round 2")');
+  await emp.waitForSelector('.applicant:has-text("Hotel lobby")');
+  await emp.click(".applicant button.btn.primary:has-text(\"Hire\")");
+  await emp.waitForSelector('text=hired.');
+  await cand.goto(`${BASE}/me/applications`);
+  await cand.waitForSelector('.s-hired');
+  await shot(cand, '12-candidate-hired');
+
+  // Public job link page
+  const anon = await mk();
+  await anon.goto(shareLink);
+  await anon.waitForSelector('text=Apply with a video');
+  await shot(anon, '13-public-job-link');
+
+  console.log('E2E OK. first deck card:', topName);
+  console.log('errors:', errors.filter((e) => !/favicon|Failed to load resource/.test(e)));
+  await browser.close();
+})().catch(async (e) => { console.error('E2E FAILED', e.message.slice(0, 300)); console.error(global.__errs); process.exit(1); });

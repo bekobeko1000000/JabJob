@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { api, type Job } from '../../api';
+import { useI18n } from '../../i18n';
+import JobCardView from './JobCard';
+
+// Screen E1: the employer describes the job in plain words; the assistant
+// asks 2 or 3 follow-up questions and builds the job card.
+export default function JobChat() {
+  const { id } = useParams();
+  const nav = useNavigate();
+  const { t } = useI18n();
+  const [job, setJob] = useState<Job | null>(null);
+  const [chat, setChat] = useState<{ author: string; body: string }[]>([]);
+  const [ready, setReady] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (id) api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => {
+      setJob(o.job);
+      setChat(o.job.chat || []);
+      setReady(!!o.job.role);
+    });
+  }, [id]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chat]);
+
+  const send = async () => {
+    const message = text.trim();
+    if (!message) return;
+    setBusy(true);
+    setError('');
+    setChat((c) => [...c, { author: 'employer', body: message }]);
+    setText('');
+    try {
+      const out = await api<{ job: Job; reply: string; ready: boolean }>('/employer/jobs/chat', { job_id: job?.id, message });
+      setJob(out.job);
+      setChat(out.job.chat || []);
+      setReady(out.ready);
+      if (!id) nav(`/employer/jobs/${out.job.id}/chat`, { replace: true });
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const publish = async () => {
+    if (!job) return;
+    try {
+      await api(`/employer/jobs/${job.id}/publish`, {});
+      nav(`/employer/jobs/${job.id}`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  return (
+    <div className="page chat-page">
+      <div className="chat">
+        <h2>{t('describe_job')}</h2>
+        <div className="messages">
+          {chat.length === 0 && (
+            <div className="msg assistant">Hi! Tell me who you need, where, and when. For example: "{t('chat_placeholder').replace('e.g. ', '')}".</div>
+          )}
+          {chat.map((m, i) => <div key={i} className={'msg ' + m.author}>{m.body}</div>)}
+          {busy && <div className="msg assistant typing">…</div>}
+          <div ref={endRef} />
+        </div>
+        <form className="composer" onSubmit={(e) => (e.preventDefault(), send())}>
+          <textarea
+            rows={2} value={text} dir="auto" placeholder={t('chat_placeholder')}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+          />
+          <button className="btn primary" disabled={busy || !text.trim()}>{t('send')}</button>
+        </form>
+        {error && <p className="error">{error}</p>}
+      </div>
+      <aside>
+        {job ? <JobCardView job={job} /> : <div className="card muted">The job card appears here as you chat.</div>}
+        {job && ready && job.state === 'draft' && (
+          <button className="btn primary block big" onClick={publish}>✓ {t('publish_job')}</button>
+        )}
+        {job && job.state !== 'draft' && (
+          <button className="btn block" onClick={() => nav(`/employer/jobs/${job.id}`)}>Back to the job →</button>
+        )}
+      </aside>
+    </div>
+  );
+}

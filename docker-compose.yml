@@ -69,6 +69,14 @@ services:
       - ./odoo/odoo.conf:/etc/odoo/odoo.conf:ro
       - odoo-data:/var/lib/odoo
 
+  web:
+    build: ./web
+    image: jabjob-web:local
+    depends_on:
+      - odoo
+    ports:
+      - "8080:80"
+
 volumes:
   db-data:
   storage-data:

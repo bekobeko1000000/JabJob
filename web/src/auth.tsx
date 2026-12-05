@@ -1,0 +1,37 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { api, type Catalog, type Me } from './api';
+
+interface AuthState {
+  me: Me | null;
+  loading: boolean;
+  catalog: Catalog | null;
+  refresh: () => Promise<Me | null>;
+  logout: () => Promise<void>;
+}
+
+const Ctx = createContext<AuthState>(null as unknown as AuthState);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [me, setMe] = useState<Me | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+
+  const refresh = useCallback(async () => {
+    const out = await api<{ user: Me | null }>('/me');
+    setMe(out.user);
+    return out.user;
+  }, []);
+
+  useEffect(() => {
+    Promise.all([refresh(), api<Catalog>('/catalog').then(setCatalog)]).finally(() => setLoading(false));
+  }, [refresh]);
+
+  const logout = async () => {
+    await api('/auth/logout', {});
+    setMe(null);
+  };
+
+  return <Ctx.Provider value={{ me, loading, catalog, refresh, logout }}>{children}</Ctx.Provider>;
+}
+
+export const useAuth = () => useContext(Ctx);
