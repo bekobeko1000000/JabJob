@@ -1,0 +1,53 @@
+name: Android app
+
+# Builds an installable debug APK of the JabJob app on every push and pull request.
+# Download it from the run's "Artifacts" section (jabjob-android-debug).
+# Set the repository variable APP_SERVER_URL (Settings > Secrets and variables >
+# Actions > Variables) to preset the server address in the app.
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['web/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          # Cache Gradle downloads: fewer requests to Maven Central, which rate-limits (HTTP 429).
+          cache: gradle
+          cache-dependency-path: |
+            web/android/*.gradle*
+            web/android/app/*.gradle*
+            web/android/gradle/wrapper/gradle-wrapper.properties
+      # The ubuntu-latest image already has the Android SDK (ANDROID_HOME); Gradle
+      # installs any missing platform it needs.
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_APP_SERVER_URL: ${{ vars.APP_SERVER_URL }}
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: web/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jabjob-android-debug
+          path: web/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

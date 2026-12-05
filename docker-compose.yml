@@ -2,7 +2,7 @@
 #   docker compose up --build
 # Web app:        http://localhost:8080   (candidate and employer screens)
 # Odoo back office http://localhost:8069  (admin / admin on first run)
-# Video storage:  http://localhost:8333   (S3 API, keys in storage/s3.json)
+# Video storage:  http://localhost:8333   (S3 API, keys in storage/s3.json; browsers reach it via :8080/jabjob-videos/)
 name: jabjob
 
 services:
@@ -58,7 +58,7 @@ services:
       JABJOB_OTP_DEBUG: "1"          # shows sign-in codes on screen. Never in production.
       JABJOB_STORAGE: s3
       JABJOB_S3_ENDPOINT: http://storage:8333
-      JABJOB_S3_PUBLIC_URL: http://localhost:8333
+      JABJOB_S3_PUBLIC_URL: same-origin   # videos go through the web app address (web/nginx.conf)
       JABJOB_S3_BUCKET: jabjob-videos
       JABJOB_S3_ACCESS_KEY: jabjob
       JABJOB_S3_SECRET_KEY: jabjob-secret

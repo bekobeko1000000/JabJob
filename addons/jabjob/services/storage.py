@@ -15,7 +15,7 @@ Env var                System parameter                Meaning
 =====================  ==============================  =======================
 JABJOB_STORAGE         jabjob.storage                  ``s3`` or ``local``
 JABJOB_S3_ENDPOINT     jabjob.s3_endpoint              URL Odoo uses (internal)
-JABJOB_S3_PUBLIC_URL   jabjob.s3_public_url            URL browsers use
+JABJOB_S3_PUBLIC_URL   jabjob.s3_public_url            URL browsers use, or ``same-origin``
 JABJOB_S3_BUCKET       jabjob.s3_bucket
 JABJOB_S3_REGION       jabjob.s3_region                default us-east-1
 JABJOB_S3_ACCESS_KEY   jabjob.s3_access_key
@@ -50,7 +50,12 @@ def backend(env):
 def _config(env, public=False):
     endpoint = _setting(env, 's3_endpoint')
     if public:
-        endpoint = _setting(env, 's3_public_url') or endpoint
+        public_url = _setting(env, 's3_public_url')
+        if public_url == 'same-origin':
+            # The web front end proxies /<bucket>/ to the store (see web/nginx.conf),
+            # so browsers and the mobile app reach videos on the address they used.
+            public_url = _request_origin() or endpoint
+        endpoint = public_url or endpoint
     cfg = {
         'endpoint': (endpoint or '').rstrip('/'),
         'bucket': _setting(env, 's3_bucket', 'jabjob-videos'),
@@ -61,6 +66,14 @@ def _config(env, public=False):
     if not (cfg['endpoint'] and cfg['access_key'] and cfg['secret_key']):
         raise RuntimeError('Object storage is not configured (JABJOB_S3_* settings).')
     return cfg
+
+
+def _request_origin():
+    try:
+        from odoo.http import request
+        return request.httprequest.host_url.rstrip('/') if request else None
+    except RuntimeError:
+        return None
 
 
 def _sign(key, msg):
