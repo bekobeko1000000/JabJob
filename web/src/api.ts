@@ -69,6 +69,8 @@ export interface Me {
   company?: { id: number; name: string };
   candidate_id?: number;
   onboarded?: boolean;
+  /** The other side (candidate/employer) is set up: switching needs no questions. */
+  other_role_ready?: boolean;
 }
 
 export interface Hints {

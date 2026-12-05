@@ -7,7 +7,7 @@ import { label, useI18n } from '../i18n';
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
 export default function JobLink() {
   const { token } = useParams();
-  const { me } = useAuth();
+  const { me, refresh } = useAuth();
   const { t } = useI18n();
   const nav = useNavigate();
   const [job, setJob] = useState<Job | null>(null);
@@ -65,6 +65,16 @@ export default function JobLink() {
       )}
       {job.open && !done && !me && (
         <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
+          🎥 {t('apply_with_video')}
+        </button>
+      )}
+      {job.open && !done && me?.role === 'employer' && (
+        // Signed in as an employer (e.g. testing a job with one phone): apply as a candidate.
+        <button className="btn primary block big" onClick={async () => {
+          if (!me.other_role_ready) return nav(`/switch?to=candidate&next=${encodeURIComponent(here)}`);
+          await api('/auth/role', { role: 'candidate' });
+          await refresh();
+        }}>
           🎥 {t('apply_with_video')}
         </button>
       )}

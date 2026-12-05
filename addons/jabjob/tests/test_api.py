@@ -124,6 +124,34 @@ class TestApi(HttpCase):
         self.assertEqual(len([q for q in out['application']['questions'] if q['answer']]),
                          len(out['application']['questions']))
 
+    def test_switch_role(self):
+        # One phone: an employer also tries the candidate side, and back
+        self.login('+201001112233', role='employer', name='Adel', company_name='JabJob Test Co')
+        status, out = self.call('/me')
+        self.assertFalse(out['user']['other_role_ready'])
+        status, out = self.call('/auth/role', {'role': 'candidate'})
+        self.assertEqual(status, 400, out)  # consent needed the first time
+        status, out = self.call('/auth/role', {'role': 'candidate', 'consent': True})
+        self.assertEqual(status, 200, out)
+        self.assertEqual(out['user']['role'], 'candidate')
+        self.assertTrue(out['user']['candidate_id'])
+        self.assertTrue(out['user']['other_role_ready'])
+        status, out = self.call('/candidate/profile')
+        self.assertEqual(status, 200, out)
+        status, out = self.call('/employer/jobs')
+        self.assertEqual(status, 403, out)
+        status, out = self.call('/auth/role', {'role': 'employer'})
+        self.assertEqual(out['user']['role'], 'employer')
+        self.assertEqual(out['user']['company']['name'], 'JabJob Test Co')
+        self.assertTrue(out['user']['other_role_ready'])
+        # A candidate's first switch to employer asks for the company
+        self.call('/auth/logout', {})
+        self.login('+201001112244', role='candidate', name='Mona', consent=True)
+        status, out = self.call('/auth/role', {'role': 'employer'})
+        self.assertEqual(status, 400, out)
+        status, out = self.call('/auth/role', {'role': 'employer', 'company_name': 'Mona Cafe'})
+        self.assertEqual(out['user']['company']['name'], 'Mona Cafe')
+
     def test_csrf_header_required(self):
         res = self.url_open('/api/jabjob/auth/otp/request', data=json.dumps({'phone': '+971500000000'}),
                             headers={'Content-Type': 'application/json'})

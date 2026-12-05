@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { api } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { LogoMark, Wordmark } from './Logo';
@@ -7,7 +8,17 @@ import { LogoMark, Wordmark } from './Logo';
 type Tab = { to: string; icon: string; label: string; end?: boolean };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { me, logout } = useAuth();
+  const { me, logout, refresh } = useAuth();
+  const nav = useNavigate();
+  // One phone, both sides: an employer can try the candidate side and back.
+  const other = me?.role === 'candidate' ? 'employer' : me?.role === 'employer' ? 'candidate' : null;
+  const switchRole = async () => {
+    if (!other) return;
+    if (!me?.other_role_ready) return nav(`/switch?to=${other}`);
+    await api('/auth/role', { role: other });
+    const now = await refresh();
+    nav(now?.role === 'employer' ? '/employer' : now?.onboarded ? '/me' : '/me/profile?welcome=1');
+  };
   const { t, lang, setLang } = useI18n();
   const { pathname } = useLocation();
   // Full-screen tasks (swiping, recording, answering) hide the bottom tabs on phones.
@@ -38,6 +49,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           <button className="link" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>
             {lang === 'en' ? 'عربي' : 'English'}
           </button>
+          {other && (
+            <button className="link switch" onClick={switchRole} title={t(other === 'employer' ? 'switch_to_employer' : 'switch_to_candidate')}>
+              ⇄ {t(other === 'employer' ? 'employer_short' : 'candidate_short')}
+            </button>
+          )}
           {me && (
             <button className="link" onClick={logout}>
               {t('sign_out')}
