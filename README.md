@@ -91,8 +91,17 @@ Only ports 22, 80 and 443 need to be open.
 
 ```bash
 git clone https://github.com/bekobeko1000000/jabjob.git && cd jabjob
+sudo deploy/check-server.sh      # read-only: RAM, disk, what uses ports 80/443, Docker containers
 sudo deploy/install.sh api.jabjobs.com https://app.jabjobs.com you@example.com
 ```
+
+**Server already hosting another site?** JabJob runs in its own Docker project (`jabjob-prod`:
+its own containers, network and volumes, nothing published except its web port), so it doesn't
+touch other containers. If another web server already holds ports 80/443, `install.sh` notices,
+leaves it alone, runs JabJob on `127.0.0.1:8480` only, and prints the nginx or Caddy block to add
+to that web server (which then does HTTPS for `api.jabjobs.com`, e.g. with `certbot --nginx`). If
+that web server itself runs in Docker, set `JABJOB_LOCAL_BIND=172.17.0.1` in `deploy/.env` and run
+`install.sh` again. Check free memory first: Odoo needs about 1.5 GB on top of the other site.
 
 It installs Docker if needed, generates the secrets into `deploy/.env`, gets HTTPS certificates,
 installs the Odoo module, replaces Odoo's default `admin/admin` password (printed once) and sets up

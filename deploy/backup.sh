@@ -3,7 +3,7 @@
 # Copy that folder off the server too (e.g. rclone to S3, R2 or Google Drive).
 set -euo pipefail
 cd "$(dirname "$0")"
-COMPOSE="docker compose -f $PWD/docker-compose.prod.yml --env-file $PWD/.env"
+DEPLOY="$PWD"; . ./lib.sh
 DEST=${BACKUP_DIR:-/var/backups/jabjob}
 STAMP=$(date +%Y%m%d-%H%M)
 mkdir -p "$DEST"

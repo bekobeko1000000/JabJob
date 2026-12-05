@@ -3,7 +3,7 @@
 #   sudo deploy/update.sh [branch]
 set -euo pipefail
 cd "$(dirname "$0")"
-COMPOSE="docker compose -f $PWD/docker-compose.prod.yml --env-file $PWD/.env"
+DEPLOY="$PWD"; . ./lib.sh
 git -C .. fetch origin
 git -C .. checkout "${1:-$(git -C .. rev-parse --abbrev-ref HEAD)}"
 git -C .. pull --ff-only
