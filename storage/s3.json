@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "jabjob",
+      "credentials": [{"accessKey": "jabjob", "secretKey": "jabjob-secret"}],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

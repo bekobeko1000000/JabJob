@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_job_view_form_jabjob" model="ir.ui.view">
+        <field name="name">hr.job.form.jabjob</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="JabJob" name="jabjob" invisible="not is_jabjob">
+                    <group>
+                        <group string="Job card">
+                            <field name="is_jabjob" invisible="1"/>
+                            <field name="jabjob_state"/>
+                            <field name="employer_id"/>
+                            <field name="employer_user_id"/>
+                            <field name="jabjob_role_id"/>
+                            <field name="jabjob_skill_ids" widget="many2many_tags"/>
+                            <field name="area_id"/>
+                            <field name="radius_km"/>
+                            <field name="availability"/>
+                            <field name="min_experience"/>
+                            <field name="start_by"/>
+                            <field name="headcount"/>
+                            <label for="pay_min" string="Pay"/>
+                            <div class="o_row">
+                                <field name="pay_min"/> - <field name="pay_max"/>
+                                <field name="pay_period"/>
+                            </div>
+                            <field name="shift_notes"/>
+                            <field name="share_token"/>
+                        </group>
+                        <group string="Casting guardrail" invisible="not is_casting">
+                            <field name="is_casting"/>
+                            <field name="casting_approved"/>
+                            <button name="action_approve_casting" type="object" string="Approve casting filters"
+                                    class="btn-primary" invisible="casting_approved"/>
+                            <field name="casting_gender"/>
+                            <field name="casting_age_min"/>
+                            <field name="casting_age_max"/>
+                        </group>
+                    </group>
+                    <group string="Languages wanted">
+                        <field name="language_req_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="language_id"/>
+                                <field name="min_level"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Vesume prompt">
+                        <field name="vesume_prompt" nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Video reply questions">
+                        <field name="reply_deadline_hours"/>
+                        <field name="question_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="text"/>
+                                <field name="max_seconds"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Round 2 slots">
+                        <field name="slot_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="start"/>
+                                <field name="duration_minutes"/>
+                                <field name="mode"/>
+                                <field name="location"/>
+                                <field name="applicant_id" readonly="1"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Job chat">
+                        <field name="chat_message_ids" nolabel="1" colspan="2" readonly="1">
+                            <list>
+                                <field name="create_date"/>
+                                <field name="author"/>
+                                <field name="body"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_job_view_search_jabjob" model="ir.ui.view">
+        <field name="name">hr.job.search.jabjob</field>
+        <field name="model">hr.job</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="employer_id"/>
+                <field name="jabjob_role_id"/>
+                <filter name="open" string="Open" domain="[('jabjob_state', '=', 'published')]"/>
+                <filter name="casting_pending" string="Casting to approve"
+                        domain="[('is_casting', '=', True), ('casting_approved', '=', False)]"/>
+                <group>
+                    <filter name="group_employer" string="Employer" context="{'group_by': 'employer_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="hr_job_view_list_jabjob" model="ir.ui.view">
+        <field name="name">hr.job.list.jabjob</field>
+        <field name="model">hr.job</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="employer_id"/>
+                <field name="jabjob_role_id"/>
+                <field name="area_id"/>
+                <field name="headcount"/>
+                <field name="jabjob_state"/>
+                <field name="is_casting"/>
+                <field name="casting_approved"/>
+            </list>
+        </field>
+    </record>
+    <record id="hr_job_action_jabjob" model="ir.actions.act_window">
+        <field name="name">JabJob jobs</field>
+        <field name="res_model">hr.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_jabjob', '=', True)]</field>
+        <field name="context">{'default_is_jabjob': True}</field>
+        <field name="search_view_id" ref="hr_job_view_search_jabjob"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('hr_job_view_list_jabjob')}), (0, 0, {'view_mode': 'form', 'view_id': ref('hr.view_hr_job_form')})]"/>
+    </record>
+    <record id="hr_job_action_casting" model="ir.actions.act_window">
+        <field name="name">Casting approvals</field>
+        <field name="res_model">hr.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_jabjob', '=', True), ('is_casting', '=', True)]</field>
+        <field name="context">{'search_default_casting_pending': 1}</field>
+        <field name="search_view_id" ref="hr_job_view_search_jabjob"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('hr_job_view_list_jabjob')}), (0, 0, {'view_mode': 'form', 'view_id': ref('hr.view_hr_job_form')})]"/>
+    </record>
+</odoo>

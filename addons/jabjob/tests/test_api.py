@@ -1,0 +1,123 @@
+import json
+
+from odoo.tests import HttpCase, tagged
+
+from .common import make_candidate, make_employer
+
+
+@tagged('post_install', '-at_install', 'jabjob')
+class TestApi(HttpCase):
+
+    def setUp(self):
+        super().setUp()
+        self.env['ir.config_parameter'].sudo().set_param('jabjob.otp_debug', 'True')
+
+    def call(self, path, data=None, method=None):
+        method = method or ('POST' if data is not None else 'GET')
+        headers = {'Content-Type': 'application/json', 'X-JabJob': '1'}
+        res = self.url_open('/api/jabjob' + path, data=json.dumps(data) if data is not None else None,
+                            headers=headers, method=method)
+        return res.status_code, res.json()
+
+    def login(self, phone, **signup):
+        status, out = self.call('/auth/otp/request', {'phone': phone})
+        self.assertEqual(status, 200, out)
+        code = out['debug_code']
+        status, out = self.call('/auth/otp/verify', {'phone': phone, 'code': code, **signup})
+        self.assertEqual(status, 200, out)
+        if out.get('needs_signup'):
+            status, out = self.call('/auth/otp/verify', {'phone': phone, 'code': code, **signup})
+        return out
+
+    def test_signup_and_flow(self):
+        # new candidate: first verify asks for details
+        status, out = self.call('/auth/otp/request', {'phone': '+971501112222'})
+        code = out['debug_code']
+        status, out = self.call('/auth/otp/verify', {'phone': '+971501112222', 'code': '999999' if code != '999999' else '111111'})
+        self.assertEqual(status, 401)
+        status, out = self.call('/auth/otp/verify', {'phone': '+971501112222', 'code': code})
+        self.assertTrue(out.get('needs_signup'))
+        status, out = self.call('/auth/otp/verify', {'phone': '+971501112222', 'code': code,
+                                                    'role': 'candidate', 'name': 'Nour', 'consent': True})
+        self.assertEqual(status, 200, out)
+        self.assertEqual(out['user']['role'], 'candidate')
+
+        status, cat = self.call('/catalog')
+        role_id = next(r['id'] for r in cat['roles'] if r['name'] == 'Receptionist')
+        en = next(l['id'] for l in cat['languages'] if l['code'] == 'en')
+        marina = next(a['id'] for a in cat['areas'] if a['name'].startswith('Dubai Marina'))
+        status, prof = self.call('/candidate/profile', {
+            'role_ids': [role_id], 'area_id': marina, 'availability': 'full_time',
+            'languages': [{'language_id': en, 'level': 'fluent'}]}, method='PUT')
+        self.assertEqual(status, 200, prof)
+        status, out = self.call('/candidate/videos', {'kind': 'vesume', 'role_id': role_id,
+                                                     'script': 'Hello I am Nour and I love the front desk.'})
+        self.assertEqual(status, 200, out)
+        vid = out['video']['id']
+        self.assertEqual(out['upload']['method'], 'POST')
+        res = self.url_open(out['upload']['url'], data=b'webm-bytes',
+                            headers={'Content-Type': 'video/webm', 'X-JabJob': '1'})
+        self.assertEqual(res.status_code, 200, res.text)
+        status, out = self.call(f'/candidate/videos/{vid}/complete', {'duration': 35})
+        self.assertEqual(out['video']['state'], 'uploaded')
+        self.assertTrue(out['video']['captions_vtt'])
+        status, out = self.call(f'/candidate/videos/{vid}/publish', {})
+        self.assertEqual(out['video']['state'], 'published', out)
+        res = self.url_open(f'/api/jabjob/videos/{vid}/stream')
+        self.assertEqual(res.content, b'webm-bytes')
+
+        # employer
+        self.call('/auth/logout', {})
+        self.login('+971502223333', role='employer', name='Rana', company_name='Marina Hotel')
+        status, out = self.call('/employer/jobs/chat', {'message': 'I need 2 receptionists in Dubai Marina, fluent English'})
+        self.assertEqual(status, 200, out)
+        job_id = out['job']['id']
+        status, out = self.call('/employer/jobs/chat', {'job_id': job_id, 'message': 'Full time, 9000 to 11000 AED per month'})
+        self.assertEqual(out['job']['pay']['max'], 11000)
+        status, out = self.call(f'/employer/jobs/{job_id}/publish', {})
+        self.assertEqual(out['job']['state'], 'published', out)
+        status, deck = self.call(f'/employer/jobs/{job_id}/deck', {})
+        self.assertEqual(status, 200, deck)
+        nour = next(c for c in deck['cards'] if c['name'] == 'Nour')
+        self.assertNotIn('phone', json.dumps(nour), 'no contact details on swipe cards')
+        status, out = self.call(f'/employer/jobs/{job_id}/swipe', {'candidate_id': nour['id'], 'direction': 'right'})
+        self.assertEqual(status, 200, out)
+        status, out = self.call(f'/employer/jobs/{job_id}/applicants?status=shortlisted')
+        self.assertEqual(len(out['applicants']), 1)
+        app_id = out['applicants'][0]['id']
+        status, out = self.call(f'/employer/jobs/{job_id}/questions/send', {'applicant_ids': [app_id]})
+        self.assertEqual(status, 200, out)
+
+        # another employer cannot see this job
+        self.call('/auth/logout', {})
+        self.login('+971503334444', role='employer', name='Other', company_name='Other Co')
+        status, _ = self.call(f'/employer/jobs/{job_id}')
+        self.assertEqual(status, 404)
+        status, _ = self.call(f'/employer/applicants/{app_id}/decide', {'hired': True})
+        self.assertEqual(status, 404)
+        status, _ = self.call('/candidate/profile')
+        self.assertEqual(status, 403)
+
+        # candidate answers with a retake
+        self.call('/auth/logout', {})
+        self.login('+971501112222')
+        status, out = self.call('/candidate/applications')
+        app = out['applications'][0]
+        self.assertEqual(app['status'], 'answer_questions')
+        for q in app['questions']:
+            for _take in range(2):
+                status, out = self.call('/candidate/videos', {'kind': 'reply', 'applicant_id': app['id'],
+                                                             'question_id': q['id']})
+                self.assertEqual(status, 200, out)
+                self.url_open(out['upload']['url'], data=b'answer', headers={'X-JabJob': '1'})
+                self.call(f"/candidate/videos/{out['video']['id']}/complete", {'duration': 40, 'take_count': 2})
+        status, out = self.call(f"/candidate/applications/{app['id']}/submit", {})
+        self.assertEqual(status, 200, out)
+        self.assertEqual(out['application']['status'], 'answers_sent')
+        self.assertEqual(len([q for q in out['application']['questions'] if q['answer']]),
+                         len(out['application']['questions']))
+
+    def test_csrf_header_required(self):
+        res = self.url_open('/api/jabjob/auth/otp/request', data=json.dumps({'phone': '+971500000000'}),
+                            headers={'Content-Type': 'application/json'})
+        self.assertEqual(res.status_code, 403)

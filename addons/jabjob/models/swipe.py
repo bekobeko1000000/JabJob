@@ -1,0 +1,96 @@
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from ..services import matching
+
+
+class JabjobSwipe(models.Model):
+    """One swipe on the deck. Kept so the last swipe can be undone and so a
+    candidate is not shown twice for the same job."""
+    _name = 'jabjob.swipe'
+    _description = 'Swipe decision'
+    _order = 'id desc'
+
+    job_id = fields.Many2one('hr.job', required=True, ondelete='cascade', index=True)
+    candidate_id = fields.Many2one('jabjob.candidate', required=True, ondelete='cascade', index=True)
+    applicant_id = fields.Many2one('hr.applicant', ondelete='set null')
+    user_id = fields.Many2one('res.users', required=True, default=lambda s: s.env.user)
+    direction = fields.Selection([('right', 'Right: shortlist'), ('left', 'Left: reject')], required=True)
+    prev_stage_id = fields.Many2one('hr.recruitment.stage')
+    prev_active = fields.Boolean()
+    created_applicant = fields.Boolean()
+    undone = fields.Boolean()
+
+    @api.model
+    def do_swipe(self, job, candidate, direction, user):
+        if direction not in ('right', 'left'):
+            raise UserError('Swipe right or left.')
+        if job.jabjob_state != 'published':
+            raise UserError('Publish the job before reviewing candidates.')
+        Applicant = self.env['hr.applicant'].with_context(active_test=False)
+        applicant = Applicant.search([('job_id', '=', job.id), ('jabjob_candidate_id', '=', candidate.id)], limit=1)
+        vals = {'job_id': job.id, 'candidate_id': candidate.id, 'user_id': user.id, 'direction': direction}
+        if applicant:
+            vals.update(applicant_id=applicant.id, prev_stage_id=applicant.stage_id.id,
+                        prev_active=applicant.active)
+        if direction == 'right':
+            if not applicant:
+                applicant = self.env['jabjob.candidate'].create_application(
+                    candidate, job, origin='search', stage_key='shortlisted')
+                vals.update(applicant_id=applicant.id, created_applicant=True)
+                self.env['jabjob.notification'].notify(
+                    candidate.partner_id, 'shortlisted',
+                    f'{job.employer_id.name or "An employer"} liked your Vesume and shortlisted you '
+                    f'for {job.name}.', applicant=applicant)
+            applicant.jabjob_shortlist()
+        elif applicant and applicant.active:
+            applicant.jabjob_reject()
+        swipe = self.create(vals)
+        return swipe, applicant
+
+    @api.model
+    def undo_last(self, job, user):
+        swipe = self.search([('job_id', '=', job.id), ('user_id', '=', user.id), ('undone', '=', False)],
+                            limit=1)
+        if not swipe:
+            raise UserError('Nothing to undo.')
+        app = swipe.applicant_id.with_context(active_test=False)
+        if swipe.created_applicant and app:
+            app.unlink()
+        elif app:
+            app.write({
+                'stage_id': swipe.prev_stage_id.id or app.stage_id.id,
+                'active': swipe.prev_active,
+                'swipe': False,
+                'refuse_reason_id': False if swipe.prev_active else app.refuse_reason_id.id,
+                'refuse_date': False if swipe.prev_active else app.refuse_date,
+            })
+        swipe.undone = True
+        return swipe
+
+    @api.model
+    def deck(self, job, filters=None, limit=20):
+        """Candidates to swipe for a job: people who applied plus matching
+        Vesumes from the talent pool, best match first."""
+        swiped = self.search([('job_id', '=', job.id), ('undone', '=', False)]).candidate_id
+        Candidate = self.env['jabjob.candidate']
+        pool = Candidate.search([
+            ('id', 'not in', swiped.ids),
+            ('active', '=', True),
+            ('video_ids.kind', '=', 'vesume'),
+            ('video_ids.state', '=', 'published'),
+        ])
+        applied = self.env['hr.applicant'].search([
+            ('job_id', '=', job.id), ('jabjob_candidate_id', 'not in', swiped.ids),
+        ]).jabjob_candidate_id
+        filters = matching.normalise_filters(job, filters or {})
+        rows = []
+        for cand in (pool | applied):
+            if not matching.passes_filters(cand, job, filters):
+                continue
+            score, reasons = matching.score(cand, job)
+            rows.append((cand in applied, score, cand, reasons))
+        # people who applied first, then best match
+        rows.sort(key=lambda r: (not r[0], -r[1], -r[2].id))
+        total = len(rows)
+        return total, [(cand, score, reasons, has_applied) for has_applied, score, cand, reasons in rows[:limit]]

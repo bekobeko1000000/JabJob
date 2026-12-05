@@ -1,0 +1,105 @@
+import os
+
+from odoo import fields, http
+from odoo.exceptions import AccessDenied
+from odoo.http import request
+
+from .common import ApiError, api, body, current_role, route
+from ..models.otp import normalise_phone
+
+
+def _me():
+    role = current_role()
+    if not role:
+        return {'user': None}
+    user = request.env.user
+    data = {'user': {'id': user.id, 'name': user.name, 'phone': user.partner_id.phone or user.login,
+                     'role': role, 'lang': user.lang}}
+    if role == 'employer':
+        org = user.partner_id.commercial_partner_id
+        data['user']['company'] = {'id': org.id, 'name': org.name}
+    if role == 'candidate':
+        cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
+        data['user']['candidate_id'] = cand.id
+        data['user']['onboarded'] = bool(cand.role_ids and cand.language_line_ids)
+    return data
+
+
+class JabjobAuth(http.Controller):
+
+    @route('/auth/otp/request', methods=['POST'], auth='public')
+    @api
+    def otp_request(self):
+        data = body()
+        phone, code = request.env['jabjob.otp'].sudo().issue(data.get('phone'))
+        out = {'phone': phone, 'sent': True}
+        if os.environ.get('JABJOB_OTP_DEBUG') == '1' or \
+                request.env['ir.config_parameter'].sudo().get_param('jabjob.otp_debug') == 'True':
+            out['debug_code'] = code  # local development only
+        return out
+
+    @route('/auth/otp/verify', methods=['POST'], auth='public')
+    @api
+    def otp_verify(self):
+        data = body()
+        phone = normalise_phone(data.get('phone'))
+        code = (data.get('code') or '').strip()
+        Users = request.env['res.users'].sudo().with_context(active_test=False)
+        user = Users.search([('login', '=', phone)], limit=1)
+        if user and not user.active:
+            raise ApiError('This account is disabled.', 403, 'forbidden')
+        if not user:
+            role = data.get('role')
+            if role not in ('candidate', 'employer'):
+                # Check the code without using it up, then ask for sign-up details.
+                if not request.env['jabjob.otp'].sudo().verify(phone, code, consume=False):
+                    raise ApiError('Wrong or expired code.', 401, 'bad_code')
+                return {'needs_signup': True, 'phone': phone}
+            name = (data.get('name') or '').strip()
+            if not name:
+                raise ApiError('Please tell us your name.')
+            if role == 'employer' and not (data.get('company_name') or '').strip():
+                raise ApiError('Please tell us your company name.')
+            if not request.env['jabjob.otp'].sudo().verify(phone, code, consume=False):
+                raise ApiError('Wrong or expired code.', 401, 'bad_code')
+            user = request.env['res.users'].sudo().jabjob_signup(
+                phone, role, name, company_name=data.get('company_name'), lang=data.get('lang'))
+            if role == 'candidate' and data.get('consent'):
+                request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)]).consent_date = \
+                    fields.Datetime.now()
+        try:
+            request.session.authenticate(request.env, {'login': phone, 'type': 'jabjob_otp', 'code': code})
+        except AccessDenied as exc:
+            raise ApiError('Wrong or expired code.', 401, 'bad_code') from exc
+        return _me()
+
+    @route('/me', auth='public')
+    @api
+    def me(self):
+        return _me()
+
+    @route('/auth/logout', methods=['POST'], auth='public')
+    @api
+    def logout(self):
+        request.session.logout(keep_db=True)
+        return {'ok': True}
+
+    @route('/catalog', auth='public')
+    @api
+    def catalog(self):
+        env = request.env
+        roles = env['jabjob.role'].sudo().search([])
+        return {
+            'roles': [{'id': r.id, 'name': r.name, 'is_casting': r.is_casting,
+                       'vesume_prompt': r.vesume_prompt or '',
+                       'skill_ids': r.skill_ids.ids} for r in roles],
+            'skills': [{'id': s.id, 'name': s.name} for s in env['jabjob.skill'].sudo().search([])],
+            'languages': [{'id': l.id, 'name': l.name, 'code': l.code}
+                          for l in env['jabjob.language'].sudo().search([])],
+            'areas': [{'id': a.id, 'name': a.display_name, 'city': a.city}
+                      for a in env['jabjob.area'].sudo().search([])],
+            'levels': ['basic', 'conversational', 'fluent', 'native'],
+            'availability': ['full_time', 'part_time', 'shifts', 'event_days'],
+            'experience': ['none', 'lt1', '1to3', '3plus'],
+            'pay_periods': ['month', 'day', 'event'],
+        }

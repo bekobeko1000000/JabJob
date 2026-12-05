@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Candidates and employers are portal users with no direct model
+         access: the JSON API in controllers/ scopes every record to the
+         signed-in user. JabJob staff work in the Odoo back office with the
+         standard Recruitment rights (see ir.model.access.csv). -->
+</odoo>
