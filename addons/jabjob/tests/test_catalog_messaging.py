@@ -124,3 +124,8 @@ class TestOtpTestPhones(TransactionCase):
             self.assertTrue(_show_code(self.env, '+201001234567'))
             self.assertTrue(_show_code(self.env, '+971501112222'))
             self.assertFalse(_show_code(self.env, '+201009999999'))
+            # Local formats match too: testers type numbers the way they are used to
+            self.assertTrue(_show_code(self.env, '01001234567'))
+            self.assertTrue(_show_code(self.env, '0501112222'))
+        with patch.dict('os.environ', {'JABJOB_OTP_TEST_PHONES': '"01001234567"'}):
+            self.assertTrue(_show_code(self.env, '+201001234567'))

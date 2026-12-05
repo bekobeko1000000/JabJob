@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useI18n } from '../i18n';
+import { Logo } from '../components/Logo';
 import { DEFAULT_SERVER, normaliseServer, openServer, savedServer } from '../native';
 
 /** First screen of the installed app: which JabJob server to use. */
@@ -29,7 +30,7 @@ export default function Connect() {
   return (
     <div className="connect">
       <div className="card narrow">
-        <div className="brand big"><span className="logo">jj</span> JabJob</div>
+        <div className="brand-hero"><Logo width={150} /></div>
         <p className="muted">{t('connect_intro')}</p>
         <form onSubmit={submit}>
           <label>

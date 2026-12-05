@@ -1,10 +1,11 @@
-# Production API server for JabJob (Odoo, Postgres, video storage) with
-# automatic HTTPS. The web app itself is hosted on Vercel (web/vercel.json).
+# JabJob on one server with automatic HTTPS: the web app, Odoo, Postgres and video storage.
 #   Set up with deploy/install.sh (see README "Deploy to production").
 #   https://$JABJOB_API_DOMAIN:
 #     /api/             JabJob API, called by the app at $JABJOB_APP_ORIGIN (CORS)
 #     /odoo, /web       Odoo back office
 #     /jabjob-videos/   videos (presigned S3 URLs)
+#   https://$JABJOB_APP_ORIGIN: the web app (web/), which also passes /api and /jabjob-videos on
+#   https://jabjobs.com, www: redirect to the app
 name: jabjob-prod
 
 services:
@@ -19,6 +20,17 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    depends_on:
+      - odoo
+      - storage
+      - web
+
+  # The React app, built here and served by nginx (web/nginx.conf), which also passes
+  # /api and /jabjob-videos to Odoo and storage, so the app is one address.
+  web:
+    build: ../web
+    image: jabjob-web:prod
+    restart: unless-stopped
     depends_on:
       - odoo
       - storage

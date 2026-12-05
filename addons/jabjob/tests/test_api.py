@@ -124,6 +124,70 @@ class TestApi(HttpCase):
         self.assertEqual(len([q for q in out['application']['questions'] if q['answer']]),
                          len(out['application']['questions']))
 
+    def test_browse_jobs(self):
+        Job = self.env['hr.job'].sudo()
+        cat = self.env['jabjob.role'].sudo()
+        front = cat.search([('name', '=', 'Front desk receptionist')], limit=1)
+        barista = cat.search([('name', 'ilike', 'Barista')], limit=1)
+        area = self.env['jabjob.area'].sudo().search([], limit=1)
+        org = self.env['res.partner'].sudo().create({'name': 'Nile View Hotel', 'is_company': True})
+        def job(name, role, state='published', **kw):
+            return Job.create({'name': name, 'is_jabjob': True, 'employer_id': org.id, 'jabjob_role_id': role.id,
+                               'jabjob_state': state, 'area_id': area.id, **kw})
+        j_front = job('Front desk night shift', front, availability='shifts')
+        j_bar = job('Barista, mornings', barista, availability='part_time')
+        job('Hidden draft', front, state='draft')
+        status, out = self.call('/public/jobs')
+        self.assertEqual(status, 200, out)
+        names = [j['title'] for j in out['jobs']]
+        self.assertIn('Front desk night shift', names)
+        self.assertNotIn('Hidden draft', names)
+        status, out = self.call('/public/jobs?q=nile')
+        self.assertEqual({j['title'] for j in out['jobs']} >= {'Front desk night shift', 'Barista, mornings'}, True)
+        status, out = self.call(f'/public/jobs?role_id={barista.id}')
+        self.assertEqual([j['title'] for j in out['jobs']], ['Barista, mornings'])
+        status, out = self.call('/public/jobs?availability=shifts&q=nile')
+        self.assertEqual([j['title'] for j in out['jobs']], ['Front desk night shift'])
+        status, out = self.call(f'/public/jobs?city={area.city}&q=nile')
+        self.assertEqual(len(out['jobs']), 2)
+        # A candidate for front desk sees that job first, marked as a match
+        self.login('+201001119999', role='candidate', name='Laila', consent=True)
+        self.call('/candidate/profile', {'role_ids': [front.id]}, method='PUT')
+        j_front.write({'create_date': '2020-01-01 00:00:00'})  # older, still ranked first
+        status, out = self.call('/public/jobs?q=nile')
+        self.assertEqual(out['jobs'][0]['title'], 'Front desk night shift')
+        self.assertTrue(out['jobs'][0]['match'])
+        self.assertFalse(out['jobs'][0]['applied'])
+        self.assertTrue(j_bar)
+
+    def test_switch_role(self):
+        # One phone: an employer also tries the candidate side, and back
+        self.login('+201001112233', role='employer', name='Adel', company_name='JabJob Test Co')
+        status, out = self.call('/me')
+        self.assertFalse(out['user']['other_role_ready'])
+        status, out = self.call('/auth/role', {'role': 'candidate'})
+        self.assertEqual(status, 400, out)  # consent needed the first time
+        status, out = self.call('/auth/role', {'role': 'candidate', 'consent': True})
+        self.assertEqual(status, 200, out)
+        self.assertEqual(out['user']['role'], 'candidate')
+        self.assertTrue(out['user']['candidate_id'])
+        self.assertTrue(out['user']['other_role_ready'])
+        status, out = self.call('/candidate/profile')
+        self.assertEqual(status, 200, out)
+        status, out = self.call('/employer/jobs')
+        self.assertEqual(status, 403, out)
+        status, out = self.call('/auth/role', {'role': 'employer'})
+        self.assertEqual(out['user']['role'], 'employer')
+        self.assertEqual(out['user']['company']['name'], 'JabJob Test Co')
+        self.assertTrue(out['user']['other_role_ready'])
+        # A candidate's first switch to employer asks for the company
+        self.call('/auth/logout', {})
+        self.login('+201001112244', role='candidate', name='Mona', consent=True)
+        status, out = self.call('/auth/role', {'role': 'employer'})
+        self.assertEqual(status, 400, out)
+        status, out = self.call('/auth/role', {'role': 'employer', 'company_name': 'Mona Cafe'})
+        self.assertEqual(out['user']['company']['name'], 'Mona Cafe')
+
     def test_csrf_header_required(self):
         res = self.url_open('/api/jabjob/auth/otp/request', data=json.dumps({'phone': '+971500000000'}),
                             headers={'Content-Type': 'application/json'})

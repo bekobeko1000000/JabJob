@@ -7,13 +7,13 @@ import { label, useI18n } from '../i18n';
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
 export default function JobLink() {
   const { token } = useParams();
-  const { me } = useAuth();
+  const { me, refresh } = useAuth();
   const { t } = useI18n();
   const nav = useNavigate();
   const [job, setJob] = useState<Job | null>(null);
   const [vesumes, setVesumes] = useState<Video[]>([]);
   const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
+  const [justApplied, setDone] = useState(false);
 
   useEffect(() => {
     api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError('This job link is not valid.'));
@@ -27,6 +27,7 @@ export default function JobLink() {
 
   if (error) return <div className="card narrow error">{error}</div>;
   if (!job) return <div className="center muted">…</div>;
+  const done = justApplied || (!!job.applied && me?.role === 'candidate');
 
   const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
   const apply = async () => {
@@ -65,6 +66,16 @@ export default function JobLink() {
       )}
       {job.open && !done && !me && (
         <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
+          🎥 {t('apply_with_video')}
+        </button>
+      )}
+      {job.open && !done && me?.role === 'employer' && (
+        // Signed in as an employer (e.g. testing a job with one phone): apply as a candidate.
+        <button className="btn primary block big" onClick={async () => {
+          if (!me.other_role_ready) return nav(`/switch?to=candidate&next=${encodeURIComponent(here)}`);
+          await api('/auth/role', { role: 'candidate' });
+          await refresh();
+        }}>
           🎥 {t('apply_with_video')}
         </button>
       )}

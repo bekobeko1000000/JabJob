@@ -69,6 +69,8 @@ export interface Me {
   company?: { id: number; name: string };
   candidate_id?: number;
   onboarded?: boolean;
+  /** The other side (candidate/employer) is set up: switching needs no questions. */
+  other_role_ready?: boolean;
 }
 
 export interface Hints {
@@ -176,6 +178,8 @@ export interface Job {
   chat?: { author: 'employer' | 'assistant'; body: string }[];
   slots?: Slot[];
   open?: boolean;
+  /** Signed-in candidate already applied (job pages and the job list). */
+  applied?: boolean;
 }
 
 export interface CandidateCard {

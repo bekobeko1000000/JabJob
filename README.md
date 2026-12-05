@@ -31,7 +31,8 @@ docker compose up -d --build
   `docker-compose.yml`). Turn it off and plug in an SMS or WhatsApp gateway before going live.
 
 The web app calls the API on its own address by default. When it is hosted elsewhere (Vercel), build
-it with `VITE_API_URL=https://api.your-domain` (see "Deploy to production").
+it with `VITE_API_URL=https://api.your-domain` (see "Deploy to production"; not needed when the
+server hosts the app).
 
 Front-end development without Docker for the web part:
 
@@ -64,61 +65,60 @@ temporary HTTPS address with a tunnel, for example
 
 ## Deploy to production (jabjobs.com)
 
+Everything runs on one server:
+
 ```
- phone / browser ──► app.jabjobs.com  (Vercel: the React app, web/vercel.json)
-        │
-        └──────────► api.jabjobs.com  (your server: Caddy HTTPS → Odoo, Postgres, video storage; deploy/)
+phone / browser ──► app.jabjobs.com   web app (also opened by the Android and iOS app)
+                    api.jabjobs.com   API and Odoo back office (/odoo)
+                    jabjobs.com, www  redirect to app.jabjobs.com
+                         │
+             one server: Caddy (automatic HTTPS) → web app, Odoo, Postgres, video storage (deploy/)
 ```
 
-The app and the API are separate addresses on the same domain, so the sign-in cookie works
-(same site) and the API only accepts calls from the app's address (CORS, set by `deploy/install.sh`).
-The Android and iOS app opens `https://app.jabjobs.com`.
+**1. Server** — Ubuntu 24.04, at least 2 vCPU and 4 GB RAM (8 GB is comfortable), 40 GB+ disk.
+Only ports 22, 80 and 443 need to be open. It can share a server with other sites (see below).
 
-**1. Server for the API** — Ubuntu 24.04, at least 2 vCPU and 4 GB RAM (8 GB is comfortable), 40 GB+
-disk, e.g. Hetzner CPX31/CX32 or DigitalOcean 4 GB in Frankfurt (good latency to Cairo and Dubai).
-Only ports 22, 80 and 443 need to be open.
-
-**2. DNS records** at your domain registrar:
+**2. DNS records** at your domain registrar, all to the server's IP address:
 
 | Name | Type | Value |
 |---|---|---|
-| `api` | A | the server's IP address |
-| `app` | CNAME | `cname.vercel-dns.com` (Vercel shows the exact value) |
-| `@` (jabjobs.com) | A | `76.76.21.21` (Vercel; redirect it to app.jabjobs.com in Vercel) |
-| `www` | CNAME | `cname.vercel-dns.com` |
+| `api` | A | server IP |
+| `app` | A | server IP |
+| `@` (jabjobs.com) | A | server IP |
+| `www` | CNAME | `jabjobs.com` |
 
-**3. Install the API** (on the server, once `api` resolves to it):
+**3. Install** (on the server):
 
 ```bash
-git clone https://github.com/bekobeko1000000/jabjob.git && cd jabjob
+git clone -b claude/project-thread-u6z8bw-phase6 https://github.com/bekobeko1000000/JabJob.git && cd JabJob
 sudo deploy/check-server.sh      # read-only: RAM, disk, what uses ports 80/443, Docker containers
 sudo deploy/install.sh api.jabjobs.com https://app.jabjobs.com you@example.com
 ```
+
+It installs Docker if needed, generates the secrets into `deploy/.env`, builds the web app, gets
+HTTPS certificates for all four names, installs the Odoo module, replaces Odoo's default
+`admin/admin` password (printed once) and sets up nightly backups to `/var/backups/jabjob`. Before
+an SMS gateway is set up, put the testers' phone numbers in `JABJOB_OTP_TEST_PHONES` in
+`deploy/.env` (their sign-in code then shows on screen) and run the script again. Later:
+`sudo deploy/update.sh` deploys new code (backup, rebuild, module upgrade); after changing
+`deploy/.env` or the domains, run `sudo deploy/install.sh` again (it keeps secrets and data).
 
 **Server already hosting another site?** JabJob runs in its own Docker project (`jabjob-prod`:
 its own containers, network and volumes, nothing published except its web port), so it doesn't
 touch other containers. If another web server already holds ports 80/443, `install.sh` notices,
 leaves it alone, runs JabJob on `127.0.0.1:8480` only, and prints the nginx or Caddy block to add
-to that web server (which then does HTTPS for `api.jabjobs.com`, e.g. with `certbot --nginx`). If
-that web server itself runs in Docker, set `JABJOB_LOCAL_BIND=172.17.0.1` in `deploy/.env` and run
-`install.sh` again. Check free memory first: Odoo needs about 1.5 GB on top of the other site.
+to that web server (which then does HTTPS, e.g. with `certbot --nginx`). If that web server itself
+runs in Docker, set `JABJOB_LOCAL_BIND=172.17.0.1` in `deploy/.env` and run `install.sh` again.
 
-It installs Docker if needed, generates the secrets into `deploy/.env`, gets HTTPS certificates,
-installs the Odoo module, replaces Odoo's default `admin/admin` password (printed once) and sets up
-nightly backups to `/var/backups/jabjob`. Before an SMS gateway is set up, put the testers' phone
-numbers in `JABJOB_OTP_TEST_PHONES` in `deploy/.env` (their sign-in code then shows on screen) and
-run the script again. Later: `sudo deploy/update.sh` deploys new code (backup, rebuild, module upgrade).
+**Hosting the app elsewhere instead** (e.g. Vercel): set `JABJOB_SERVE_APP=0` in `deploy/.env`,
+deploy `web/` there with `VITE_API_URL=https://api.jabjobs.com` (`web/vercel.json` is ready), and
+the API keeps allowing calls from `JABJOB_APP_ORIGIN` (CORS).
 
-**4. Vercel for the app** — New Project → import this repository → Root Directory `web` (Vite is
-detected; `web/vercel.json` does the rest) → Environment Variable `VITE_API_URL=https://api.jabjobs.com`
-→ Deploy. Then Settings → Domains: add `app.jabjobs.com`, and `jabjobs.com` / `www.jabjobs.com`
-redirecting to it. Vercel's Hobby plan is for non-commercial use; use Pro for the launch.
-
-**5. Phone** — open https://app.jabjobs.com, or install the APK from the latest
+**4. Phone** — open https://app.jabjobs.com, or install the APK from the latest
 "Android app" run in GitHub Actions (it opens app.jabjobs.com by default).
 
 Tested on one machine with the real names mapped locally (`HOST_MAP="*.jabjobs.com 127.0.0.1"
-INSECURE=1 BASE_URL=https://app.jabjobs.com MOBILE=1 node scripts/e2e.js`, Caddy `tls internal`).
+INSECURE=1 BASE_URL=https://app.jabjobs.com MOBILE=1 node scripts/e2e.js`, `JABJOB_LOCAL_CERTS=1`).
 
 ## The flow
 

@@ -1,4 +1,5 @@
 import os
+import re
 
 from odoo import fields, http
 from odoo.exceptions import AccessDenied
@@ -15,13 +16,16 @@ def _me():
     user = request.env.user
     data = {'user': {'id': user.id, 'name': user.name, 'phone': user.partner_id.phone or user.login,
                      'role': role, 'lang': user.lang}}
+    cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
     if role == 'employer':
         org = user.partner_id.commercial_partner_id
         data['user']['company'] = {'id': org.id, 'name': org.name}
+        # Can switch to the candidate side without more questions?
+        data['user']['other_role_ready'] = bool(cand)
     if role == 'candidate':
-        cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
         data['user']['candidate_id'] = cand.id
         data['user']['onboarded'] = bool(cand.role_ids and cand.language_line_ids)
+        data['user']['other_role_ready'] = bool(user.partner_id.parent_id)
     return data
 
 
@@ -38,13 +42,14 @@ def _show_code(env, phone):
         return True
     allowed = os.environ.get('JABJOB_OTP_TEST_PHONES') or \
         env['ir.config_parameter'].sudo().get_param('jabjob.otp_test_phones') or ''
-    numbers = set()
-    for raw in allowed.split(','):
-        try:
-            numbers.add(normalise_phone(raw))
-        except Exception:  # noqa: BLE001 - ignore malformed entries
-            continue
-    return phone in numbers
+    # Compare the last 9 digits, so "+20 100 123 4567", "00201001234567" and "01001234567"
+    # all match: testers type their number the way they are used to.
+    tail = re.sub(r'\D', '', phone or '')[-9:]
+    for raw in re.split(r'[,;\n]+', allowed.strip().strip('"\'')):
+        digits = re.sub(r'\D', '', raw)
+        if len(digits) >= 9 and digits[-9:] == tail:
+            return True
+    return False
 
 
 class JabjobAuth(http.Controller):
@@ -97,6 +102,42 @@ class JabjobAuth(http.Controller):
     @route('/me', auth='public')
     @api
     def me(self):
+        return _me()
+
+    @route('/auth/role', methods=['POST'])
+    @api
+    def switch_role(self):
+        """Use the same account on the other side: candidate <-> employer.
+
+        One phone, one account: a recruiter can also look for a job, and anyone can try both
+        sides. The first switch to employer needs a company name; the first switch to
+        candidate needs the candidate's consent, as at sign-up.
+        """
+        data = body()
+        role = data.get('role')
+        current = current_role()
+        if current not in ('candidate', 'employer') or role not in ('candidate', 'employer'):
+            raise ApiError('Not allowed.', 403, 'forbidden')
+        user = request.env.user
+        partner = user.partner_id.sudo()
+        if role == current:
+            return _me()
+        if role == 'candidate':
+            Candidate = request.env['jabjob.candidate'].sudo()
+            cand = Candidate.search([('user_id', '=', user.id)], limit=1)
+            if not cand:
+                if not data.get('consent'):
+                    raise ApiError('Please accept the terms to use JabJob as a candidate.', 400, 'consent')
+                cand = Candidate.create({'partner_id': partner.id, 'user_id': user.id})
+                cand.consent_date = fields.Datetime.now()
+        else:
+            if not partner.parent_id:
+                name = (data.get('company_name') or '').strip()
+                if not name:
+                    raise ApiError('Please tell us your company name.', 400, 'company_name')
+                partner.parent_id = request.env['res.partner'].sudo().create(
+                    {'name': name, 'is_company': True, 'jabjob_role': 'employer'})
+        partner.jabjob_role = role
         return _me()
 
     @route('/auth/logout', methods=['POST'], auth='public')

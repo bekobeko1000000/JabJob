@@ -21,9 +21,8 @@ async function login(page, role, phone, name, company) {
   await page.goto(`${BASE}/login?as=${role}`);
   await page.fill('input[type=tel]', phone);
   await page.click('button:has-text("Send code")');
-  const code = (await page.textContent('.dev-note b')).trim();
-  await page.fill('input[autocomplete=one-time-code]', code);
-  await page.click('button:has-text("Continue")');
+  // The server shows codes for test numbers (JABJOB_OTP_DEBUG / _TEST_PHONES): the app then
+  // signs in without the code screen.
   await page.waitForSelector('text=Create account');
   await page.fill('label:has-text("Your name") input', name);
   if (company) await page.fill('label:has-text("Company name") input', company);
@@ -104,6 +103,15 @@ async function record(page, seconds) {
   await emp.waitForSelector('text=Share kit');
   await shot(emp, '07-employer-job-share-kit');
   const shareLink = await emp.inputValue('.card:has-text("Share kit") input');
+
+  // Candidate finds the job in the app's Jobs tab and applies with one tap
+  await cand.goto(`${BASE}/jobs`);
+  await cand.fill('input.search', 'Marina Hotel Test');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
+  await shot(cand, '05b-candidate-find-jobs');
+  await cand.click('.job-card:has-text("Marina Hotel Test")');
+  await cand.click('button:has-text("Apply with")');
+  await cand.waitForSelector('.success');
   await emp.click('a:has-text("Review candidates")');
   await emp.waitForSelector('.swipe-card.top');
   if (!PHONE) await emp.setViewportSize({ width: 480, height: 900 });

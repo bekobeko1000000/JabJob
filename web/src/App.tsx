@@ -4,6 +4,8 @@ import { useAuth } from './auth';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
+import SwitchRole from './pages/SwitchRole';
+import FindJobs from './pages/FindJobs';
 import JobLink from './pages/JobLink';
 import SkillCard from './pages/SkillCard';
 import CandidateHome from './pages/candidate/Home';
@@ -32,6 +34,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/switch" element={<SwitchRole />} />
+        <Route path="/jobs" element={<FindJobs />} />
         <Route path="/j/:token" element={<JobLink />} />
         <Route path="/card/:slug" element={<SkillCard />} />
 
