@@ -39,7 +39,7 @@ export default function CandidateHome() {
       <div className="grid">
         {videos.map((v) => (
           <div key={v.id} className="card">
-            <VideoPlayer src={v.play_url} vtt={v.captions_vtt} className="tall" />
+            <VideoPlayer src={v.play_url} poster={v.thumb_url} vtt={v.captions_vtt} className="tall" />
             <div className="row between">
               <strong>{v.role?.name}</strong>
               <span className={'tag ' + (v.state === 'published' ? 'good' : 'muted')}>{v.state === 'published' ? t('published') : 'Draft'}</span>

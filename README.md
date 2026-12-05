@@ -206,6 +206,7 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_STT`, `JABJOB_STT_API_KEY` | Speech to text: `none`, `elevenlabs` or `openai`. Without it, captions come from the teleprompter script. |
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
 | `JABJOB_S3_ENDPOINT`, `JABJOB_S3_PUBLIC_URL`, `JABJOB_S3_BUCKET`, `JABJOB_S3_REGION`, `JABJOB_S3_ACCESS_KEY`, `JABJOB_S3_SECRET_KEY` | Object storage. Browsers upload and play directly with presigned URLs. `JABJOB_S3_PUBLIC_URL=same-origin` (the compose default) sends video traffic through the web app's own address, which `web/nginx.conf` proxies to the store. |
+| `JABJOB_VIDEO_CRF` | Video compression quality, default `26` (23 = sharper, 28 = smaller). |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
 | `JABJOB_OTP_TEST_PHONES` | Comma-separated phone numbers whose sign-in code is shown on screen (testers before SMS is set up). |
 | `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |
@@ -224,6 +225,15 @@ With the `log` stub nothing leaves the server; messages appear in the Odoo log.
 Before launch with the `meta` gateway, get a WhatsApp message template approved for each message
 kind: WhatsApp only allows free text within 24 hours of the person writing to you.
 
+### Videos
+
+After each upload, a background job (Odoo cron "JabJob: compress new videos and make thumbnails", started
+at once and also every 5 minutes) turns the recording into an H.264/AAC MP4 of at most 720p with the
+index at the front, so it plays on every phone (iPhone included) and starts without downloading the whole
+file. It also makes a JPEG thumbnail that the app shows before the video plays. Recordings shrink 3 to 8
+times. If compression fails, the original is kept and still plays (Recruitment → JabJob → Videos shows
+the state). The Odoo image includes ffmpeg.
+
 ## AI scope
 
 AI is used only for communication: transcripts, captions, skill-tag suggestions,
@@ -235,7 +245,7 @@ modelling, and only after a JabJob staff member approves the job.
 ## Tests
 
 ```bash
-scripts/runtests.sh                      # Odoo unit, flow and HTTP tests (20)
+scripts/runtests.sh                      # Odoo unit, flow, HTTP and video tests (26)
 python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against a running stack
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
 MOBILE=1 NODE_PATH=$(npm root -g) node scripts/e2e.js   # the same flow on a phone screen (Pixel 7)
@@ -252,6 +262,5 @@ BuildKit secret: `docker build --secret id=ca,src=/path/to/ca.crt ...`. Both Doc
 
 - WhatsApp and SMS gateways are written and unit-tested with mocked providers, but not yet tried with a live Twilio or Meta account. WhatsApp templates are not set up.
 - Live speech to text and the Claude assistant were not tested against the real APIs (no keys in the build environment); offline fallbacks are tested.
-- Video transcoding and thumbnails (videos play as recorded, WebM or MP4).
 - Payments and plans; connector to employers' own Odoo; push notifications in the app.
 - Dubai role templates (Cairo's 15 are in; Dubai follows the Cairo pilot). The area list needs business review.

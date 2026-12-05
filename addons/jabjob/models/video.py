@@ -1,11 +1,14 @@
+import base64
 import logging
+import os
+import shutil
 import uuid
 
-from odoo import api, fields, models
+from odoo import api, fields, models, modules
 from odoo.exceptions import UserError
 
 from .catalog import LANGUAGE_LEVELS
-from ..services import ai, storage
+from ..services import ai, media, storage
 
 _logger = logging.getLogger(__name__)
 
@@ -53,6 +56,13 @@ class JabjobVideo(models.Model):
                                        required=True, default=lambda s: storage.backend(s.env))
     storage_key = fields.Char(index=True, copy=False)
     attachment_id = fields.Many2one('ir.attachment', copy=False)
+    # Compression to MP4 + thumbnail (services/media.py), done in the background after upload
+    processing_state = fields.Selection([
+        ('pending', 'Waiting'), ('done', 'Compressed'), ('failed', 'Failed'), ('skipped', 'Not processed'),
+    ], copy=False, index=True)
+    original_size_bytes = fields.Integer('Size as recorded')
+    thumb_key = fields.Char(copy=False)
+    thumb_attachment_id = fields.Many2one('ir.attachment', copy=False)
 
     # AI: communication only. Hints, never decisions.
     transcript = fields.Text()
@@ -131,8 +141,92 @@ class JabjobVideo(models.Model):
                 vals['duration'] = float(duration)
             if take_count:
                 vals['take_count'] = int(take_count)
+            vals['processing_state'] = 'pending'
             v.write(vals)
             v.action_analyze()
+        cron = self.env.ref('jabjob.cron_process_videos', raise_if_not_found=False)
+        if cron:
+            cron.sudo()._trigger()
+
+    # ------------------------------------------------------------------
+    # Compression and thumbnail
+    # ------------------------------------------------------------------
+    @api.model
+    def _cron_process_videos(self, limit=5):
+        videos = self.sudo().search([('processing_state', '=', 'pending'),
+                                     ('state', 'in', ('uploaded', 'published'))], limit=limit, order='id')
+        for v in videos:
+            v._process_media()
+            if not modules.module.current_test:
+                self.env.cr.commit()  # one video at a time: a later failure keeps earlier work
+        remaining = self.sudo().search_count([('processing_state', '=', 'pending'),
+                                              ('state', 'in', ('uploaded', 'published'))])
+        if remaining:
+            self.env.ref('jabjob.cron_process_videos')._trigger()
+
+    def _process_media(self):
+        """Replace the recording with a compressed MP4 and add a thumbnail."""
+        self.ensure_one()
+        if not media.available():
+            self.processing_state = 'skipped'
+            return
+        work = media.workdir()
+        try:
+            src = os.path.join(work, 'in')
+            if self.storage_backend == 's3' and self.storage_key:
+                storage.download_to(self.env, self.storage_key, src)
+            elif self.attachment_id:
+                with open(src, 'wb') as f:
+                    f.write(self.attachment_id.sudo().raw)
+            else:
+                self.processing_state = 'skipped'
+                return
+            original_size = os.path.getsize(src)
+            mp4, jpg, duration = media.transcode(src, work)
+            self.invalidate_recordset(['state'])
+            if self.state == 'deleted':  # deleted while we worked
+                return
+            vals = {'processing_state': 'done', 'mime_type': 'video/mp4', 'original_size_bytes': original_size,
+                    'size_bytes': os.path.getsize(mp4)}
+            if duration and not self.duration:
+                vals['duration'] = duration
+            if self.storage_backend == 's3':
+                old_key = self.storage_key
+                base = old_key.rsplit('.', 1)[0]
+                new_key = base + ('.mp4' if not old_key.endswith('.mp4') else '-c.mp4')
+                storage.upload_from(self.env, new_key, mp4, 'video/mp4')
+                storage.upload_from(self.env, base + '.jpg', jpg, 'image/jpeg')
+                vals.update(storage_key=new_key, thumb_key=base + '.jpg')
+                self.write(vals)
+                try:
+                    storage.delete(self.env, old_key)
+                except Exception:  # noqa: BLE001 - an orphan file is not worth failing for
+                    _logger.warning('Could not delete original %s', old_key)
+            else:
+                with open(mp4, 'rb') as f:
+                    self.store_local(f.read(), 'video/mp4')
+                with open(jpg, 'rb') as f:
+                    thumb = self.env['ir.attachment'].sudo().create({
+                        'name': f'video-{self.id}.jpg', 'datas': base64.b64encode(f.read()),
+                        'mimetype': 'image/jpeg', 'res_model': self._name, 'res_id': self.id})
+                if self.thumb_attachment_id:
+                    self.thumb_attachment_id.sudo().unlink()
+                vals['thumb_attachment_id'] = thumb.id
+                vals.pop('size_bytes')  # set by store_local
+                self.write(vals)
+        except Exception:  # noqa: BLE001 - keep the original, it still plays
+            _logger.exception('Could not compress video %s', self.id)
+            self.processing_state = 'failed'
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def thumb_url(self):
+        self.ensure_one()
+        if self.storage_backend == 's3' and self.thumb_key:
+            return storage.presign(self.env, 'GET', self.thumb_key, public=True)
+        if self.thumb_attachment_id:
+            return f'/api/jabjob/videos/{self.id}/thumb'
+        return None
 
     def action_analyze(self):
         for v in self:
@@ -157,9 +251,16 @@ class JabjobVideo(models.Model):
                     storage.delete(self.env, v.storage_key)
                 except Exception:
                     _logger.exception('Could not delete %s from storage', v.storage_key)
+            if v.storage_backend == 's3' and v.thumb_key:
+                try:
+                    storage.delete(self.env, v.thumb_key)
+                except Exception:
+                    _logger.exception('Could not delete %s from storage', v.thumb_key)
             if v.attachment_id:
                 v.attachment_id.sudo().unlink()
-            v.write({'state': 'deleted', 'transcript': False, 'captions_vtt': False,
+            if v.thumb_attachment_id:
+                v.thumb_attachment_id.sudo().unlink()
+            v.write({'state': 'deleted', 'thumb_key': False, 'transcript': False, 'captions_vtt': False,
                      'script': False, 'storage_key': False})
 
     # ------------------------------------------------------------------
@@ -174,6 +275,8 @@ class JabjobVideo(models.Model):
             'question_id': self.question_id.id or None,
             'duration': self.duration,
             'play_url': self.play_url() if self.state in ('uploaded', 'published') else None,
+            'thumb_url': self.thumb_url() if self.state in ('uploaded', 'published') else None,
+            'mime_type': self.mime_type,
             'captions_vtt': self.captions_vtt,
             'transcript': self.transcript,
             'hints': {

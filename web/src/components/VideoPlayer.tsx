@@ -4,6 +4,7 @@ import { serverUrl } from '../api';
 // Plays a video with optional WebVTT captions (given as text by the API).
 export default function VideoPlayer({
   src,
+  poster,
   vtt,
   autoPlay = false,
   muted = false,
@@ -13,6 +14,7 @@ export default function VideoPlayer({
   controls = true,
 }: {
   src: string | null;
+  poster?: string | null;
   vtt?: string | false | null;
   autoPlay?: boolean;
   muted?: boolean;
@@ -46,6 +48,8 @@ export default function VideoPlayer({
       <video
         ref={ref}
         src={serverUrl(src)}
+        poster={poster ? serverUrl(poster) : undefined}
+        preload={autoPlay ? 'auto' : 'metadata'}
         playsInline
         autoPlay={autoPlay}
         muted={isMuted}

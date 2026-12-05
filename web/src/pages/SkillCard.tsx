@@ -17,7 +17,7 @@ export default function SkillCard() {
   if (!card) return <div className="center muted">…</div>;
   return (
     <div className="card narrow">
-      <VideoPlayer src={card.vesume.play_url} vtt={card.vesume.captions_vtt} className="tall" />
+      <VideoPlayer src={card.vesume.play_url} poster={card.vesume.thumb_url} vtt={card.vesume.captions_vtt} className="tall" />
       <h2>{card.name}</h2>
       <div className="muted">{card.roles.join(' · ')} {card.area && `· ${card.area}`}</div>
       <div className="tags">

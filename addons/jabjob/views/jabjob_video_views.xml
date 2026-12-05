@@ -12,6 +12,7 @@
                 <field name="applicant_id"/>
                 <field name="state"/>
                 <field name="duration"/>
+                <field name="processing_state" optional="show"/>
                 <field name="communication_score"/>
                 <field name="quality_flags"/>
             </list>
@@ -28,6 +29,7 @@
                 <filter name="reply" string="Video replies" domain="[('kind', '=', 'reply')]"/>
                 <separator/>
                 <filter name="published" string="Published" domain="[('state', '=', 'published')]"/>
+                <filter name="compress_failed" string="Compression failed" domain="[('processing_state', '=', 'failed')]"/>
                 <filter name="flagged" string="Quality flags" domain="[('quality_flags', '!=', False), ('quality_flags', '!=', '')]"/>
             </search>
         </field>
@@ -61,6 +63,10 @@
                             <field name="attachment_id"/>
                             <field name="mime_type"/>
                             <field name="size_bytes"/>
+                            <field name="original_size_bytes"/>
+                            <field name="processing_state"/>
+                            <field name="thumb_key"/>
+                            <field name="thumb_attachment_id"/>
                         </group>
                     </group>
                     <group string="Communication hints (never used to reject anyone)">

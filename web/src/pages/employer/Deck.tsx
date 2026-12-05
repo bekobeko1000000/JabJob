@@ -207,7 +207,7 @@ export default function Deck() {
             >
               {top && drag > 40 && <div className="stamp yes">SHORTLIST</div>}
               {top && drag < -40 && <div className="stamp no">NO</div>}
-              <VideoPlayer src={c.vesume?.play_url || null} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
+              <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
               <div className="card-info">
                 <div className="row between">
                   <strong>{c.name}</strong>

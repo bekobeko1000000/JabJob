@@ -105,6 +105,8 @@ export interface Video {
   question_id: number | null;
   duration: number;
   play_url: string | null;
+  thumb_url?: string | null;
+  mime_type?: string | false;
   captions_vtt: string | false;
   transcript: string | false;
   hints: Hints;

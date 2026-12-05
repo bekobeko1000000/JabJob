@@ -121,7 +121,7 @@ class JabjobPublicApi(http.Controller):
             'skills': cand.skill_ids.mapped('name'),
             'languages': [{'name': l.language_id.name, 'level': l.level} for l in cand.language_line_ids],
             'area': cand.area_id.display_name or None,
-            'vesume': {'id': v.id, 'play_url': v.play_url(), 'captions_vtt': v.captions_vtt,
+            'vesume': {'id': v.id, 'play_url': v.play_url(), 'thumb_url': v.thumb_url(), 'captions_vtt': v.captions_vtt,
                        'duration': v.duration},
         }}
 
@@ -144,6 +144,14 @@ class JabjobPublicApi(http.Controller):
         ctype = (upload.mimetype if upload else request.httprequest.content_type) or video.mime_type
         video.store_local(data, ctype)
         return {'ok': True, 'size': len(data)}
+
+    @http.route('/api/jabjob/videos/<int:video_id>/thumb', type='http', auth='public', methods=['GET'])
+    def thumb(self, video_id, **kw):
+        video = request.env['jabjob.video'].sudo().browse(video_id).exists()
+        if not video or not video.thumb_attachment_id or video.state == 'deleted' or not _can_view_video(video):
+            raise NotFound()
+        return request.env['ir.binary']._get_stream_from(video.thumb_attachment_id).get_response(
+            as_attachment=False)
 
     @http.route('/api/jabjob/videos/<int:video_id>/stream', type='http', auth='public', methods=['GET'])
     def stream(self, video_id, **kw):
