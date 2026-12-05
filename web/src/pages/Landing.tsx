@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { Logo } from '../components/Logo';
 
 export default function Landing() {
   const { me } = useAuth();
@@ -8,6 +9,7 @@ export default function Landing() {
   if (me) return <Navigate to={me.role === 'employer' ? '/employer' : '/me'} replace />;
   return (
     <div className="landing">
+      <div className="brand-hero"><Logo width={170} className="animated" /></div>
       <h1>{t('tagline')}</h1>
       <p className="lead">
         Record a short skill video instead of a CV. Employers swipe, shortlist, ask follow-up questions on video and

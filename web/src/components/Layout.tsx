@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { LogoMark, Wordmark } from './Logo';
 
 type Tab = { to: string; icon: string; label: string; end?: boolean };
 
@@ -25,7 +26,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '')}>
       <header className="topbar">
         <Link to={me ? (me.role === 'employer' ? '/employer' : '/me') : '/'} className="brand">
-          <span className="logo">jj</span> JabJob
+          <LogoMark size={30} />
+          <Wordmark height={17} />
         </Link>
         <nav className="top-nav">
           {tabs.map((x) => (
