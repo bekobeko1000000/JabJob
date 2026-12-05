@@ -140,7 +140,11 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
-          echo "::warning::Built but not signed or sent to TestFlight. Missing secrets: APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8, APPLE_TEAM_ID"
+          if [ "$HAS_ASC" = true ]; then
+            echo "::notice::App Store secrets found. Signed and sent to TestFlight only when run from the Actions tab (Run workflow)."
+          else
+            echo "::warning::Built but not signed or sent to TestFlight. Missing secrets: APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8, APPLE_TEAM_ID"
+          fi
       - name: Archive and send to TestFlight
         if: env.HAS_ASC == 'true' && github.event_name == 'workflow_dispatch'
         working-directory: web/ios/App
