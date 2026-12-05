@@ -41,6 +41,12 @@ TEXTS = {
         'en': 'Thank you! Your JabJob {plan} plan is active until {until}.',
         'ar': 'شكراً! باقة JabJob {plan} شغالة لحد {until}.',
     },
+    'video_hidden': {
+        'en': 'JabJob hid one of your videos after a review because it breaks our rules. '
+              'Reply here if you think this is a mistake.',
+        'ar': 'JabJob خبّى فيديو من الفيديوهات بتاعتك بعد المراجعة عشان مخالف للقواعد. '
+              'رد هنا لو شايف إن ده غلط.',
+    },
     'employer_fallback': {'en': 'the employer', 'ar': 'صاحب الشغل'},
     'employer_fallback_cap': {'en': 'An employer', 'ar': 'صاحب شغل'},
 }

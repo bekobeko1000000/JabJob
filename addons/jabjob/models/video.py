@@ -36,6 +36,7 @@ class JabjobVideo(models.Model):
         ('draft', 'Waiting for upload'),
         ('uploaded', 'Ready to review'),
         ('published', 'Published'),
+        ('hidden', 'Hidden by moderation'),
         ('deleted', 'Deleted'),
     ], default='draft', required=True, index=True)
     candidate_id = fields.Many2one('jabjob.candidate', required=True, ondelete='cascade', index=True)

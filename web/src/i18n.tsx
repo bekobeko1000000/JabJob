@@ -271,6 +271,20 @@ const en = {
   round2_slots: 'Round 2 slots',
   n_min: '{n} min',
   start_date: 'Start date',
+  rep_report: 'Report',
+  rep_why: 'What is wrong?',
+  rep_inappropriate: 'Nudity or sexual content',
+  rep_offensive: 'Hate, violence or harassment',
+  rep_fake: 'Fake person or scam',
+  rep_spam: 'Spam or advertising',
+  rep_personal_data: 'Shares private information',
+  rep_other: 'Something else',
+  rep_note: 'Anything to add (optional)',
+  rep_send: 'Send report',
+  rep_thanks: 'Thanks. Our team will review it.',
+  hidden_by_jabjob: 'Hidden by JabJob',
+  why: 'Why',
+  heard: 'heard',
 };
 
 export type Key = keyof typeof en;
@@ -542,6 +556,20 @@ const ar: Partial<Record<Key, string>> = {
   round2_slots: 'مواعيد المرحلة التانية',
   n_min: '{n} دقيقة',
   start_date: 'تاريخ البداية',
+  rep_report: 'بلّغ',
+  rep_why: 'إيه المشكلة؟',
+  rep_inappropriate: 'عري أو محتوى جنسي',
+  rep_offensive: 'كراهية أو عنف أو تحرش',
+  rep_fake: 'شخص مزيف أو نصب',
+  rep_spam: 'سبام أو إعلانات',
+  rep_personal_data: 'بينشر معلومات خاصة',
+  rep_other: 'حاجة تانية',
+  rep_note: 'عايز تضيف حاجة؟ (اختياري)',
+  rep_send: 'ابعت البلاغ',
+  rep_thanks: 'شكراً. فريقنا هيراجعه.',
+  hidden_by_jabjob: 'JabJob خبّاه',
+  why: 'ليه',
+  heard: 'اتسمع',
 };
 
 type Lang = 'en' | 'ar';

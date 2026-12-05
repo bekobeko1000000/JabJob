@@ -125,6 +125,28 @@ class JabjobPublicApi(http.Controller):
                        'duration': v.duration},
         }}
 
+    @route('/report', methods=['POST'], auth='public')
+    @api
+    def report(self):
+        """Report a video (by id) or a job (by its link token) to JabJob's moderators."""
+        data = body()
+        env = request.env
+        video = job = None
+        if data.get('video_id'):
+            video = env['jabjob.video'].sudo().browse(int(data['video_id'])).exists()
+            if not video or video.state not in ('published', 'uploaded', 'hidden'):
+                raise NotFound()
+        elif data.get('job_token'):
+            job = env['hr.job'].sudo().search([('share_token', '=', str(data['job_token']))], limit=1)
+            if not job:
+                raise NotFound()
+        else:
+            raise ApiError('Say which video or job you are reporting.')
+        user = None if env.user._is_public() else env.user
+        env['jabjob.report'].sudo().file(data.get('reason'), user=user, ip=request.httprequest.remote_addr,
+                                         video=video, job=job, note=data.get('note'))
+        return {'ok': True}
+
     # -- local storage backend (development) ---------------------------
     @http.route('/api/jabjob/videos/<int:video_id>/upload', type='http', auth='user',
                 methods=['POST', 'PUT'], csrf=False)

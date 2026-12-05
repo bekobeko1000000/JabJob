@@ -7,6 +7,7 @@ import { Tag } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr } from '../../i18n';
+import ReportButton from '../../components/ReportButton';
 
 interface Filters {
   languages: { code: string; min_level: Level }[];
@@ -216,7 +217,7 @@ export default function Deck() {
                 </div>
                 <div className="small">{c.area}{c.applied ? tr('from_applied') : tr('from_search')}</div>
                 <div className="tags">
-                  {c.languages.map((l) => <Tag key={l.code} tone="good">{l.name} {label(l.level)}{l.heard ? ` (heard: ${label(l.heard)})` : ''}</Tag>)}
+                  {c.languages.map((l) => <Tag key={l.code} tone="good">{l.name} {label(l.level)}{l.heard ? ` (${tr('heard')}: ${label(l.heard)})` : ''}</Tag>)}
                 </div>
                 {c.vesume && <HintBox video={c.vesume} compact />}
                 {more && (
@@ -226,9 +227,10 @@ export default function Deck() {
                       {label(c.availability)} · {label(c.experience)}
                       {(c.pay.min || c.pay.max) ? ` · ${c.pay.min || ''}–${c.pay.max || ''} ${c.pay.currency} ${label(c.pay.period)}` : ''}
                     </div>
-                    {c.match && c.match.reasons.length > 0 && <div className="small muted">Why: {c.match.reasons.join(' · ')}</div>}
-                    {c.casting && <div className="small muted">Casting: {Object.entries(c.casting).filter(([, v]) => v).map(([k, v]) => `${k.replace('_', ' ')} ${v}`).join(' · ')}</div>}
+                    {c.match && c.match.reasons.length > 0 && <div className="small muted">{tr('why')}: {c.match.reasons.join(' · ')}</div>}
+                    {c.casting && <div className="small muted">{tr('casting_details')}: {Object.entries(c.casting).filter(([, v]) => v).map(([k, v]) => `${k.replace('_', ' ')} ${v}`).join(' · ')}</div>}
                     {c.vesume?.transcript && <p className="small transcript">{c.vesume.transcript}</p>}
+                    {c.vesume && <ReportButton videoId={c.vesume.id} />}
                   </div>
                 )}
               </div>

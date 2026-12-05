@@ -42,7 +42,7 @@ export default function CandidateHome() {
             <VideoPlayer src={v.play_url} poster={v.thumb_url} vtt={v.captions_vtt} className="tall" />
             <div className="row between">
               <strong>{v.role?.name}</strong>
-              <span className={'tag ' + (v.state === 'published' ? 'good' : 'muted')}>{v.state === 'published' ? t('published') : tr('draft')}</span>
+              <span className={'tag ' + (v.state === 'published' ? 'good' : v.state === 'hidden' ? 'warn' : 'muted')}>{v.state === 'published' ? t('published') : v.state === 'hidden' ? tr('hidden_by_jabjob') : tr('draft')}</span>
             </div>
             <HintBox video={v} />
             {v.feedback && <p className="small"><b>{t('feedback_private')}:</b> {v.feedback}</p>}

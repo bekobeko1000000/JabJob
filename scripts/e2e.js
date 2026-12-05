@@ -220,6 +220,11 @@ async function record(page, seconds) {
   await anon.goto(shareLink);
   await anon.waitForSelector('text=Apply with a video');
   await shot(anon, '13-public-job-link');
+  // Reporting a job sends it to the moderation queue
+  await anon.click('button.report-link');
+  await anon.selectOption('.report-box select', 'fake');
+  await anon.click('.report-box button.danger');
+  await anon.waitForSelector('.report-done');
 
   // Arabic: the same screens right-to-left. Reports any English words left on a screen.
   const jobPath = jobPathSaved.match(/\/employer\/jobs\/\d+/)?.[0];

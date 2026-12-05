@@ -102,7 +102,7 @@ export interface Hints {
 export interface Video {
   id: number;
   kind: 'vesume' | 'reply';
-  state: 'draft' | 'uploaded' | 'published' | 'deleted';
+  state: 'draft' | 'uploaded' | 'published' | 'hidden' | 'deleted';
   role: { id: number; name: string } | null;
   question: string | false;
   question_id: number | null;

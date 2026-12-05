@@ -271,6 +271,15 @@ Recruitment → JabJob → Employer plans. Payments are listed in Recruitment �
 | `JABJOB_BILLING` | `1` applies plan limits. |
 | `JABJOB_SALES_WHATSAPP` | Number for the "Talk to us" button. |
 
+### Moderation
+
+Anyone can report a Vesume (from the employer's deck or a public skill card) or a job (from its
+link page). Reports land in **JabJob → Moderation queue**: *Hide content* hides the video (the
+candidate gets a WhatsApp message and cannot republish it) or closes the job; *Dismiss* closes the
+reports; *Hide and block account* also switches the account off. Three reports from different
+people hide an item straight away until someone reviews it. One report per person per item, and
+at most 20 reports a day from one address.
+
 ### Push notifications
 
 The installed app asks for notification permission at launch and gives its push token to the

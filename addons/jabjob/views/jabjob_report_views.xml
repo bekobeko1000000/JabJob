@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="jabjob_report_view_list" model="ir.ui.view">
+        <field name="name">jabjob.report.list</field>
+        <field name="model">jabjob.report</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-warning="auto_hidden and state == 'open'" decoration-muted="state != 'open'">
+                <field name="create_date" string="Reported"/>
+                <field name="video_id"/>
+                <field name="candidate_id" optional="show"/>
+                <field name="job_id"/>
+                <field name="employer_id" optional="show"/>
+                <field name="reason"/>
+                <field name="note" optional="show"/>
+                <field name="reporter_id" optional="hide"/>
+                <field name="auto_hidden" optional="show"/>
+                <field name="target_state"/>
+                <field name="state" widget="badge" decoration-danger="state == 'open'"/>
+                <button name="action_hide" type="object" string="Hide" icon="fa-eye-slash" invisible="state != 'open'"/>
+                <button name="action_dismiss" type="object" string="Dismiss" icon="fa-check" invisible="state != 'open'"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_report_view_form" model="ir.ui.view">
+        <field name="name">jabjob.report.form</field>
+        <field name="model">jabjob.report</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_hide" type="object" string="Hide content" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_dismiss" type="object" string="Dismiss (nothing wrong)" invisible="state != 'open'"/>
+                    <button name="action_block_account" type="object" string="Hide and block account" class="btn-danger"
+                            invisible="state != 'open'" confirm="Hide the content and switch off the account that posted it?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="video_id"/>
+                            <field name="candidate_id"/>
+                            <field name="job_id"/>
+                            <field name="employer_id"/>
+                            <field name="target_state"/>
+                        </group>
+                        <group>
+                            <field name="reason"/>
+                            <field name="note"/>
+                            <field name="reporter_id"/>
+                            <field name="reporter_ip"/>
+                            <field name="auto_hidden"/>
+                            <field name="reviewed_by"/>
+                            <field name="reviewed_date"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="jabjob_report_view_search" model="ir.ui.view">
+        <field name="name">jabjob.report.search</field>
+        <field name="model">jabjob.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="candidate_id"/>
+                <field name="employer_id"/>
+                <filter name="to_review" string="To review" domain="[('state', '=', 'open')]"/>
+                <filter name="auto" string="Hidden automatically" domain="[('auto_hidden', '=', True)]"/>
+                <separator/>
+                <filter name="videos" string="Videos" domain="[('video_id', '!=', False)]"/>
+                <filter name="jobs" string="Jobs" domain="[('job_id', '!=', False)]"/>
+                <group>
+                    <filter name="by_video" string="Video" context="{'group_by': 'video_id'}"/>
+                    <filter name="by_job" string="Job" context="{'group_by': 'job_id'}"/>
+                    <filter name="by_reason" string="Reason" context="{'group_by': 'reason'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_report_action" model="ir.actions.act_window">
+        <field name="name">Moderation queue</field>
+        <field name="res_model">jabjob.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_review': 1}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Nothing reported.</p>
+            <p>People can report a video or a job from the app. Three reports from different people hide it until you review it here.</p></field>
+    </record>
+</odoo>

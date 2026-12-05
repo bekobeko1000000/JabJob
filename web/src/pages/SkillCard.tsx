@@ -4,6 +4,7 @@ import { api } from '../api';
 import VideoPlayer from '../components/VideoPlayer';
 import { Tag } from '../components/Chips';
 import { label, tr } from '../i18n';
+import ReportButton from '../components/ReportButton';
 
 // Screen C9: public skill card, shareable on WhatsApp and social profiles.
 export default function SkillCard() {
@@ -25,6 +26,7 @@ export default function SkillCard() {
         {card.languages.map((l: any) => <Tag key={l.name} tone="good">{l.name}: {label(l.level)}</Tag>)}
       </div>
       <p className="muted small">{tr('made_with')}</p>
+      <ReportButton videoId={card.vesume.id} />
     </div>
   );
 }

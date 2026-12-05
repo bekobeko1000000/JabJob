@@ -311,3 +311,8 @@ canvas, img, video { max-width: 100%; }
 /* Arabic screens show English user content (job titles, questions) too: let each paragraph
    take the direction of its own text so punctuation stays at the right end. */
 [dir='rtl'] :is(p, li, h1, h2, h3, h4, blockquote, .prompt, .muted, strong) { unicode-bidi: plaintext; }
+
+/* Report a video or job */
+.report-link { margin-top: .4rem; color: var(--muted, #64748b); background: none; border: 0; padding: 0; cursor: pointer; }
+.report-box { display: grid; gap: .4rem; margin-top: .5rem; padding: .6rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: inherit; }
+.report-box .row { gap: .5rem; justify-content: flex-end; }

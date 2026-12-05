@@ -6,7 +6,8 @@
     <menuitem id="menu_jabjob_applications" name="Applications" parent="menu_jabjob_root" action="hr_applicant_action_jabjob" sequence="2"/>
     <menuitem id="menu_jabjob_candidates" name="Candidates" parent="menu_jabjob_root" action="jabjob_candidate_action" sequence="3"/>
     <menuitem id="menu_jabjob_employers" name="Employers" parent="menu_jabjob_root" action="jabjob_employer_action" sequence="4"/>
-    <menuitem id="menu_jabjob_videos" name="Video moderation" parent="menu_jabjob_root" action="jabjob_video_action" sequence="5"/>
+    <menuitem id="menu_jabjob_reports" name="Moderation queue" parent="menu_jabjob_root" action="jabjob_report_action" sequence="4"/>
+    <menuitem id="menu_jabjob_videos" name="Videos" parent="menu_jabjob_root" action="jabjob_video_action" sequence="5"/>
     <menuitem id="menu_jabjob_casting" name="Casting approvals" parent="menu_jabjob_root" action="hr_job_action_casting" sequence="6"/>
     <menuitem id="menu_jabjob_outbox" name="WhatsApp / SMS outbox" parent="menu_jabjob_root" action="jabjob_notification_action" sequence="7"/>
     <menuitem id="menu_jabjob_push" name="Push phones" parent="menu_jabjob_root" action="jabjob_push_device_action" sequence="8"/>

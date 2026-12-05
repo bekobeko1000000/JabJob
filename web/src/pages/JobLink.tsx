@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n, tr } from '../i18n';
+import ReportButton from '../components/ReportButton';
 
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
 export default function JobLink() {
@@ -93,6 +94,7 @@ export default function JobLink() {
         )
       )}
       {me?.role === 'employer' && <p className="muted">{tr('signed_in_employer')}</p>}
+      {token && <ReportButton jobToken={token} />}
     </div>
   );
 }
