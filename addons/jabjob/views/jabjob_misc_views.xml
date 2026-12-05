@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="jabjob_notification_view_list" model="ir.ui.view">
+        <field name="name">jabjob.notification.list</field>
+        <field name="model">jabjob.notification</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="create_date"/>
+                <field name="channel"/>
+                <field name="phone"/>
+                <field name="partner_id"/>
+                <field name="kind"/>
+                <field name="body"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_notification_action" model="ir.actions.act_window">
+        <field name="name">WhatsApp / SMS outbox</field>
+        <field name="res_model">jabjob.notification</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="jabjob_swipe_view_list" model="ir.ui.view">
+        <field name="name">jabjob.swipe.list</field>
+        <field name="model">jabjob.swipe</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="create_date"/>
+                <field name="job_id"/>
+                <field name="candidate_id"/>
+                <field name="user_id"/>
+                <field name="direction"/>
+                <field name="undone"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_swipe_action" model="ir.actions.act_window">
+        <field name="name">Swipes</field>
+        <field name="res_model">jabjob.swipe</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="jabjob_employer_action" model="ir.actions.act_window">
+        <field name="name">Employers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('jabjob_role', '=', 'employer'), ('is_company', '=', True)]</field>
+        <field name="context">{'default_is_company': True, 'default_jabjob_role': 'employer'}</field>
+    </record>
+</odoo>

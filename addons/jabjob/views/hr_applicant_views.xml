@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_applicant_view_form_jabjob" model="ir.ui.view">
+        <field name="name">hr.applicant.form.jabjob</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="JabJob" name="jabjob" invisible="not jabjob_candidate_id">
+                    <group>
+                        <group>
+                            <field name="jabjob_candidate_id"/>
+                            <field name="jabjob_status"/>
+                            <field name="jabjob_origin"/>
+                            <field name="vesume_id"/>
+                            <field name="match_score"/>
+                            <field name="swipe"/>
+                            <field name="swipe_date"/>
+                        </group>
+                        <group>
+                            <field name="questions_sent_date"/>
+                            <field name="questions_deadline"/>
+                            <field name="answers_date"/>
+                            <field name="employer_rating"/>
+                            <field name="employer_notes"/>
+                            <field name="round2_invited_date"/>
+                        </group>
+                    </group>
+                    <field name="reply_video_ids">
+                        <list>
+                            <field name="question_text"/>
+                            <field name="state"/>
+                            <field name="duration"/>
+                            <field name="communication_score"/>
+                            <field name="sent_date"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_applicant_action_jabjob" model="ir.actions.act_window">
+        <field name="name">JabJob applications</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('jabjob_candidate_id', '!=', False)]</field>
+    </record>
+
+    <!-- Mass hiring: bulk stage moves from the list view -->
+    <record id="action_jabjob_bulk_shortlist" model="ir.actions.server">
+        <field name="name">JabJob: shortlist</field>
+        <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="binding_model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="state">code</field>
+        <field name="code">records.jabjob_shortlist()</field>
+    </record>
+    <record id="action_jabjob_bulk_questions" model="ir.actions.server">
+        <field name="name">JabJob: send video questions</field>
+        <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="binding_model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="state">code</field>
+        <field name="code">records.jabjob_send_questions()</field>
+    </record>
+    <record id="action_jabjob_bulk_round2" model="ir.actions.server">
+        <field name="name">JabJob: invite to round 2</field>
+        <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="binding_model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="state">code</field>
+        <field name="code">records.jabjob_invite_round2()</field>
+    </record>
+</odoo>

@@ -1,0 +1,21 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_jabjob_role_recruiter,jabjob.role recruiter,model_jabjob_role,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_role_question_recruiter,jabjob.role.question recruiter,model_jabjob_role_question,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_skill_recruiter,jabjob.skill recruiter,model_jabjob_skill,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_language_recruiter,jabjob.language recruiter,model_jabjob_language,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_area_recruiter,jabjob.area recruiter,model_jabjob_area,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_candidate_recruiter,jabjob.candidate recruiter,model_jabjob_candidate,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_candidate_language_recruiter,jabjob.candidate.language recruiter,model_jabjob_candidate_language,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_video_recruiter,jabjob.video recruiter,model_jabjob_video,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_job_language_recruiter,jabjob.job.language recruiter,model_jabjob_job_language,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_job_question_recruiter,jabjob.job.question recruiter,model_jabjob_job_question,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_chat_message_recruiter,jabjob.chat.message recruiter,model_jabjob_chat_message,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_swipe_recruiter,jabjob.swipe recruiter,model_jabjob_swipe,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_slot_recruiter,jabjob.slot recruiter,model_jabjob_slot,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_notification_recruiter,jabjob.notification recruiter,model_jabjob_notification,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_role_user,jabjob.role user,model_jabjob_role,base.group_user,1,0,0,0
+access_jabjob_role_question_user,jabjob.role.question user,model_jabjob_role_question,base.group_user,1,0,0,0
+access_jabjob_skill_user,jabjob.skill user,model_jabjob_skill,base.group_user,1,0,0,0
+access_jabjob_language_user,jabjob.language user,model_jabjob_language,base.group_user,1,0,0,0
+access_jabjob_area_user,jabjob.area user,model_jabjob_area,base.group_user,1,0,0,0
+access_jabjob_otp_system,jabjob.otp system,model_jabjob_otp,base.group_system,1,1,1,1

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Show sign-in codes in the API response. Turn OFF in production. -->
+    <record id="param_otp_debug" model="ir.config_parameter">
+        <field name="key">jabjob.otp_debug</field>
+        <field name="value">False</field>
+    </record>
+    <record id="param_message_gateway" model="ir.config_parameter">
+        <field name="key">jabjob.message_gateway</field>
+        <field name="value">log</field>
+    </record>
+</odoo>
