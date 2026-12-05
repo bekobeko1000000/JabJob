@@ -45,6 +45,7 @@ class HrApplicant(models.Model):
     employer_rating = fields.Integer('Employer rating (1-5)')
     employer_notes = fields.Text()
     round2_invited_date = fields.Datetime()
+    hired_date = fields.Datetime(index=True)
     jabjob_status = fields.Selection(CANDIDATE_STATUS, compute='_compute_jabjob_status',
                                      string='Candidate status')
 
@@ -167,7 +168,7 @@ class HrApplicant(models.Model):
     def jabjob_decide(self, hired):
         for app in self:
             if hired:
-                app.write({'stage_id': self._jj_stage('hired').id})
+                app.write({'stage_id': self._jj_stage('hired').id, 'hired_date': fields.Datetime.now()})
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'hired',
                     texts.text('hired', texts.lang_of(app.partner_id), job=app.job_id.name),

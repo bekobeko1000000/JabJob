@@ -218,6 +218,13 @@ class TestApi(HttpCase):
         status, out = self.call('/catalog?jjlang=en')
         self.assertIn('Front desk receptionist', {r['name'] for r in out['roles']})
 
+    def test_track_events(self):
+        self.assertEqual(self.call('/track', {'name': 'hack'})[0], 400)
+        status, _out = self.call('/track', {'name': 'job_link_view', 'platform': 'android', 'source': 'qr'})
+        self.assertEqual(status, 200)
+        ev = self.env['jabjob.event'].search([], limit=1)
+        self.assertEqual((ev.name, ev.platform, ev.source, ev.role), ('job_link_view', 'android', 'qr', 'visitor'))
+
     def test_delete_account(self):
         self.login('+201000000611', role='candidate', name='Delete Me', consent=True)
         user = self.env['res.users'].search([('login', '=', '+201000000611')])

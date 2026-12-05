@@ -12,3 +12,4 @@ from . import notification
 from . import billing
 from . import push
 from . import report
+from . import analytics

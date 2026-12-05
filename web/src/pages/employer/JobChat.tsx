@@ -1,7 +1,7 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api, type Job } from '../../api';
+import { api, track, type Job } from '../../api';
 import { useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
 
@@ -33,6 +33,7 @@ export default function JobChat() {
   const send = async () => {
     const message = text.trim();
     if (!message) return;
+    if (chat.length === 0) track('job_chat_start');
     setBusy(true);
     setError('');
     setChat((c) => [...c, { author: 'employer', body: message }]);

@@ -125,6 +125,31 @@ class JabjobPublicApi(http.Controller):
                        'duration': v.duration},
         }}
 
+    @route('/track', methods=['POST'], auth='public')
+    @api
+    def track(self):
+        """A few app events for analytics. No IP address or device id is kept."""
+        from ..models.analytics import EVENTS, PLATFORMS
+        data = body()
+        name = data.get('name')
+        if name not in dict(EVENTS):
+            raise ApiError('Unknown event.')
+        env = request.env
+        job = None
+        if data.get('job_token'):
+            job = env['hr.job'].sudo().search([('share_token', '=', str(data['job_token']))], limit=1)
+        platform = data.get('platform') if data.get('platform') in dict(PLATFORMS) else 'web'
+        env['jabjob.event'].sudo().create({
+            'name': name,
+            'user_id': False if env.user._is_public() else env.user.id,
+            'role': current_role() if current_role() in ('candidate', 'employer') else 'visitor',
+            'platform': platform,
+            'lang': 'ar' if data.get('lang') == 'ar' else 'en',
+            'job_id': job.id if job else False,
+            'source': str(data.get('source') or '')[:40] or False,
+        })
+        return {'ok': True}
+
     @route('/report', methods=['POST'], auth='public')
     @api
     def report(self):

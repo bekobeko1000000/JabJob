@@ -32,7 +32,7 @@ export default function JobOverview() {
   }, [id]);
   const link = job ? `${location.origin}/j/${job.share_token}` : '';
   useEffect(() => {
-    if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link, { width: 180, margin: 1 });
+    if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link + '?src=qr', { width: 180, margin: 1 });
   }, [link]);
 
   if (!job) return <div className="center muted">…</div>;
@@ -144,7 +144,7 @@ export default function JobOverview() {
               <canvas ref={qrRef} />
               <div className="col">
                 <a className="btn" target="_blank" rel="noreferrer"
-                  href={`https://wa.me/?text=${encodeURIComponent(tr('wa_hiring').replace('{title}', job.title).replace('{link}', link))}`}>WhatsApp</a>
+                  href={`https://wa.me/?text=${encodeURIComponent(tr('wa_hiring').replace('{title}', job.title).replace('{link}', link + '?src=whatsapp'))}`}>WhatsApp</a>
                 <button className="btn" onClick={downloadPoster}>{tr('qr_poster')}</button>
               </div>
             </div>

@@ -271,6 +271,16 @@ Recruitment → JabJob → Employer plans. Payments are listed in Recruitment �
 | `JABJOB_BILLING` | `1` applies plan limits. |
 | `JABJOB_SALES_WHATSAPP` | Number for the "Talk to us" button. |
 
+### Analytics
+
+Kept inside Odoo, with no outside trackers. **JabJob → Analytics → Numbers per day** shows the
+funnel per day (sign-ups, Vesumes, jobs, job-link views, applications, shortlists, questions,
+answers, round 2, hires, payments and revenue) as a graph, pivot or list, updated hourly; "Recount
+last 90 days" fills in the past. **App events** counts what leaves no other record (app opened,
+job link opened and from where: `?src=whatsapp`, `?src=qr` are added to shared links, sign-in
+started, recording started, job chat started) by platform and language. No IP address or device id
+is stored, and events older than 400 days are deleted.
+
 ### Moderation
 
 Anyone can report a Vesume (from the employer's deck or a public skill card) or a job (from its

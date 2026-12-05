@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, ApiError } from '../api';
+import { api, ApiError, track } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { changeServerUrl } from '../native';
@@ -8,6 +8,7 @@ import { changeServerUrl } from '../native';
 // Phone number + one-time code. No email, no password (screen C2).
 export default function Login() {
   const [params] = useSearchParams();
+  useEffect(() => { track('login_start'); }, []);
   const role = (params.get('as') as 'candidate' | 'employer') || 'candidate';
   const next = params.get('next');
   const { refresh } = useAuth();

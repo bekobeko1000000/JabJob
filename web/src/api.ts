@@ -256,3 +256,29 @@ export async function uploadVideo(
     xhr.send(blob);
   });
 }
+
+/** App events for JabJob's own analytics (no IP address or device id is stored). */
+export function track(name: string, extra: { job_token?: string; source?: string } = {}) {
+  try {
+    fetch(BASE + '/track', {
+      method: 'POST',
+      credentials: 'include',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+      body: JSON.stringify({
+        name,
+        platform: sessionStorage.getItem('jj-platform') || 'web',
+        lang: localStorage.getItem('jj_lang') === 'ar' ? 'ar' : 'en',
+        ...extra,
+      }),
+    }).catch(() => {});
+  } catch {
+    /* analytics never breaks the app */
+  }
+}
+
+/** Where a link was shared (?src=whatsapp, ?utm_source=tiktok, QR posters use ?src=qr). */
+export function linkSource(): string | undefined {
+  const p = new URLSearchParams(location.search);
+  return p.get('src') || p.get('utm_source') || undefined;
+}

@@ -6,6 +6,9 @@
     <menuitem id="menu_jabjob_applications" name="Applications" parent="menu_jabjob_root" action="hr_applicant_action_jabjob" sequence="2"/>
     <menuitem id="menu_jabjob_candidates" name="Candidates" parent="menu_jabjob_root" action="jabjob_candidate_action" sequence="3"/>
     <menuitem id="menu_jabjob_employers" name="Employers" parent="menu_jabjob_root" action="jabjob_employer_action" sequence="4"/>
+    <menuitem id="menu_jabjob_analytics" name="Analytics" parent="menu_jabjob_root" sequence="3"/>
+    <menuitem id="menu_jabjob_kpi" name="Numbers per day" parent="menu_jabjob_analytics" action="jabjob_kpi_day_action" sequence="1"/>
+    <menuitem id="menu_jabjob_events" name="App events" parent="menu_jabjob_analytics" action="jabjob_event_action" sequence="2"/>
     <menuitem id="menu_jabjob_reports" name="Moderation queue" parent="menu_jabjob_root" action="jabjob_report_action" sequence="4"/>
     <menuitem id="menu_jabjob_videos" name="Videos" parent="menu_jabjob_root" action="jabjob_video_action" sequence="5"/>
     <menuitem id="menu_jabjob_casting" name="Casting approvals" parent="menu_jabjob_root" action="hr_job_action_casting" sequence="6"/>

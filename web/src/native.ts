@@ -55,11 +55,9 @@ export function openServer(server: string, path = '/') {
   localStorage.removeItem(PUSH_OPEN_KEY);
   const target = new URL(path, server + '/');
   target.searchParams.set('jjapp', location.origin);
+  target.searchParams.set('jjplat', Capacitor.getPlatform());
   const push = localStorage.getItem(PUSH_KEY);
-  if (push) {
-    target.searchParams.set('jjpush', push);
-    target.searchParams.set('jjplat', Capacitor.getPlatform());
-  }
+  if (push) target.searchParams.set('jjpush', push);
   location.replace(target.toString());
 }
 
@@ -72,6 +70,7 @@ export function rememberAppOrigin() {
     params.delete('jjapp');
     const push = params.get('jjpush');
     const plat = params.get('jjplat');
+    if (plat === 'android' || plat === 'ios') sessionStorage.setItem('jj-platform', plat);
     if (push && (plat === 'android' || plat === 'ios')) localStorage.setItem('jj-push-device', JSON.stringify({ token: push, platform: plat }));
     params.delete('jjpush');
     params.delete('jjplat');

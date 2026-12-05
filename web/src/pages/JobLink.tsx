@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, type Job, type Video } from '../api';
+import { api, ApiError, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n, tr } from '../i18n';
 import ReportButton from '../components/ReportButton';
@@ -18,6 +18,7 @@ export default function JobLink() {
 
   useEffect(() => {
     api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
+    if (token) track('job_link_view', { job_token: token, source: linkSource() });
   }, [token]);
   useEffect(() => {
     if (me?.role === 'candidate')
@@ -88,7 +89,7 @@ export default function JobLink() {
             <Link className="link" to={`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`}>{tr('record_for_job')}</Link>
           </>
         ) : (
-          <button className="btn primary block big" onClick={() => nav(`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`)}>
+          <button className="btn primary block big" onClick={() => { track('apply_start', { job_token: token }); nav(`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`); }}>
             🎥 {t('record_vesume')}
           </button>
         )

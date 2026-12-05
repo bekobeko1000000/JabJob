@@ -25,3 +25,5 @@ access_jabjob_payment_recruiter,jabjob.payment recruiter,model_jabjob_payment,hr
 access_jabjob_payment_manager,jabjob.payment manager,model_jabjob_payment,hr_recruitment.group_hr_recruitment_manager,1,1,0,0
 access_jabjob_push_device_recruiter,jabjob.push.device recruiter,model_jabjob_push_device,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_report_recruiter,jabjob.report recruiter,model_jabjob_report,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_event_recruiter,jabjob.event recruiter,model_jabjob_event,hr_recruitment.group_hr_recruitment_user,1,0,0,0
+access_jabjob_kpi_day_recruiter,jabjob.kpi.day recruiter,model_jabjob_kpi_day,hr_recruitment.group_hr_recruitment_user,1,1,1,1

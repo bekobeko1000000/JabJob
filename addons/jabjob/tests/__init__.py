@@ -6,3 +6,4 @@ from . import test_media
 from . import test_billing
 from . import test_push
 from . import test_report
+from . import test_analytics

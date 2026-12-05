@@ -7,11 +7,15 @@ import Connect from './pages/Connect';
 import LaunchSplash from './components/LaunchSplash';
 import { isAppShell, openServer, rememberAppOrigin, savedServer, setupPush } from './native';
 import { AuthProvider } from './auth';
-import { ApiError, reportError } from './api';
+import { ApiError, linkSource, reportError, track } from './api';
 import { I18nProvider } from './i18n';
 import './styles.css';
 
 rememberAppOrigin();
+if (!isAppShell() && !sessionStorage.getItem('jj-opened')) {
+  sessionStorage.setItem('jj-opened', '1');
+  track('app_open', { source: linkSource() });
+}
 
 window.addEventListener('error', (e) => reportError(e.message, e.error?.stack));
 window.addEventListener('unhandledrejection', (e) => {

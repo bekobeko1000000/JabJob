@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { api } from '../api';
+import { api, linkSource, track } from '../api';
 import VideoPlayer from '../components/VideoPlayer';
 import { Tag } from '../components/Chips';
 import { label, tr } from '../i18n';
@@ -13,6 +13,7 @@ export default function SkillCard() {
   const [error, setError] = useState('');
   useEffect(() => {
     api(`/public/card/${slug}`).then((o) => setCard(o.card)).catch(() => setError(tr('card_missing')));
+    track('skill_card_view', { source: linkSource() });
   }, [slug]);
   if (error) return <div className="card narrow error">{error}</div>;
   if (!card) return <div className="center muted">…</div>;
