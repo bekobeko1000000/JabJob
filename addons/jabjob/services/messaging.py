@@ -6,8 +6,9 @@ environment variables first, then system parameters (like storage):
 ===========================  ================================  ==========================
 Env var                      System parameter                  Meaning
 ===========================  ================================  ==========================
-JABJOB_WHATSAPP_GATEWAY      jabjob.whatsapp_gateway           log | twilio | meta | webhook
+JABJOB_WHATSAPP_GATEWAY      jabjob.whatsapp_gateway           log | twilio | meta | wapilot | webhook
 JABJOB_SMS_GATEWAY           jabjob.sms_gateway                log | twilio | webhook
+JABJOB_OTP_CHANNEL           (env only)                        sms (default) or whatsapp: how sign-in codes go
 JABJOB_MESSAGE_GATEWAY       jabjob.message_gateway            default for both (``log``)
 JABJOB_SMS_FALLBACK          jabjob.sms_fallback               ``1``: if WhatsApp fails, send by SMS
 JABJOB_TWILIO_ACCOUNT_SID    jabjob.twilio_account_sid
@@ -17,6 +18,11 @@ JABJOB_TWILIO_WHATSAPP_FROM  jabjob.twilio_whatsapp_from       e.g. +14155238886
 JABJOB_META_TOKEN            jabjob.meta_token                 WhatsApp Cloud API access token
 JABJOB_META_PHONE_ID         jabjob.meta_phone_id              WhatsApp business phone number id
 JABJOB_META_API_VERSION      jabjob.meta_api_version           default v21.0
+JABJOB_WAPILOT_TOKEN         jabjob.wapilot_token              WaPilot API token (Settings > API tokens)
+JABJOB_WAPILOT_INSTANCE      jabjob.wapilot_instance           instance unique name, e.g. from the Instances page
+JABJOB_WAPILOT_MODE          jabjob.wapilot_mode               qr (linked phone, default) or official (Meta API)
+JABJOB_WAPILOT_OTP_TEMPLATE  jabjob.wapilot_otp_template       official mode: approved AUTHENTICATION template
+JABJOB_WAPILOT_OTP_LANG      jabjob.wapilot_otp_lang           its language code, default en_US
 JABJOB_WEBHOOK_URL           jabjob.webhook_url                your adapter for a local SMS provider
 JABJOB_WEBHOOK_TOKEN         jabjob.webhook_token              sent as a Bearer token
 ===========================  ================================  ==========================
@@ -30,6 +36,11 @@ Gateways:
   within 24 hours of the person writing to you; outside that window Meta
   requires a pre-approved template. Approve templates for each message kind
   before launch, or use Twilio or SMS for business-initiated messages.
+* ``wapilot``: WhatsApp through WaPilot (wapilot.net) API v2. ``qr`` instances send
+  any text. ``official`` instances follow Meta's rules: sign-in codes go through the
+  approved authentication template (``send-otp``), other texts only reach people who
+  wrote to you in the last 24 hours. WaPilot queues messages: the id returned means
+  accepted, not yet delivered.
 * ``webhook``: POSTs ``{"channel", "to", "body", "kind", "id"}`` as JSON to a
   URL you run, to plug in local providers (e.g. Egyptian SMS aggregators)
   without changing this module.
@@ -119,6 +130,37 @@ def send_meta(env, channel, to, body, kind, msg_id):
     return ((out.get('messages') or [{}])[0]).get('id', '')
 
 
+def send_wapilot(env, channel, to, body, kind, msg_id, secret=None):
+    if channel != 'whatsapp':
+        raise GatewayError('The wapilot gateway only sends WhatsApp messages.')
+    token, instance = _need(env, 'wapilot_token', 'wapilot_instance')
+    base = (setting(env, 'wapilot_base') or 'https://api.wapilot.net/api/v2').rstrip('/')
+    mode = (setting(env, 'wapilot_mode') or 'qr').strip().lower()
+    digits = ''.join(ch for ch in to if ch.isdigit())
+    inst = urllib.parse.quote(instance, safe='')
+    headers = {'token': token, 'Content-Type': 'application/json', 'Accept': 'application/json'}
+    if msg_id:
+        headers['Idempotency-Key'] = f'jabjob-{msg_id}'
+    if mode == 'official':
+        template = setting(env, 'wapilot_otp_template')
+        if kind == 'otp' and secret and template:
+            url = f'{base}/official/{inst}/send-otp'
+            payload = {'chat_id': digits, 'otp': secret, 'template': {
+                'name': template, 'language': {'code': setting(env, 'wapilot_otp_lang') or 'en_US'}}}
+        else:
+            url = f'{base}/official/{inst}/send-message'
+            payload = {'chat_id': digits, 'text': body}
+    else:
+        url = f'{base}/{inst}/send-message'
+        payload = {'chat_id': digits + '@c.us', 'text': body}
+    if kind == 'otp':
+        payload['priority'] = 0  # sign-in codes first (lower number = sooner, default 5)
+    out = _post(url, json.dumps(payload).encode(), headers)
+    if out.get('success') is False:
+        raise GatewayError(out.get('message') or out.get('code') or 'WaPilot refused the message')
+    return str(out.get('message_id') or '')
+
+
 def send_webhook(env, channel, to, body, kind, msg_id):
     (url,) = _need(env, 'webhook_url')
     headers = {'Content-Type': 'application/json'}
@@ -135,11 +177,14 @@ GATEWAYS = {
     'stub': send_log,
     'twilio': send_twilio,
     'meta': send_meta,
+    'wapilot': send_wapilot,
     'webhook': send_webhook,
 }
 
+NEEDS_SECRET = {'wapilot'}
 
-def send(env, channel, to, body, kind=None, msg_id=None):
+
+def send(env, channel, to, body, kind=None, msg_id=None, secret=None):
     """Send one message. Returns (gateway name, provider id). Raises GatewayError."""
     if not to:
         raise GatewayError('No phone number.')
@@ -147,4 +192,6 @@ def send(env, channel, to, body, kind=None, msg_id=None):
     fn = GATEWAYS.get(name)
     if not fn:
         raise GatewayError(f'Unknown {channel} gateway "{name}".')
+    if name in NEEDS_SECRET:
+        return name, fn(env, channel, to, body, kind, msg_id, secret=secret)
     return name, fn(env, channel, to, body, kind, msg_id)

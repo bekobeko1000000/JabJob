@@ -6,7 +6,7 @@ from odoo.exceptions import AccessDenied
 from odoo.http import request
 
 from .common import ApiError, api, body, current_role, route
-from ..models.otp import normalise_phone
+from ..models.otp import normalise_phone, otp_channel
 
 
 def _me():
@@ -64,7 +64,7 @@ class JabjobAuth(http.Controller):
         show = _show_code(request.env, phone)
         phone, code = request.env['jabjob.otp'].sudo().issue(
             phone, ip=request.httprequest.remote_addr, send=not show)
-        out = {'phone': phone, 'sent': not show}
+        out = {'phone': phone, 'sent': not show, 'channel': otp_channel()}
         if show:
             out['debug_code'] = code
         return out

@@ -209,10 +209,12 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 | `JABJOB_VIDEO_CRF`, `JABJOB_VIDEO_THREADS` | Video compression quality, default `26` (23 = sharper, 28 = smaller), and CPU threads it may use (default 2). |
 | `JABJOB_OTP_DEBUG` | `1` shows sign-in codes on screen. Never in production. |
 | `JABJOB_OTP_TEST_PHONES` | Comma-separated phone numbers whose sign-in code is shown on screen (testers before SMS is set up). |
-| `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only) or `webhook`. |
+| `JABJOB_WHATSAPP_GATEWAY`, `JABJOB_SMS_GATEWAY` | `log` (default dev stub), `twilio`, `meta` (WhatsApp Cloud API, WhatsApp only), `wapilot` (WhatsApp only) or `webhook`. |
 | `JABJOB_SMS_FALLBACK` | `1` sends by SMS when a WhatsApp message fails. |
 | `JABJOB_TWILIO_ACCOUNT_SID`, `JABJOB_TWILIO_AUTH_TOKEN`, `JABJOB_TWILIO_SMS_FROM`, `JABJOB_TWILIO_WHATSAPP_FROM` | Twilio settings. |
 | `JABJOB_META_TOKEN`, `JABJOB_META_PHONE_ID`, `JABJOB_META_API_VERSION` | WhatsApp Cloud API settings. |
+| `JABJOB_WHATSAPP_GATEWAY=wapilot`, `JABJOB_WAPILOT_TOKEN`, `JABJOB_WAPILOT_INSTANCE`, `JABJOB_WAPILOT_MODE`, `JABJOB_WAPILOT_OTP_TEMPLATE`, `JABJOB_WAPILOT_OTP_LANG` | WhatsApp through WaPilot API v2. Mode `qr` (linked phone, default) sends any text; `official` sends sign-in codes with an approved authentication template. |
+| `JABJOB_OTP_CHANNEL` | `whatsapp` sends sign-in codes by WhatsApp (e.g. with WaPilot); default `sms`. |
 | `JABJOB_WEBHOOK_URL`, `JABJOB_WEBHOOK_TOKEN` | Your own adapter for a local SMS provider: receives `{"channel","to","body","kind","id"}` as JSON. |
 
 ### Messaging

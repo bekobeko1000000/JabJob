@@ -14,6 +14,11 @@ OTP_MAX_PER_HOUR = 5
 OTP_MAX_PER_IP_HOUR = 20
 
 
+def otp_channel():
+    """How sign-in codes are sent: JABJOB_OTP_CHANNEL=whatsapp (e.g. with WaPilot) or sms (default)."""
+    return 'whatsapp' if os.environ.get('JABJOB_OTP_CHANNEL', '').strip().lower() == 'whatsapp' else 'sms'
+
+
 def normalise_phone(phone):
     """Keep a leading + and digits only. '+20 100 123 4567' -> '+201001234567'."""
     if not phone:
@@ -79,7 +84,7 @@ class JabjobOtp(models.Model):
         if send:
             self.env['jabjob.notification'].notify(
                 None, 'otp', f'Your JabJob code is {code}. It expires in {OTP_TTL_MINUTES} minutes.',
-                phone=phone, channel='sms', secret=code)
+                phone=phone, channel=otp_channel(), secret=code)
         return phone, code
 
     @api.model

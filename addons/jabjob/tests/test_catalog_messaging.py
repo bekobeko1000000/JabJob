@@ -122,6 +122,40 @@ class TestMessaging(TransactionCase):
         self.assertIn(b'To=whatsapp%3A%2B201001234570', req.data)
         self.assertEqual(msg.provider_ref, 'SM1')
 
+    def test_wapilot_gateway(self):
+        self.Param.set_param('jabjob.whatsapp_gateway', 'wapilot')
+        self.Param.set_param('jabjob.wapilot_token', 'wt')
+        self.Param.set_param('jabjob.wapilot_instance', 'jabjob1')
+        ok = FakeResponse({'success': True, 'message_id': 'd175'})
+        # QR instance: any text, chat id as number@c.us
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            msg = self.Outbox.notify(None, 'shortlist', 'You are shortlisted', phone='+201001234572')
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, 'https://api.wapilot.net/api/v2/jabjob1/send-message')
+        self.assertEqual(req.get_header('Token'), 'wt')
+        self.assertEqual(req.get_header('Idempotency-key'), f'jabjob-{msg.id}')
+        self.assertEqual(json.loads(req.data), {'chat_id': '201001234572@c.us', 'text': 'You are shortlisted'})
+        self.assertEqual((msg.state, msg.gateway, msg.provider_ref), ('sent', 'wapilot', 'd175'))
+        # Official instance: sign-in codes use the approved authentication template, sent first
+        self.Param.set_param('jabjob.wapilot_mode', 'official')
+        self.Param.set_param('jabjob.wapilot_otp_template', 'jabjob_login')
+        with patch.dict('os.environ', {'JABJOB_OTP_CHANNEL': 'whatsapp'}), \
+                patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            phone, code = self.env['jabjob.otp'].issue('+201001234573')
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, 'https://api.wapilot.net/api/v2/official/jabjob1/send-otp')
+        self.assertEqual(json.loads(req.data), {'chat_id': '201001234573', 'otp': code, 'priority': 0, 'template': {
+            'name': 'jabjob_login', 'language': {'code': 'en_US'}}})
+        stored = self.Outbox.search([('phone', '=', phone), ('kind', '=', 'otp')], limit=1)
+        self.assertEqual((stored.channel, stored.state), ('whatsapp', 'sent'))
+        self.assertNotIn(code, stored.body)
+        # A refusal is a failure, kept for retry
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=FakeResponse(
+                {'success': False, 'message': 'The WhatsApp connection is not ready to send messages.'})):
+            msg = self.Outbox.notify(None, 'shortlist', 'Hi', phone='+201001234574')
+        self.assertEqual(msg.state, 'failed')
+        self.assertIn('not ready', msg.error)
+
     def test_failure_falls_back_to_sms_and_retry(self):
         self.Param.set_param('jabjob.whatsapp_gateway', 'meta')  # not configured -> fails
         msg = self.Outbox.notify(None, 'test', 'Hello', phone='+201001234571')

@@ -16,6 +16,7 @@ export default function Login() {
   const [step, setStep] = useState<'phone' | 'code' | 'signup'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
+  const [channel, setChannel] = useState<'whatsapp' | 'sms'>('sms');
   const [devCode, setDevCode] = useState('');
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
@@ -44,8 +45,9 @@ export default function Login() {
 
   const requestCode = () =>
     run(async () => {
-      const out = await api<{ phone: string; debug_code?: string }>('/auth/otp/request', { phone });
+      const out = await api<{ phone: string; debug_code?: string; channel?: string }>('/auth/otp/request', { phone });
       setPhone(out.phone);
+      setChannel(out.channel === 'whatsapp' ? 'whatsapp' : 'sms');
       setDevCode(out.debug_code || '');
       if (out.debug_code) {
         // Test number (no SMS yet): use the code straight away, no code screen.
@@ -89,7 +91,9 @@ export default function Login() {
       )}
       {step === 'code' && (
         <form onSubmit={(e) => (e.preventDefault(), verify())}>
-          <p className="muted">{phone}</p>
+          <p className="muted">
+            {t(channel === 'whatsapp' ? 'code_sent_whatsapp' : 'code_sent_sms')} <bdi dir="ltr">{phone}</bdi>
+          </p>
           <label>
             {t('code')}
             <input

@@ -53,21 +53,21 @@ class JabjobNotification(models.Model):
             'channel': channel,
             'retryable': not secret,
         })
-        msg._deliver(text=body)
+        msg._deliver(text=body, secret=secret)
         return msg
 
-    def _deliver(self, text=None):
+    def _deliver(self, text=None, secret=None):
         fallback = messaging.setting(self.env, 'sms_fallback') in ('1', 'True', 'true')
         for msg in self:
             body = text if text is not None else msg.body
             msg.attempts += 1
             try:
-                name, ref = messaging.send(self.env, msg.channel, msg.phone, body, msg.kind, msg.id)
+                name, ref = messaging.send(self.env, msg.channel, msg.phone, body, msg.kind, msg.id, secret=secret)
             except messaging.GatewayError as e:
                 _logger.warning('JabJob %s message %s failed: %s', msg.channel, msg.id, e)
                 if msg.channel == 'whatsapp' and fallback:
                     try:
-                        name, ref = messaging.send(self.env, 'sms', msg.phone, body, msg.kind, msg.id)
+                        name, ref = messaging.send(self.env, 'sms', msg.phone, body, msg.kind, msg.id, secret=secret)
                         msg.write({'state': 'sent', 'channel': 'sms', 'gateway': name, 'provider_ref': ref,
                                    'sent_at': fields.Datetime.now(), 'error': 'WhatsApp failed, sent by SMS: %s' % e})
                         continue
