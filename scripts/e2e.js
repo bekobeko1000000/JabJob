@@ -205,6 +205,12 @@ async function record(page, seconds) {
   await emp.click('.segmented button:nth-child(2)');
   await shot(emp, '15-employer-plan');
 
+  // Account page and the privacy policy (store requirements)
+  await cand.goto(`${BASE}/account`);
+  await cand.waitForSelector('button:has-text("Delete account")');
+  await cand.click('a:has-text("Privacy policy")');
+  await cand.waitForSelector('h2:has-text("Privacy policy")');
+
   // Public job link page
   const anon = await mk();
   await anon.goto(shareLink);

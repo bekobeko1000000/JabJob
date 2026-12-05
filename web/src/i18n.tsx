@@ -149,6 +149,13 @@ const en = {
   pay_paid: 'Paid',
   pay_failed: 'Failed',
   pay_refunded: 'Refunded',
+  account: 'Account',
+  privacy: 'Privacy policy',
+  terms: 'Terms of use',
+  delete_account: 'Delete account',
+  delete_account_info: 'Deletes your videos, your profile and your name and number from applications. This cannot be undone.',
+  delete_type: 'Type DELETE to confirm',
+  delete_now: 'Delete my account',
 };
 
 type Key = keyof typeof en;
@@ -276,6 +283,13 @@ const ar: Partial<Record<Key, string>> = {
   pay_paid: 'مدفوع',
   pay_failed: 'فشل',
   pay_refunded: 'مسترد',
+  account: 'حسابي',
+  privacy: 'سياسة الخصوصية',
+  terms: 'شروط الاستخدام',
+  delete_account: 'امسح الحساب',
+  delete_account_info: 'هيتمسح الفيديوهات والبروفايل واسمك ورقمك من الطلبات. مش هتقدر ترجّعه.',
+  delete_type: 'اكتب DELETE للتأكيد',
+  delete_now: 'امسح حسابي',
 };
 
 type Lang = 'en' | 'ar';

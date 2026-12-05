@@ -51,6 +51,7 @@ class JabjobOtp(models.Model):
     attempts = fields.Integer(default=0)
     used = fields.Boolean(default=False)
     ip = fields.Char('Requested from', index=True)
+    sent = fields.Boolean('Sent by message', default=True)
 
     def _hash(self, phone, code):
         secret = self.env['ir.config_parameter'].sudo().get_param('database.secret', 'jabjob')
@@ -65,11 +66,14 @@ class JabjobOtp(models.Model):
         """
         phone = normalise_phone(phone)
         hour_ago = fields.Datetime.now() - timedelta(hours=1)
-        if self.sudo().search_count([('phone', '=', phone), ('create_date', '>=', hour_ago)]) >= OTP_MAX_PER_HOUR:
-            raise UserError('Too many codes requested. Please wait a while and try again.')
-        if ip and self.sudo().search_count([('ip', '=', ip), ('create_date', '>=', hour_ago)]) >= OTP_MAX_PER_IP_HOUR:
-            raise UserError('Too many codes requested. Please wait a while and try again.')
         if send:
+            # Limits count only real messages (they cost money and can be abused); test numbers
+            # get their code on screen and are not limited.
+            sent = [('create_date', '>=', hour_ago), ('sent', '=', True)]
+            if self.sudo().search_count([('phone', '=', phone)] + sent) >= OTP_MAX_PER_HOUR:
+                raise UserError('Too many codes requested. Please wait a while and try again.')
+            if ip and self.sudo().search_count([('ip', '=', ip)] + sent) >= OTP_MAX_PER_IP_HOUR:
+                raise UserError('Too many codes requested. Please wait a while and try again.')
             countries = [c.strip().lstrip('+') for c in
                          os.environ.get('JABJOB_SMS_COUNTRIES', '20,971').split(',') if c.strip()]
             if countries and not any(phone.startswith('+' + c) for c in countries):
@@ -80,6 +84,7 @@ class JabjobOtp(models.Model):
             'code_hash': self._hash(phone, code),
             'expires': fields.Datetime.now() + timedelta(minutes=OTP_TTL_MINUTES),
             'ip': ip,
+            'sent': bool(send),
         })
         if send:
             self.env['jabjob.notification'].notify(

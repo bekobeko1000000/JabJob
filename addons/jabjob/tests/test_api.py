@@ -192,3 +192,21 @@ class TestApi(HttpCase):
         res = self.url_open('/api/jabjob/auth/otp/request', data=json.dumps({'phone': '+971500000000'}),
                             headers={'Content-Type': 'application/json'})
         self.assertEqual(res.status_code, 403)
+
+    def test_delete_account(self):
+        self.login('+201000000611', role='candidate', name='Delete Me', consent=True)
+        user = self.env['res.users'].search([('login', '=', '+201000000611')])
+        cand = self.env['jabjob.candidate'].search([('user_id', '=', user.id)])
+        status, out = self.call('/auth/delete-account', {'confirm': 'nope'})
+        self.assertEqual(status, 400)
+        status, out = self.call('/auth/delete-account', {'confirm': 'DELETE'})
+        self.assertEqual(status, 200, out)
+        user.invalidate_recordset()
+        self.assertFalse(user.active)
+        self.assertTrue(user.login.startswith('deleted-'))
+        self.assertEqual(user.partner_id.name, 'Deleted user')
+        self.assertFalse(user.partner_id.phone)
+        self.assertFalse(cand.with_context(active_test=False).active)
+        # The number can sign up again as a new person
+        out = self.login('+201000000611', role='candidate', name='Back Again', consent=True)
+        self.assertEqual(out['user']['name'], 'Back Again')

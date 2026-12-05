@@ -19,6 +19,8 @@ import JobOverview from './pages/employer/JobOverview';
 import Deck from './pages/employer/Deck';
 import Shortlist from './pages/employer/Shortlist';
 import EmployerPlan from './pages/employer/Plan';
+import Account from './pages/Account';
+import { Privacy, Terms } from './pages/Legal';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
   const { me, loading } = useAuth();
@@ -37,6 +39,9 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/switch" element={<SwitchRole />} />
         <Route path="/jobs" element={<FindJobs />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/j/:token" element={<JobLink />} />
         <Route path="/card/:slug" element={<SkillCard />} />
 

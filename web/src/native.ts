@@ -26,6 +26,12 @@ export function inApp(): boolean {
   return isAppShell() || !!sessionStorage.getItem(APP_ORIGIN_KEY);
 }
 
+/** Plans are sold on the website only: both stores require their own billing for digital
+ * purchases inside apps, so the installed app hides prices and checkout. */
+export function hidePlanSales(): boolean {
+  return inApp();
+}
+
 export function savedServer(): string {
   return localStorage.getItem(SERVER_KEY) || DEFAULT_SERVER;
 }

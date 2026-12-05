@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useI18n } from '../../i18n';
+import { hidePlanSales } from '../../native';
 
 interface Plan {
   code: string;
@@ -110,6 +111,7 @@ export default function EmployerPlan() {
         </div>
       )}
 
+      {!hidePlanSales() && (<>
       <div className="segmented" role="tablist">
         {['1', '3', '12'].map((m) => (
           <button key={m} role="tab" aria-selected={months === m} className={months === m ? 'on' : ''} onClick={() => setMonths(m)}>
@@ -150,6 +152,7 @@ export default function EmployerPlan() {
         })}
       </div>
       {info.vat_percent > 0 && <p className="muted small">{t('plan_vat').replace('{n}', String(info.vat_percent))}</p>}
+      </>)}
       {error && <p className="error">{error}</p>}
 
       {info.payments.length > 0 && (

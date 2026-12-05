@@ -1,0 +1,161 @@
+name: Store release
+
+# Builds signed store versions of the JabJob app and sends them to the stores' test tracks:
+#  - Android: an AAB signed with the upload key, sent to Google Play's internal testing track.
+#  - iOS: an IPA signed through App Store Connect, sent to TestFlight.
+# Run it from the Actions tab ("Run workflow"). Store review and release to the public stay a
+# manual step in Play Console / App Store Connect.
+#
+# Repository secrets (Settings > Secrets and variables > Actions), see README "Store releases":
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, PLAY_SERVICE_ACCOUNT_JSON
+#   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8, APPLE_TEAM_ID
+# A platform whose secrets are missing still builds (unsigned / not uploaded), so the run shows
+# what is left to set up.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version shown in the stores, e.g. 1.0.0'
+        required: true
+        default: '1.0.0'
+      platforms:
+        description: 'android, ios or both'
+        required: true
+        default: 'both'
+      play_track:
+        description: 'Google Play track: internal, alpha, beta or production'
+        required: true
+        default: 'internal'
+
+env:
+  APP_SERVER_URL: ${{ vars.APP_SERVER_URL || 'https://app.jabjobs.com' }}
+
+jobs:
+  android:
+    if: inputs.platforms != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: web
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            web/android/*.gradle*
+            web/android/app/*.gradle*
+            web/android/gradle/wrapper/gradle-wrapper.properties
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_APP_SERVER_URL: ${{ env.APP_SERVER_URL }}
+      - run: npx cap sync android
+      - name: Upload key
+        if: env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "JABJOB_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Build AAB
+        working-directory: web/android
+        env:
+          JABJOB_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          JABJOB_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          JABJOB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Every run gets a higher version code than the last (Play requires it)
+          JABJOB_VERSION_CODE: ${{ github.run_number }}${{ github.run_attempt }}
+          JABJOB_VERSION_NAME: ${{ inputs.version }}
+        run: ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jabjob-android-${{ inputs.version }}
+          path: web/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+      - name: Send to Google Play
+        if: env.HAS_KEY == 'true' && env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.jabjob.app
+          releaseFiles: web/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.play_track }}
+          # Until the store listing is approved Google only accepts draft releases
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+      - name: What is missing
+        if: env.HAS_KEY != 'true' || env.HAS_PLAY != 'true'
+        run: |
+          echo "::warning::Built but not sent to Google Play. Missing secrets:${{ env.HAS_KEY != 'true' && ' ANDROID_KEYSTORE_BASE64/ANDROID_KEYSTORE_PASSWORD/ANDROID_KEY_ALIAS' || '' }}${{ env.HAS_PLAY != 'true' && ' PLAY_SERVICE_ACCOUNT_JSON' || '' }}"
+
+  ios:
+    if: inputs.platforms != 'android'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
+    env:
+      HAS_ASC: ${{ secrets.APPSTORE_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_APP_SERVER_URL: ${{ env.APP_SERVER_URL }}
+      - run: npx cap sync ios
+      - name: Build without signing (secrets missing)
+        if: env.HAS_ASC != 'true'
+        working-directory: web/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          echo "::warning::Built but not signed or sent to TestFlight. Missing secrets: APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8, APPLE_TEAM_ID"
+      - name: Archive and send to TestFlight
+        if: env.HAS_ASC == 'true'
+        working-directory: web/ios/App
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s' "$KEY_P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="${{ inputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" \
+            "${AUTH[@]}" archive
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          rm -f "$KEY"

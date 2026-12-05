@@ -63,6 +63,29 @@ temporary HTTPS address with a tunnel, for example
 `cloudflared tunnel --url http://localhost:8080` (free, no account), then open the printed
 `https://….trycloudflare.com` address in the phone's browser or enter it in the app.
 
+### Store releases (Google Play and App Store)
+
+The **Store release** workflow (Actions tab → Store release → Run workflow) builds signed store versions
+and sends them to Google Play's internal testing track and to TestFlight. Release to the public stays a
+button in Play Console / App Store Connect. Listing texts, privacy answers and review notes are in
+[store/listing.md](store/listing.md); privacy policy and terms are at `/privacy` and `/terms`, and
+accounts can be deleted in the app (Account → Delete account), as both stores require.
+
+One-time setup, as repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Where it comes from |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` | Run `scripts/make-android-upload-key.sh` on any machine with Docker; it prints them. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud service account with a JSON key, invited in Play Console → Users and permissions with "Release to testing tracks". |
+| `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` | App Store Connect → Users and Access → Integrations → App Store Connect API → Team key with the **Admin** role (needed to create the signing certificate). `APPSTORE_KEY_P8` is the whole .p8 file. |
+| `APPLE_TEAM_ID` | developer.apple.com → Membership → Team ID. |
+
+Before the first run: create the app in Play Console (package `com.jabjob.app`) and in App Store
+Connect (bundle id `com.jabjob.app`, registered under Identifiers). Google only accepts API uploads
+after the first AAB was uploaded by hand: download it from the first run's artifacts and upload it
+in Play Console → Testing → Internal testing. Plans are sold on the website only; the installed app
+hides prices and checkout, as both stores require their own billing for in-app digital purchases.
+
 ## Deploy to production (jabjobs.com)
 
 Everything runs on one server:

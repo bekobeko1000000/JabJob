@@ -28,6 +28,9 @@ export default function Landing() {
         </Link>
       </div>
       <p><Link to="/jobs" className="btn block">🔎 {t('browse_jobs')}</Link></p>
+      <p className="center small muted legal-links">
+        <Link to="/privacy">{t('privacy')}</Link> · <Link to="/terms">{t('terms')}</Link>
+      </p>
     </div>
   );
 }

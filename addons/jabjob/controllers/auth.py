@@ -145,6 +145,17 @@ class JabjobAuth(http.Controller):
         partner.jabjob_role = role
         return _me()
 
+    @route('/auth/delete-account', methods=['POST'])
+    @api
+    def delete_account(self):
+        data = body()
+        if data.get('confirm') != 'DELETE':
+            raise ApiError('Type DELETE to confirm.')
+        user = request.env.user
+        request.session.logout(keep_db=True)
+        user.sudo().jabjob_delete_account()
+        return {'ok': True}
+
     @route('/auth/logout', methods=['POST'], auth='public')
     @api
     def logout(self):

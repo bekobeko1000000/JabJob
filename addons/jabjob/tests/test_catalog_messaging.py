@@ -92,12 +92,19 @@ class TestMessaging(TransactionCase):
         before = self.Outbox.search_count([])
         Otp.issue('+447700900124', send=False)
         self.assertEqual(self.Outbox.search_count([]), before)
-        # At most 20 codes an hour from one address
+        # At most 20 codes an hour from one address, 5 per phone (real messages only)
         for i in range(20):
-            Otp.issue(f'+2010012{i:05d}', ip='203.0.113.9', send=False)
+            Otp.issue(f'+2010012{i:05d}', ip='203.0.113.9')
         with self.assertRaises(UserError):
-            Otp.issue('+201009999999', ip='203.0.113.9', send=False)
-        Otp.issue('+201009999999', ip='203.0.113.10', send=False)
+            Otp.issue('+201009999999', ip='203.0.113.9')
+        Otp.issue('+201009999999', ip='203.0.113.10')
+        for i in range(5):
+            Otp.issue('+201008888888', ip=f'203.0.114.{i}')
+        with self.assertRaises(UserError):
+            Otp.issue('+201008888888', ip='203.0.114.9')
+        # Test numbers (code on screen) are not limited
+        for i in range(25):
+            Otp.issue('+201007777777', ip='203.0.113.9', send=False)
 
     def test_webhook_gateway(self):
         self.Param.set_param('jabjob.sms_gateway', 'webhook')
