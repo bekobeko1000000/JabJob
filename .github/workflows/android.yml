@@ -7,7 +7,7 @@ name: Android app
 
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
     paths: ['web/**', '.github/workflows/android.yml']
   pull_request:
     paths: ['web/**', '.github/workflows/android.yml']
@@ -31,6 +31,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Cache Gradle downloads: fewer requests to Maven Central, which rate-limits (HTTP 429).
+          cache: gradle
+          cache-dependency-path: |
+            web/android/*.gradle*
+            web/android/app/*.gradle*
+            web/android/gradle/wrapper/gradle-wrapper.properties
       # The ubuntu-latest image already has the Android SDK (ANDROID_HOME); Gradle
       # installs any missing platform it needs.
       - run: npm ci
