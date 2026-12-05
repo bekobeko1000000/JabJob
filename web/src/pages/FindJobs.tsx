@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, type Job } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n } from '../i18n';
+import { PageSkeleton } from '../components/ui';
 
 type ListedJob = Job & { match?: boolean };
 
@@ -53,7 +54,7 @@ export default function FindJobs() {
           {catalog?.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
         </select>
       </div>
-      {jobs === null && <div className="center muted">…</div>}
+      {jobs === null && <PageSkeleton />}
       {jobs?.length === 0 && <p className="muted">{t('no_jobs_found')}</p>}
       <div className="grid">
         {jobs?.map((j) => (

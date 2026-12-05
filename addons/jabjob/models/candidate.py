@@ -79,7 +79,7 @@ class JabjobCandidate(models.Model):
             return existing
         vesume = vesume or candidate.vesume_for_role(job.jabjob_role_id)
         score, _reasons = matching.score(candidate, job)
-        return Applicant.create({
+        app = Applicant.create({
             'partner_id': candidate.partner_id.id,
             'partner_name': candidate.name,
             'job_id': job.id,
@@ -91,6 +91,11 @@ class JabjobCandidate(models.Model):
             'stage_id': self.env['hr.applicant']._jj_stage(stage_key).id,
             'salary_expected': candidate.pay_max or candidate.pay_min or 0.0,
         })
+        if origin == 'applied' and job.employer_id:
+            self.env['jabjob.inbox'].post_employer(
+                job.employer_id, 'new_applicant', link=f'/employer/jobs/{job.id}/deck', applicant=app,
+                push=True, values={'name': candidate.name, 'job': job.name})
+        return app
 
     @api.model
     def card_for_employer(self, candidate, job=None):

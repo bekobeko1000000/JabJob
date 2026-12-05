@@ -45,11 +45,17 @@ class JabjobSlot(models.Model):
             'description': 'Video call' if self.mode == 'video' else 'In person interview',
         })
         self.write({'applicant_id': applicant.id, 'event_id': event.id})
+        lang = texts.lang_of(applicant.partner_id)
         self.env['jabjob.notification'].notify(
             applicant.partner_id, 'round2_booked',
-            texts.text('round2_booked', texts.lang_of(applicant.partner_id), job=job.name,
-                       when=fields.Datetime.to_string(self.start), location=self.location or ''),
+            texts.text('round2_booked', lang, job=job.name,
+                       when=texts.when(self.start, lang), location=self.location or ''),
             applicant=applicant)
+        if job.employer_id:
+            self.env['jabjob.inbox'].post_employer(
+                job.employer_id, 'slot_booked', link='/employer/calendar', applicant=applicant, push=True,
+                values={'name': applicant.partner_name, 'job': job.name,
+                        'when': lambda lg: texts.when(self.start, lg)})
 
     def release(self):
         for slot in self:

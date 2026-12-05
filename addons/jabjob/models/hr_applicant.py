@@ -46,6 +46,7 @@ class HrApplicant(models.Model):
     employer_notes = fields.Text()
     round2_invited_date = fields.Datetime()
     hired_date = fields.Datetime(index=True)
+    viewed_date = fields.Datetime('First seen by the employer')
     jabjob_status = fields.Selection(CANDIDATE_STATUS, compute='_compute_jabjob_status',
                                      string='Candidate status')
 
@@ -129,6 +130,10 @@ class HrApplicant(models.Model):
             if app.jabjob_missing_questions():
                 raise UserError('Please answer every question before sending.')
             app.write({'stage_id': self._jj_stage('answered').id, 'answers_date': fields.Datetime.now()})
+            if app.job_id.employer_id:
+                self.env['jabjob.inbox'].post_employer(
+                    app.job_id.employer_id, 'answers_in', link=f'/employer/jobs/{app.job_id.id}/shortlist',
+                    applicant=app, push=True, values={'name': app.partner_name, 'job': app.job_id.name})
 
     def jabjob_rate(self, rating=None, notes=None):
         vals = {}

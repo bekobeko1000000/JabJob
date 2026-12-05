@@ -139,6 +139,11 @@ class JabjobEmployerApi(http.Controller):
             card = Candidate.card_for_employer(cand.with_context(**lang_ctx), job.with_context(**lang_ctx))
             card['applied'] = applied
             cards.append(card)
+        # "Seen by the employer" on the candidate's application timeline (first look only)
+        if cards:
+            request.env['hr.applicant'].sudo().search([
+                ('job_id', '=', job.id), ('jabjob_candidate_id', 'in', [c['id'] for c in cards[:3]]),
+                ('viewed_date', '=', False)]).write({'viewed_date': fields.Datetime.now()})
         return {'total': total, 'cards': cards}
 
     @route('/employer/jobs/<int:job_id>/swipe', methods=['POST'])

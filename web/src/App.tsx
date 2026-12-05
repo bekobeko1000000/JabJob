@@ -21,13 +21,23 @@ import Shortlist from './pages/employer/Shortlist';
 import EmployerPlan from './pages/employer/Plan';
 import Account from './pages/Account';
 import { Privacy, Terms } from './pages/Legal';
+import Inbox from './pages/Inbox';
+import { PageSkeleton } from './components/ui';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
   const { me, loading } = useAuth();
   const loc = useLocation();
-  if (loading) return <div className="center muted">…</div>;
+  if (loading) return <PageSkeleton />;
   if (!me) return <Navigate to={`/login?as=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (me.role !== role) return <Navigate to={me.role === 'employer' ? '/employer' : '/me'} replace />;
+  return <>{children}</>;
+}
+
+function Signed({ children }: { children: ReactNode }) {
+  const { me, loading } = useAuth();
+  const loc = useLocation();
+  if (loading) return <PageSkeleton />;
+  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   return <>{children}</>;
 }
 
@@ -42,6 +52,7 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/inbox" element={<Signed><Inbox /></Signed>} />
         <Route path="/j/:token" element={<JobLink />} />
         <Route path="/card/:slug" element={<SkillCard />} />
 

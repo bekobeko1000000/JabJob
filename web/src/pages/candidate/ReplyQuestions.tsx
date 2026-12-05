@@ -4,6 +4,7 @@ import { api, uploadVideo, type Application, type UploadInstructions, type Video
 import Recorder, { type Take } from '../../components/Recorder';
 import VideoPlayer from '../../components/VideoPlayer';
 import { useI18n } from '../../i18n';
+import { PageSkeleton } from '../../components/ui';
 
 // Screen C7: video reply mode. Each employer question is shown on screen;
 // retakes are allowed before sending.
@@ -31,7 +32,7 @@ export default function ReplyQuestions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (!app) return <div className="center muted">…</div>;
+  if (!app) return <PageSkeleton />;
   const q = app.questions[index];
   const allAnswered = app.questions.every((x) => x.answer);
 

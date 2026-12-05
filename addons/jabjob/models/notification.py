@@ -55,8 +55,19 @@ class JabjobNotification(models.Model):
         })
         msg._deliver(text=body, secret=secret)
         if partner and not secret:
-            self.env['jabjob.push.device'].sudo().notify_partner(partner, kind, body)
+            # The bell in the app, and a push to the person's phones
+            link = self._link_for(kind, applicant)
+            inbox = self.env['jabjob.inbox'].sudo().post_partner(partner, kind, body, link=link, applicant=applicant)
+            self.env['jabjob.push.device'].sudo().notify_partner(
+                partner, kind, body, title=inbox[:1].title or None, path=link)
         return msg
+
+    @api.model
+    def _link_for(self, kind, applicant=None):
+        if applicant and kind in ('questions', 'round2', 'round2_booked', 'hired', 'not_selected', 'shortlisted',
+                                  'interview_reminder'):
+            return f'/me/applications/{applicant.id}'
+        return {'payment': '/employer/plan', 'video_hidden': '/me/vesumes'}.get(kind, '/inbox')
 
     def _deliver(self, text=None, secret=None):
         fallback = messaging.setting(self.env, 'sms_fallback') in ('1', 'True', 'true')

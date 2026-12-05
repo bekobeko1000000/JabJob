@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useI18n } from '../../i18n';
 import { hidePlanSales } from '../../native';
+import { PageSkeleton } from '../../components/ui';
 
 interface Plan {
   code: string;
@@ -75,7 +76,7 @@ export default function EmployerPlan() {
     }
   };
 
-  if (!info) return <div className="page"><p className="muted">…</p></div>;
+  if (!info) return <PageSkeleton />;
   const current = info.plan;
   const until = info.until ? new Date(info.until).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB') : null;
   return (

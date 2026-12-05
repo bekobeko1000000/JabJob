@@ -4,6 +4,7 @@ import { api, type Level, type Profile as P } from '../../api';
 import { useAuth } from '../../auth';
 import { Chips } from '../../components/Chips';
 import { label, useI18n, tr } from '../../i18n';
+import { PageSkeleton } from '../../components/ui';
 
 // Screen C3: skill tags. Takes under a minute.
 export default function Profile() {
@@ -27,7 +28,7 @@ export default function Profile() {
   }, [catalog, p]);
   const isCasting = !!catalog?.roles.some((r) => r.is_casting && p?.role_ids.includes(r.id));
 
-  if (!catalog || !p) return <div className="center muted">…</div>;
+  if (!catalog || !p) return <PageSkeleton />;
   const set = (patch: Partial<P>) => {
     setSaved(false);
     setP({ ...p, ...patch });

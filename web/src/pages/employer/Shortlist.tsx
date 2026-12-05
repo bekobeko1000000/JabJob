@@ -5,6 +5,7 @@ import { api, type CandidateStatus, type EmployerApplicant, type Job } from '../
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr, type Key } from '../../i18n';
+import { PageSkeleton } from '../../components/ui';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -58,7 +59,7 @@ export default function Shortlist() {
       setApps((as) => as.map((x) => (x.id === a.id ? { ...x, ...o.applicant } : x))),
     );
 
-  if (!job) return <div className="center muted">…</div>;
+  if (!job) return <PageSkeleton />;
   return (
     <div className="page">
       <div className="page-head">

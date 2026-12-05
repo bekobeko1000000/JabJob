@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { api, type Job } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
+import { PageSkeleton } from '../../components/ui';
 
 const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -35,7 +36,7 @@ export default function JobOverview() {
     if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link + '?src=qr', { width: 180, margin: 1 });
   }, [link]);
 
-  if (!job) return <div className="center muted">…</div>;
+  if (!job) return <PageSkeleton />;
   const c = job.counts || {};
 
   const save = async () => {

@@ -88,6 +88,22 @@ export interface Me {
   onboarded?: boolean;
   /** The other side (candidate/employer) is set up: switching needs no questions. */
   other_role_ready?: boolean;
+  /** Unread notifications. */
+  unread?: number;
+  /** Unread chat messages. */
+  unread_chats?: number;
+  photo_url?: string | null;
+}
+
+export interface InboxItem {
+  id: number;
+  kind: string;
+  icon: string;
+  title: string;
+  body: string;
+  link: string;
+  read: boolean;
+  date: string;
 }
 
 export interface Hints {

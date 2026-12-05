@@ -27,4 +27,13 @@
         <field name="interval_type">hours</field>
         <field name="active" eval="True"/>
     </record>
+    <record id="cron_inbox_clean" model="ir.cron">
+        <field name="name">JabJob: delete in-app notifications older than 6 months</field>
+        <field name="model_id" ref="model_jabjob_inbox"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_clean()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

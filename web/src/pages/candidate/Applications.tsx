@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Application } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
+import { PageSkeleton } from '../../components/ui';
 
 const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -22,7 +23,7 @@ export default function Applications() {
       setError(e.message);
     }
   };
-  if (!apps) return <div className="center muted">…</div>;
+  if (!apps) return <PageSkeleton />;
   return (
     <div className="page narrow-page">
       <h2>{t('my_applications')}</h2>

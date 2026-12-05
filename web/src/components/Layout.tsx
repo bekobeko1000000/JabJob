@@ -1,79 +1,157 @@
-import type { ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { api } from '../api';
-import { hidePlanSales } from '../native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  Bell, Briefcase, CalendarDays, ClipboardList, House, LayoutDashboard, MessageCircle, Building2, Search, User,
+  Languages, RefreshCw,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
-import { useI18n } from '../i18n';
+import { useI18n, type Key } from '../i18n';
+import { haptic } from '../theme';
+import { Avatar } from './ui';
 import { LogoMark, Wordmark } from './Logo';
 
-type Tab = { to: string; icon: string; label: string; end?: boolean };
+type Tab = { to: string; icon: LucideIcon; label: Key; end?: boolean; badge?: number };
+
+export function tabsFor(role: string | undefined, unreadChats = 0): Tab[] {
+  if (role === 'candidate')
+    return [
+      { to: '/me', icon: House, label: 'tab_home', end: true },
+      { to: '/jobs', icon: Search, label: 'find_jobs' },
+      { to: '/me/applications', icon: ClipboardList, label: 'tab_applications' },
+      { to: '/messages', icon: MessageCircle, label: 'tab_messages', badge: unreadChats },
+      { to: '/me/profile', icon: User, label: 'tab_profile' },
+    ];
+  if (role === 'employer')
+    return [
+      { to: '/employer', icon: LayoutDashboard, label: 'tab_dashboard', end: true },
+      { to: '/employer/jobs', icon: Briefcase, label: 'my_jobs' },
+      { to: '/employer/calendar', icon: CalendarDays, label: 'tab_calendar' },
+      { to: '/messages', icon: MessageCircle, label: 'tab_messages', badge: unreadChats },
+      { to: '/employer/company', icon: Building2, label: 'tab_company' },
+    ];
+  return [];
+}
+
+// Full-screen tasks (swiping, recording, answering, a chat) hide the bottom tabs on phones.
+const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|^\/messages\/\d+/;
+// Pages where pulling down must not reload (own gestures or unsaved input).
+const NO_PULL = /\/deck$|\/vesume\/new$|\/answer$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { me, refresh } = useAuth();
-  const nav = useNavigate();
-  // One phone, both sides: an employer can try the candidate side and back.
-  const other = me?.role === 'candidate' ? 'employer' : me?.role === 'employer' ? 'candidate' : null;
-  const switchRole = async () => {
-    if (!other) return;
-    if (!me?.other_role_ready) return nav(`/switch?to=${other}`);
-    await api('/auth/role', { role: other });
-    const now = await refresh();
-    nav(now?.role === 'employer' ? '/employer' : now?.onboarded ? '/me' : '/me/profile?welcome=1');
-  };
+  const { me, unread } = useAuth();
   const { t, lang, setLang } = useI18n();
   const { pathname } = useLocation();
-  // Full-screen tasks (swiping, recording, answering) hide the bottom tabs on phones.
-  const focus = /\/deck$|\/vesume\/new$|\/answer$/.test(pathname);
-  const tabs: Tab[] =
-    me?.role === 'candidate'
-      ? [
-          { to: '/jobs', icon: '🔎', label: t('find_jobs') },
-          { to: '/me', icon: '🎥', label: t('my_vesumes'), end: true },
-          { to: '/me/applications', icon: '📋', label: t('my_applications') },
-          { to: '/me/profile', icon: '🏷️', label: t('my_tags') },
-        ]
-      : me?.role === 'employer'
-        ? [{ to: '/employer', icon: '💼', label: t('my_jobs'), end: true }, { to: '/employer/jobs/new', icon: '💬', label: t('new_job') }, ...(hidePlanSales() ? [] : [{ to: '/employer/plan', icon: '💳', label: t('plan_menu') }])]
-        : [];
+  const focus = FOCUS.test(pathname);
+  const tabs = tabsFor(me?.role, me?.unread_chats || 0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const pull = usePullToRefresh(!NO_PULL.test(pathname), () => {
+    haptic(15);
+    setRefreshKey((k) => k + 1);
+  });
+
+  // A new screen starts at the top, like in a native app
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
-    <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '')}>
+    <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '') + (focus ? ' focus-mode' : '')}>
       <header className="topbar">
-        <Link to={me ? (me.role === 'employer' ? '/employer' : '/me') : '/'} className="brand">
+        <Link to={me ? (me.role === 'employer' ? '/employer' : '/me') : '/'} className="brand" aria-label="JabJob">
           <LogoMark size={30} />
           <Wordmark height={17} />
         </Link>
         <nav className="top-nav">
           {tabs.map((x) => (
-            <NavLink key={x.to} to={x.to} end={x.end}>{x.label}</NavLink>
+            <NavLink key={x.to} to={x.to} end={x.end}>
+              <x.icon size={17} />
+              {t(x.label)}
+              {!!x.badge && <span className="dot-badge">{x.badge}</span>}
+            </NavLink>
           ))}
         </nav>
         <div className="topbar-right">
-          <button className="link" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>
-            {lang === 'en' ? 'عربي' : 'English'}
+          <button className="icon-btn" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} title={lang === 'en' ? 'عربي' : 'English'}>
+            <Languages size={20} />
+            <span className="icon-btn-text">{lang === 'en' ? 'عربي' : 'EN'}</span>
           </button>
-          {other && (
-            <button className="link switch" onClick={switchRole} title={t(other === 'employer' ? 'switch_to_employer' : 'switch_to_candidate')}>
-              ⇄ {t(other === 'employer' ? 'employer_short' : 'candidate_short')}
-            </button>
-          )}
           {me && (
-            <NavLink className="link" to="/account">
-              {t('account')}
+            <NavLink to="/inbox" className="icon-btn bell" title={t('notifications')} aria-label={t('notifications')}>
+              <Bell size={21} />
+              {unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}
             </NavLink>
+          )}
+          {me ? (
+            <NavLink to="/account" className="avatar-btn" title={t('account')} aria-label={t('account')}>
+              <Avatar name={me.name} src={me.photo_url} size={32} />
+            </NavLink>
+          ) : (
+            <Link to="/login" className="btn small-btn primary">{t('sign_in')}</Link>
           )}
         </div>
       </header>
-      <main>{children}</main>
+      {pull.distance > 0 && (
+        <div className="pull-indicator" style={{ height: pull.distance }}>
+          <RefreshCw size={20} className={pull.ready ? 'ready' : ''} style={{ transform: `rotate(${pull.distance * 3}deg)` }} />
+        </div>
+      )}
+      <main key={refreshKey}>
+        <div className="page-anim" key={pathname}>{children}</div>
+      </main>
       {tabs.length > 0 && !focus && (
         <nav className="tabbar">
           {tabs.map((x) => (
-            <NavLink key={x.to} to={x.to} end={x.end}>
-              <span className="tab-icon">{x.icon}</span>
-              <span>{x.label}</span>
+            <NavLink key={x.to} to={x.to} end={x.end} onClick={() => haptic(8)}>
+              <span className="tab-icon">
+                <x.icon size={22} strokeWidth={2} />
+                {!!x.badge && <span className="badge">{x.badge}</span>}
+              </span>
+              <span className="tab-label">{t(x.label)}</span>
             </NavLink>
           ))}
         </nav>
       )}
     </div>
   );
+}
+
+/** Pull down at the top of a page to reload it (phones). */
+function usePullToRefresh(enabled: boolean, onRefresh: () => void) {
+  const [distance, setDistance] = useState(0);
+  const start = useRef<number | null>(null);
+  const dist = useRef(0);
+  const cb = useRef(onRefresh);
+  cb.current = onRefresh;
+  useEffect(() => {
+    if (!enabled) return;
+    const down = (e: TouchEvent) => {
+      start.current = window.scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+    };
+    const move = (e: TouchEvent) => {
+      if (start.current === null) return;
+      const dy = e.touches[0].clientY - start.current;
+      if (dy <= 0 || window.scrollY > 0) {
+        if (dist.current) setDistance((dist.current = 0));
+        return;
+      }
+      dist.current = Math.min(90, dy * 0.45);
+      setDistance(dist.current);
+    };
+    const up = () => {
+      if (dist.current > 60) cb.current();
+      start.current = null;
+      dist.current = 0;
+      setDistance(0);
+    };
+    window.addEventListener('touchstart', down, { passive: true });
+    window.addEventListener('touchmove', move, { passive: true });
+    window.addEventListener('touchend', up);
+    return () => {
+      window.removeEventListener('touchstart', down);
+      window.removeEventListener('touchmove', move);
+      window.removeEventListener('touchend', up);
+    };
+  }, [enabled]);
+  return { distance, ready: distance > 60 };
 }
