@@ -19,6 +19,13 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; t
   curl -fsSL https://get.docker.com | sh
 fi
 
+# Small servers: add 2 GB of swap so image builds and Odoo don't run out of memory
+if [ "$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)" -lt 3500 ] && [ "$(awk '/SwapTotal/{print $2}' /proc/meminfo)" = 0 ]; then
+  echo "==> Adding 2 GB swap"
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 # 2. Settings and secrets (deploy/.env)
 rand() { openssl rand -hex 24; }
 if [ ! -f .env ]; then
