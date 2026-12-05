@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 from ..services import texts
 
@@ -19,6 +19,8 @@ class JabjobSlot(models.Model):
     location = fields.Char(help='Address or video call link.')
     applicant_id = fields.Many2one('hr.applicant', ondelete='set null', index=True)
     event_id = fields.Many2one('calendar.event', ondelete='set null')
+    reminded_day = fields.Boolean(help='Reminder sent the day before.')
+    reminded_soon = fields.Boolean(help='Reminder sent two hours before.')
 
     def to_api(self):
         self.ensure_one()
@@ -62,3 +64,47 @@ class JabjobSlot(models.Model):
             if slot.event_id:
                 slot.event_id.sudo().unlink()
         self.write({'applicant_id': False, 'event_id': False})
+
+    @api.model
+    def _cron_reminders(self):
+        """WhatsApp/push reminders to the candidate (and the bell for the employer team):
+        the day before and two hours before a booked interview."""
+        now = fields.Datetime.now()
+        for flag, window in (('reminded_soon', timedelta(hours=2)), ('reminded_day', timedelta(hours=24))):
+            slots = self.sudo().search([('applicant_id', '!=', False), (flag, '=', False),
+                                        ('start', '>', now), ('start', '<=', now + window)])
+            for slot in slots:
+                app = slot.applicant_id
+                lang = texts.lang_of(app.partner_id)
+                self.env['jabjob.notification'].notify(
+                    app.partner_id, 'interview_reminder',
+                    texts.text('interview_reminder', lang, job=slot.job_id.name, when=texts.when(slot.start, lang),
+                               location=slot.location or ''), applicant=app)
+                if slot.job_id.employer_id and flag == 'reminded_soon':
+                    self.env['jabjob.inbox'].post_employer(
+                        slot.job_id.employer_id, 'interview_reminder', link='/employer/calendar', applicant=app,
+                        values={'job': f'{slot.job_id.name} ({app.partner_name})',
+                                'when': lambda lg, s=slot: texts.when(s.start, lg), 'location': slot.location or ''})
+                # the 2-hour reminder makes the day-before one pointless
+                slot.write({flag: True, 'reminded_day': True})
+
+    def to_ics(self):
+        """The interview as an .ics file for the phone's calendar."""
+        self.ensure_one()
+        def stamp(dt):
+            return dt.strftime('%Y%m%dT%H%M%SZ')
+        end = self.start + timedelta(minutes=self.duration_minutes or 30)
+        title = f'Interview: {self.job_id.name}'
+        if self.applicant_id:
+            title += f' - {self.applicant_id.partner_name}'
+        esc = lambda v: (v or '').replace('\\', '\\\\').replace(',', '\\,').replace(';', '\\;').replace('\n', '\\n')
+        lines = [
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JabJob//Interviews//EN', 'METHOD:PUBLISH',
+            'BEGIN:VEVENT', f'UID:jabjob-slot-{self.id}@jabjobs.com', f'DTSTAMP:{stamp(fields.Datetime.now())}',
+            f'DTSTART:{stamp(self.start)}', f'DTEND:{stamp(end)}', f'SUMMARY:{esc(title)}',
+            f'LOCATION:{esc(self.location)}',
+            f'DESCRIPTION:{esc("Video call" if self.mode == "video" else "In person interview")} - JabJob',
+            'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Interview in 1 hour', 'END:VALARM',
+            'END:VEVENT', 'END:VCALENDAR',
+        ]
+        return '\r\n'.join(lines) + '\r\n'

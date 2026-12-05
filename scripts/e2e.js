@@ -171,8 +171,32 @@ async function record(page, seconds) {
   await cand.waitForSelector('text=Booked');
   await shot(cand, '11-candidate-round2-booked');
 
-  // Employer hires
+  // Chat: the employer writes from the shortlist, the candidate answers from Messages
   await emp.reload();
+  await emp.click('.tab:has-text("Round 2")');
+  await emp.click('.applicant a:has-text("Message")');
+  await emp.waitForSelector('.chat-compose');
+  await emp.click('.quick-replies .chip >> nth=1');
+  await emp.waitForSelector('.bubble.mine:not(.pending)');
+  await cand.goto(`${BASE}/messages`);
+  await cand.waitForSelector('.chat-row.unread');
+  await shot(cand, '16-candidate-messages');
+  await cand.click('.chat-row');
+  await cand.waitForSelector('.bubble.theirs');
+  await cand.fill('.compose-row textarea', 'Next Sunday works for me. Thank you!');
+  await cand.click('.send-btn');
+  await cand.waitForSelector('.bubble.mine:not(.pending)');
+  await shot(cand, '17-candidate-chat');
+  await emp.waitForSelector('.bubble.theirs', { timeout: 15000 });
+  await shot(emp, '18-employer-chat');
+  await emp.goto(`${BASE}/employer/calendar`);
+  await emp.waitForSelector('.cal-row:has-text("Sara Test")');
+  await shot(emp, '19-employer-calendar');
+  const ics = await emp.evaluate(async () => (await fetch(document.querySelector('a[href*="/ics"]').href, { credentials: 'include' })).text());
+  if (!ics.includes('BEGIN:VEVENT')) throw new Error('calendar file broken');
+  await emp.goto(`${BASE}${jobPathSaved}/shortlist`);
+
+  // Employer hires
   await emp.click('.tab:has-text("Round 2")');
   await emp.waitForSelector('.applicant:has-text("Hotel lobby")');
   await emp.click(".applicant button.btn.primary:has-text(\"Hire\")");

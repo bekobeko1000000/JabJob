@@ -39,11 +39,11 @@ const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|^\/messages\/\d+/;
 const NO_PULL = /\/deck$|\/vesume\/new$|\/answer$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { me, unread } = useAuth();
+  const { me, unread, unreadChats } = useAuth();
   const { t, lang, setLang } = useI18n();
   const { pathname } = useLocation();
   const focus = FOCUS.test(pathname);
-  const tabs = tabsFor(me?.role, me?.unread_chats || 0);
+  const tabs = tabsFor(me?.role, unreadChats);
   const [refreshKey, setRefreshKey] = useState(0);
   const pull = usePullToRefresh(!NO_PULL.test(pathname), () => {
     haptic(15);

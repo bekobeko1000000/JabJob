@@ -22,7 +22,9 @@ class JabjobInboxApi(http.Controller):
     @route('/inbox/unread')
     @api
     def unread(self):
-        return {'unread': request.env['jabjob.inbox'].sudo().unread_count(request.env.user)}
+        user = request.env.user
+        return {'unread': request.env['jabjob.inbox'].sudo().unread_count(user),
+                'unread_chats': request.env['jabjob.message'].sudo().unread_for(user, current_role())}
 
     @route('/inbox/read', methods=['POST'])
     @api

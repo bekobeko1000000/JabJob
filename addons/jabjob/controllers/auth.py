@@ -20,7 +20,8 @@ def _me():
     user = request.env.user
     data = {'user': {'id': user.id, 'name': user.name, 'phone': user.partner_id.phone or user.login,
                      'role': role, 'lang': user.partner_id.jabjob_lang or 'en',
-                     'unread': request.env['jabjob.inbox'].sudo().unread_count(user)}}
+                     'unread': request.env['jabjob.inbox'].sudo().unread_count(user),
+                     'unread_chats': request.env['jabjob.message'].sudo().unread_for(user, role)}}
     cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
     if role == 'employer':
         org = user.partner_id.commercial_partner_id

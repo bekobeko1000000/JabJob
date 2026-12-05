@@ -14,3 +14,4 @@ from . import push
 from . import report
 from . import analytics
 from . import inbox
+from . import message

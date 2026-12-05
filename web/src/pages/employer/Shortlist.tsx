@@ -6,6 +6,7 @@ import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr, type Key } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
+import { MessageCircle } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -151,6 +152,7 @@ export default function Shortlist() {
                 </div>
               )}
               {tab === 'hired' && a.contact && <div className="small">📞 {a.contact.phone}</div>}
+              <Link className="btn small-btn soft chat-btn" to={`/messages/${a.id}`}><MessageCircle size={15} /> {t('message')}</Link>
             </div>
           );
         })}

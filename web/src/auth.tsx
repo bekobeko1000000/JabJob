@@ -12,6 +12,9 @@ interface AuthState {
   /** Unread notifications (the bell). */
   unread: number;
   setUnread: (n: number) => void;
+  /** Unread chat messages (the Messages tab). */
+  unreadChats: number;
+  setUnreadChats: (n: number) => void;
 }
 
 const Ctx = createContext<AuthState>(null as unknown as AuthState);
@@ -21,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [unread, setUnread] = useState(0);
+  const [unreadChats, setUnreadChats] = useState(0);
 
   const refresh = useCallback(async () => {
     const out = await api<{ user: Me | null }>('/me');
@@ -36,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setMe(out.user);
     setUnread(out.user?.unread || 0);
+    setUnreadChats(out.user?.unread_chats || 0);
     return out.user;
   }, []);
 
@@ -45,8 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Keep the bell's count fresh while the app is open
   usePoll(() => {
-    if (me) api<{ unread: number }>('/inbox/unread').then((x) => setUnread(x.unread)).catch(() => {});
-  }, 45000, [me?.id]);
+    if (me) api<{ unread: number; unread_chats: number }>('/inbox/unread').then((x) => {
+      setUnread(x.unread);
+      setUnreadChats(x.unread_chats);
+    }).catch(() => {});
+  }, 30000, [me?.id]);
 
   const logout = async () => {
     const device = pushDevice();
@@ -56,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(null);
   };
 
-  return <Ctx.Provider value={{ me, loading, catalog, refresh, logout, unread, setUnread }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ me, loading, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);

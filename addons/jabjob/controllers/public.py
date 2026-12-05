@@ -38,6 +38,15 @@ def _public_job(job):
 
 class JabjobPublicApi(http.Controller):
 
+    @route('/public/photo/<int:partner_id>', auth='public')
+    def photo(self, partner_id, **_kw):
+        """Profile photo or company logo of a JabJob account (never of other contacts)."""
+        partner = request.env['res.partner'].sudo().browse(partner_id).exists()
+        if not partner or not partner.image_128 or not (partner.jabjob_role or partner.commercial_partner_id.jabjob_role):
+            raise NotFound()
+        stream = request.env['ir.binary']._get_image_stream_from(partner, 'image_256')
+        return stream.get_response(max_age=3600)
+
     @route('/client-error', methods=['POST'], auth='public')
     @api
     def client_error(self):

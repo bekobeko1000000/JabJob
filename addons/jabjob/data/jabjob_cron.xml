@@ -36,4 +36,13 @@
         <field name="interval_type">days</field>
         <field name="active" eval="True"/>
     </record>
+    <record id="cron_interview_reminders" model="ir.cron">
+        <field name="name">JabJob: interview reminders (day before, 2 hours before)</field>
+        <field name="model_id" ref="model_jabjob_slot"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_reminders()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

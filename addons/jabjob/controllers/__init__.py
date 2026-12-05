@@ -6,3 +6,4 @@ from . import public
 from . import billing
 from . import push
 from . import inbox
+from . import chat
