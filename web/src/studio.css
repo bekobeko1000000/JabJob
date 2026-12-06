@@ -345,3 +345,34 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow
 .find-jobs .segmented { margin-bottom: .7rem; }
 .swipe-view .filters, .swipe-view .alert-btn, .swipe-view .top-employers { display: none; }
 @media (max-width: 640px) { .job-swipe .deck { height: calc(100dvh - 390px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 340px; } }
+/* teleprompter pace gauge (words per minute) */
+.cam-tune label.pace { flex: 1.4; }
+.pace-head { display: flex; justify-content: space-between; align-items: baseline; }
+.pace-head b { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; line-height: 1; color: #fff; }
+.pace-head small { font-family: var(--sans); font-size: .65rem; opacity: .75; }
+.pace-scale { display: flex; justify-content: space-between; font-size: .6rem; opacity: .7; margin-top: -2px; }
+.pace-time { font-size: .68rem; opacity: .85; }
+.cam-paused {
+  position: absolute; z-index: 4; left: 1.2rem; right: 1.2rem; top: 46%; transform: translateY(-50%); display: flex; flex-direction: column; gap: .3rem;
+  text-align: center; padding: 1rem; border-radius: 18px; background: rgba(20, 19, 16, .72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.cam-paused b { font-family: var(--serif); font-weight: 400; font-size: 2rem; line-height: 1; }
+.cam-paused span { font-size: .88rem; opacity: .9; }
+/* Vesume length and script fit */
+.limit-note { display: flex; align-items: center; gap: .45rem; background: var(--ink); color: var(--on-ink); border-radius: 14px; padding: .7rem .9rem; font-size: .9rem; font-weight: 500; margin: .2rem 0 1rem; }
+.script-fit { margin: .6rem 0 .4rem; }
+.fit-bar { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: visible; }
+.fit-bar i { display: block; height: 100%; border-radius: 4px; background: var(--brand); transition: width .2s; }
+.script-fit.long .fit-bar i { background: var(--bad); }
+.script-fit.ok .fit-bar i { background: var(--good); }
+.fit-min { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--ink); }
+.fit-text { font-size: .85rem; margin-top: .4rem; color: var(--muted); }
+.fit-text b { font-family: var(--serif); font-weight: 400; font-size: 1.4rem; color: var(--ink); }
+.script-fit.long .fit-text span { color: var(--bad); font-weight: 600; }
+.script-fit.ok .fit-text span { color: var(--good-ink); font-weight: 600; }
+label.pace { display: flex; flex-direction: column; gap: .2rem; }
+label.pace.light { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .7rem .9rem; margin: .4rem 0 .6rem; color: var(--ink); font-size: .85rem; }
+label.pace.light .pace-head b { color: var(--ink); }
+label.pace.light input[type='range'] { padding: 0; border: 0; background: transparent; accent-color: var(--brand); }
+.cam-tune { background: rgba(20, 19, 16, .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: .6rem .8rem; color: #fff; font-size: .78rem; }
+.cam-tune .pace-head span { font-size: .78rem; }

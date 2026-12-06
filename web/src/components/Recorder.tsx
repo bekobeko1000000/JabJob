@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCcw, Upload, X } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
 import { track } from '../api';
 
 // Camera recorder used for both modes:
 //  - "vesume": the candidate's own script scrolls over the camera like a
-//    teleprompter, with speed and text-size controls. 30 to 60 seconds.
+//    teleprompter, with a words-per-minute pace gauge and text size. 30 to 60 seconds.
 //  - "reply": the employer's question stays on screen. Up to 90 seconds.
 // Unlimited retakes; nothing leaves the device until "Use this take".
 // Studio theme: the recorder fills the whole screen like a phone camera app.
@@ -58,7 +59,11 @@ export default function Recorder({
   const streamRef = useRef<MediaStream | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const startRef = useRef(0);
+  const accRef = useRef(0); // seconds recorded in earlier segments (before a pause)
+  const segRef = useRef(0); // start of the running segment, 0 while paused
+  const userStopRef = useRef(false);
+  const pxRef = useRef(28); // teleprompter scroll, px per second (from the wpm gauge)
+  const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
   const promptRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef(0);
   const rafRef = useRef(0);
@@ -74,7 +79,11 @@ export default function Recorder({
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
-  const [speed, setSpeed] = useState(28); // px per second
+  const [wpm, setPace] = usePace();
+  const [hitLimit, setHitLimit] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [interrupted, setInterrupted] = useState(false);
+  const [camKey, setCamKey] = useState(0);
   const [fontSize, setFontSize] = useState(30);
 
   // The camera fills the screen: stop the page behind it from scrolling.
@@ -109,7 +118,7 @@ export default function Recorder({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [facing]);
+  }, [facing, camKey]);
 
   useEffect(
     () => () => {
@@ -126,28 +135,122 @@ export default function Recorder({
     if (phase !== 'review' && liveRef.current && streamRef.current) liveRef.current.srcObject = streamRef.current;
   }, [phase]);
 
+  const recordedNow = () => accRef.current + (segRef.current ? (performance.now() - segRef.current) / 1000 : 0);
+
   const scrollPrompt = useCallback(() => {
     let last = performance.now();
     const step = (now: number) => {
-      const dt = (now - last) / 1000;
+      const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
-      scrollRef.current += speed * dt;
-      if (promptRef.current) promptRef.current.style.transform = `translateY(${-scrollRef.current}px)`;
-      setElapsed((now - startRef.current) / 1000);
+      if (segRef.current) {
+        scrollRef.current += pxRef.current * dt;
+        if (promptRef.current) promptRef.current.style.transform = `translateY(${-scrollRef.current}px)`;
+      }
+      setElapsed(recordedNow());
       rafRef.current = requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
-  }, [speed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const stop = useCallback(() => {
+    userStopRef.current = true;
     cancelAnimationFrame(rafRef.current);
     if (recRef.current && recRef.current.state !== 'inactive') recRef.current.stop();
   }, []);
 
   // auto-stop at the limit
   useEffect(() => {
-    if (phase === 'recording' && elapsed >= maxSeconds) stop();
+    if (phase === 'recording' && elapsed >= maxSeconds) {
+      setHitLimit(true);
+      stop();
+    }
   }, [elapsed, maxSeconds, phase, stop]);
+
+  // ---- Interruptions (a notification, a call, the phone locking) ----
+  // The recording pauses instead of ending, and carries on by itself when the camera
+  // and microphone come back. If the phone ends the recording anyway, the part already
+  // recorded is kept and shown for review.
+  const tracksLive = () => !!streamRef.current && streamRef.current.getTracks().every((x) => x.readyState === 'live');
+  const pauseRec = useCallback(() => {
+    const rec = recRef.current;
+    if (!rec || rec.state === 'inactive' || !segRef.current) return;
+    accRef.current = recordedNow();
+    segRef.current = 0;
+    try {
+      if (rec.state === 'recording') rec.pause();
+    } catch {
+      /* the phone may already have paused it */
+    }
+    setPaused(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const resumeRec = useCallback(() => {
+    const rec = recRef.current;
+    if (!rec || rec.state === 'inactive' || segRef.current || document.visibilityState !== 'visible') return;
+    if (!tracksLive()) {
+      // The camera or microphone was taken away for good: keep what we have.
+      setInterrupted(true);
+      cancelAnimationFrame(rafRef.current);
+      rec.stop();
+      return;
+    }
+    try {
+      if (rec.state === 'paused') rec.resume();
+    } catch {
+      /* ignore */
+    }
+    segRef.current = performance.now();
+    setPaused(false);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'recording') return;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') pauseRec();
+      else setTimeout(resumeRec, 400);
+    };
+    const tracks = streamRef.current?.getTracks() || [];
+    const onMute = () => pauseRec();
+    const onUnmute = () => setTimeout(resumeRec, 300);
+    const onEnded = () => {
+      setInterrupted(true);
+      const rec = recRef.current;
+      cancelAnimationFrame(rafRef.current);
+      if (rec && rec.state !== 'inactive') rec.stop();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', pauseRec);
+    tracks.forEach((x) => {
+      x.addEventListener('mute', onMute);
+      x.addEventListener('unmute', onUnmute);
+      x.addEventListener('ended', onEnded);
+    });
+    // Keep the screen on while recording
+    (navigator as any).wakeLock?.request('screen').then((l: any) => (wakeRef.current = l)).catch(() => {});
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', pauseRec);
+      tracks.forEach((x) => {
+        x.removeEventListener('mute', onMute);
+        x.removeEventListener('unmute', onUnmute);
+        x.removeEventListener('ended', onEnded);
+      });
+      wakeRef.current?.release().catch(() => {});
+      wakeRef.current = null;
+    };
+  }, [phase, pauseRec, resumeRec]);
+
+  // Teleprompter pace: words per minute -> pixels per second for this script and text size
+  const readSeconds = readSecs(countWords(script || ''), wpm);
+  const measurePace = () => {
+    const el = promptRef.current;
+    const box = el?.parentElement;
+    if (!el || !box || !readSeconds) return;
+    // Scroll the whole text past the top third of the box in the reading time
+    const distance = Math.max(0, el.scrollHeight - box.clientHeight * 0.35);
+    pxRef.current = Math.max(4, distance / readSeconds);
+  };
 
   const begin = () => {
     const stream = streamRef.current;
@@ -155,9 +258,29 @@ export default function Recorder({
     const mimeType = pickMimeType();
     const rec = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 1_500_000 } : undefined);
     chunksRef.current = [];
+    userStopRef.current = false;
     rec.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data);
+    // The phone itself paused or resumed the recorder (Safari does this on interruptions)
+    rec.onpause = () => {
+      if (segRef.current) {
+        accRef.current = recordedNow();
+        segRef.current = 0;
+        setPaused(true);
+      }
+    };
+    rec.onresume = () => {
+      if (!segRef.current) {
+        segRef.current = performance.now();
+        setPaused(false);
+      }
+    };
+    rec.onerror = () => setInterrupted(true);
     rec.onstop = () => {
-      const duration = (performance.now() - startRef.current) / 1000;
+      cancelAnimationFrame(rafRef.current);
+      const duration = recordedNow();
+      segRef.current = 0;
+      if (!userStopRef.current) setInterrupted(true);
+      setPaused(false);
       const type = (rec.mimeType || mimeType || 'video/webm').split(';')[0];
       const blob = new Blob(chunksRef.current, { type });
       setTake({ blob, url: URL.createObjectURL(blob), duration, mimeType: type });
@@ -167,9 +290,15 @@ export default function Recorder({
     recRef.current = rec;
     scrollRef.current = 0;
     if (promptRef.current) promptRef.current.style.transform = 'translateY(0)';
-    rec.start(1000);
-    startRef.current = performance.now();
+    measurePace();
+    // Small chunks: if the phone kills the recording, little is lost
+    rec.start(500);
+    accRef.current = 0;
+    segRef.current = performance.now();
     setElapsed(0);
+    setPaused(false);
+    setInterrupted(false);
+    setHitLimit(false);
     setPhase('recording');
     scrollPrompt();
   };
@@ -208,7 +337,8 @@ export default function Recorder({
   }, [phase, ready]);
 
   const shutter = () => {
-    if (phase === 'recording') stop();
+    if (phase === 'recording' && paused) resumeRec();
+    else if (phase === 'recording') stop();
     else if (phase === 'idle' || phase === 'think') startCountdown();
   };
 
@@ -216,6 +346,9 @@ export default function Recorder({
     if (take) URL.revokeObjectURL(take.url);
     setTake(null);
     setElapsed(0);
+    setInterrupted(false);
+    // The phone may have taken the camera away during an interruption: open it again
+    if (!tracksLive()) setCamKey((k) => k + 1);
     scrollRef.current = 0;
     if (promptRef.current) promptRef.current.style.transform = 'translateY(0)';
     setPhase('idle');
@@ -241,7 +374,7 @@ export default function Recorder({
 
   const tooShort = take ? take.duration < minSeconds : false;
   const remaining = Math.max(0, maxSeconds - elapsed);
-  const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const mmss = (s: number) => { const x = Math.ceil(s); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
   const live = phase !== 'review';
   const r = 38;
   const circ = 2 * Math.PI * r;
@@ -260,10 +393,13 @@ export default function Recorder({
       <div className="cam-top">
         <button className="cam-btn" onClick={close} aria-label={t('close')}><X size={22} /></button>
         {live && (
-          <span className={'cam-pill' + (phase === 'recording' && elapsed < minSeconds ? ' warn' : '')}>
+          <span className={'cam-pill' + (phase === 'recording' && remaining <= 10 ? ' warn' : '')}>
             {phase === 'recording' && <span className="rec-dot" />}
-            <b>{mmss(phase === 'recording' ? elapsed : 0)}</b>
-            <span className="of">/ {mmss(maxSeconds)}</span>
+            {phase === 'recording' ? (
+              <><b>{mmss(remaining)}</b><span className="of">{t('time_left')} · {mmss(maxSeconds)}</span></>
+            ) : (
+              <span className="of">{t('max_len').replace('{t}', mmss(maxSeconds))}</span>
+            )}
           </span>
         )}
         {phase === 'review' && take && <span className="cam-pill">{t('take_n').replace('{n}', String(takes))} · {Math.round(take.duration)}s</span>}
@@ -277,7 +413,7 @@ export default function Recorder({
       )}
       {live && mode === 'vesume' && script && phase === 'idle' && (
         <div className="cam-tune">
-          <label>{t('speed')}<input type="range" min={10} max={80} value={speed} onChange={(e) => setSpeed(+e.target.value)} /></label>
+          <PaceGauge wpm={wpm} onChange={setPace} seconds={readSeconds} />
           <label>{t('text_size')}<input type="range" min={20} max={46} value={fontSize} onChange={(e) => setFontSize(+e.target.value)} /></label>
         </div>
       )}
@@ -299,6 +435,12 @@ export default function Recorder({
       )}
 
       {phase === 'countdown' && <div className="cam-count">{count}</div>}
+      {phase === 'recording' && paused && (
+        <div className="cam-paused" role="status">
+          <b>{t('paused_title')}</b>
+          <span>{t('paused_text')}</span>
+        </div>
+      )}
       {error && <div className="cam-error">{error}</div>}
 
       {phase === 'recording' && (
@@ -335,6 +477,8 @@ export default function Recorder({
       ) : (
         take && (
           <div className="cam-review-actions">
+            {interrupted && <div className="note">{t('interrupted_note')}</div>}
+            {hitLimit && !interrupted && <div className="note">{t('stopped_at_limit').replace('{t}', mmss(maxSeconds))}</div>}
             {tooShort && <div className="note"><span className="warn-text">{t('aim_min').replace('{n}', String(minSeconds))}</span></div>}
             <div className="row">
               <button className="btn ghost" onClick={retake}>{t('retake')}</button>
