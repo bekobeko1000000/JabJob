@@ -6,7 +6,7 @@ import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr, type Key } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
-import { MessageCircle } from 'lucide-react';
+import { CalendarDays, Layers, MessageCircle, Phone, Video } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -69,7 +69,7 @@ export default function Shortlist() {
           <Link to={`/employer/jobs/${job.id}`} className="link">← {job.title}</Link>
           <h2>{t('shortlist')}</h2>
         </div>
-        <Link className="btn" to={`/employer/jobs/${job.id}/deck`}>👆 {t('review')}</Link>
+        <Link className="btn" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
       </div>
       <div className="tabs">
         {TABS.map((x) => (
@@ -89,13 +89,13 @@ export default function Shortlist() {
                 <option value={72}>{t('answer_72h')}</option>
               </select>
               <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids, hours: qHours }), tr('msg_q_sent'))}>
-                🎥 {t('send_questions')} ({ids.length})
+                <Video size={15} className="ico" /> {t('send_questions')} ({ids.length})
               </button>
             </>
           )}
           {(tab === 'answered' || tab === 'short') && (
             <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), tr('msg_round2'))}>
-              📅 {t('invite_round2')} ({ids.length})
+              <CalendarDays size={15} className="ico" /> {t('invite_round2')} ({ids.length})
             </button>
           )}
           {tab === 'answered' && (
@@ -128,13 +128,13 @@ export default function Shortlist() {
                   {a.replies.map((r) => (
                     <div key={r.id} className="answer">
                       <div className="small"><b>{r.question}</b></div>
-                      <VideoPlayer src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} rate={rate} />
+                      <VideoPlayer src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} rate={rate} stamp={r.created} />
                       <HintBox video={r} compact />
                     </div>
                   ))}
                 </div>
               ) : (
-                <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} />
+                <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} />
               )}
               {(tab === 'answered' || tab === 'round2') && (
                 <>
@@ -149,8 +149,8 @@ export default function Shortlist() {
               {tab === 'asked' && a.questions_deadline && <div className="small muted">Answer by {fmt(a.questions_deadline)}</div>}
               {tab === 'round2' && (
                 <div className="small">
-                  {a.slot ? <>📅 {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
-                  {a.contact && <div>📞 {a.contact.phone}</div>}
+                  {a.slot ? <><CalendarDays size={15} className="ico" /> {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
+                  {a.contact && <div><Phone size={15} className="ico" /> {a.contact.phone}</div>}
                 </div>
               )}
               {(tab === 'round2' || tab === 'answered') && (
@@ -159,7 +159,7 @@ export default function Shortlist() {
                   <button className="btn ghost" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false }), tr('msg_rejected').replace('{name}', c.name))}>{t('not_selected')}</button>
                 </div>
               )}
-              {tab === 'hired' && a.contact && <div className="small">📞 {a.contact.phone}</div>}
+              {tab === 'hired' && a.contact && <div className="small"><Phone size={15} className="ico" /> {a.contact.phone}</div>}
               <Link className="btn small-btn soft chat-btn" to={`/messages/${a.id}`}><MessageCircle size={15} /> {t('message')}</Link>
             </div>
           );

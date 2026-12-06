@@ -69,7 +69,8 @@ export default function ReplyQuestions() {
 
   return (
     <div className="page narrow-page">
-      <h2>{app.job.title}</h2>
+      <span className="studio-kicker">{t('question')} · {app.questions.length}</span>
+      <h1 className="page-title">{app.job.title}</h1>
       <div className="steps">
         {app.questions.map((x, i) => (
           <button key={x.id} className={'step' + (i === index ? ' on' : '') + (x.answer ? ' done' : '')}
@@ -86,10 +87,12 @@ export default function ReplyQuestions() {
           <div className="progress"><div style={{ width: `${progress}%` }} /></div>
         </div>
       ) : recording ? (
-        <Recorder key={q.id} mode="reply" question={q.text} maxSeconds={q.max_seconds || 90} onAccept={onAccept} />
+        <Recorder key={q.id} mode="reply" question={q.text} maxSeconds={q.max_seconds || 90} onAccept={onAccept}
+          label={t('question_n_of').replace('{n}', String(index + 1)).replace('{total}', String(app.questions.length)) + ' · ' + app.job.title}
+          onClose={() => (q.answer ? setRecording(false) : nav(`/me/applications/${app.id}`))} />
       ) : q.answer ? (
         <>
-          <VideoPlayer src={q.answer.play_url} poster={q.answer.thumb_url} vtt={q.answer.captions_vtt} className="tall" />
+          <VideoPlayer src={q.answer.play_url} poster={q.answer.thumb_url} vtt={q.answer.captions_vtt} stamp={q.answer.created} className="tall" />
           {q.answer.feedback && <p className="small"><b>{t('feedback_private')}:</b> {q.answer.feedback}</p>}
           <button className="btn ghost" onClick={() => setRecording(true)}>↺ {t('retake')}</button>
         </>

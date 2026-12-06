@@ -9,6 +9,7 @@ import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr } from '../../i18n';
 import ReportButton from '../../components/ReportButton';
 import { PageSkeleton } from '../../components/ui';
+import { ChevronLeft, Check, RotateCcw, SlidersHorizontal, Star, X } from 'lucide-react';
 
 interface Filters {
   languages: { code: string; min_level: Level }[];
@@ -37,6 +38,7 @@ export default function Deck() {
   const [error, setError] = useState('');
   const [reviewed, setReviewed] = useState(0);
   const startX = useRef<number | null>(null);
+  const tapVideo = useRef(false); // a tap on the video plays/pauses it instead of opening details
 
   useEffect(() => {
     api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => {
@@ -125,7 +127,8 @@ export default function Deck() {
   };
 
   const onDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('video, button, .more')) return;
+    if ((e.target as HTMLElement).closest('button, .more, .player[data-controls="1"]')) return;
+    tapVideo.current = !!(e.target as HTMLElement).closest('.tap-play');
     startX.current = e.clientX;
   };
   const onMove = (e: React.PointerEvent) => startX.current !== null && setDrag(e.clientX - startX.current);
@@ -135,7 +138,7 @@ export default function Deck() {
     if (drag > 110) swipe('right');
     else if (drag < -110) swipe('left');
     else {
-      if (Math.abs(drag) < 5) setMore((m) => !m);
+      if (Math.abs(drag) < 5 && !tapVideo.current) setMore((m) => !m);
       setDrag(0);
     }
   };
@@ -144,15 +147,14 @@ export default function Deck() {
 
   return (
     <div className="page deck-page">
-      <div className="page-head">
-        <div>
-          <Link to={`/employer/jobs/${job.id}`} className="link">← {job.title}</Link>
-          <div className="muted small">{tr('deck_progress').replace('{total}', String(total)).replace('{reviewed}', String(reviewed))}</div>
+      <div className="deck-top">
+        <Link to={`/employer/jobs/${job.id}`} className="btn icon-only" aria-label={t('back')}><ChevronLeft size={20} className="flip-rtl" /></Link>
+        <div className="row-main">
+          <span className="studio-kicker">{tr('deck_progress').replace('{total}', String(total)).replace('{reviewed}', String(reviewed))}</span>
+          <Link to={`/employer/jobs/${job.id}`} className="deck-job">{job.title}</Link>
         </div>
-        <div className="row">
-          <button className="btn ghost" onClick={() => setShowFilters((s) => !s)}>⚙ {t('filters')}</button>
-          <Link className="btn" to={`/employer/jobs/${job.id}/shortlist`}>⭐ {t('shortlist')}</Link>
-        </div>
+        <button className={'btn icon-only' + (showFilters ? ' primary' : '')} onClick={() => setShowFilters((s) => !s)} aria-label={t('filters')}><SlidersHorizontal size={18} /></button>
+        <Link className="btn icon-only" to={`/employer/jobs/${job.id}/shortlist`} aria-label={t('shortlist')}><Star size={18} /></Link>
       </div>
 
       {showFilters && (
@@ -210,13 +212,14 @@ export default function Deck() {
             >
               {top && drag > 40 && <div className="stamp yes">{tr('stamp_yes')}</div>}
               {top && drag < -40 && <div className="stamp no">{tr('stamp_no')}</div>}
-              <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
+              <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} autoPlay={top} muted loop controls={more} className="deck-video" />
               <div className="card-info">
+                <div className="card-kicker">{c.applied ? tr('from_applied').replace(/^[\s·,-]+/, '') : tr('from_search').replace(/^[\s·,-]+/, '')}</div>
                 <div className="row between">
-                  <strong>{c.name}</strong>
-                  {c.match && <span className="match">{tr('pct_match').replace('{n}', String(c.match.score))}</span>}
+                  <strong className="card-name">{c.name}</strong>
+                  {c.match && <span className="match" title={tr('pct_match').replace('{n}', String(c.match.score))}>{c.match.score}</span>}
                 </div>
-                <div className="small">{c.area}{c.applied ? tr('from_applied') : tr('from_search')}</div>
+                {c.area && <div className="small">{c.area}</div>}
                 <div className="tags">
                   {c.languages.map((l) => <Tag key={l.code} tone="good">{l.name} {label(l.level)}{l.heard ? ` (${tr('heard')}: ${label(l.heard)})` : ''}</Tag>)}
                 </div>
@@ -239,11 +242,12 @@ export default function Deck() {
           );
         })}
       </div>
-      <div className="deck-actions">
-        <button className="round no" onClick={() => swipe('left')} disabled={!current} aria-label={t('reject')}>✕</button>
-        <button className="round undo" onClick={undo} aria-label={t('undo')}>↺</button>
-        <button className="round yes" onClick={() => swipe('right')} disabled={!current} aria-label={t('shortlist_btn')}>✓</button>
+      <div className="deck-actions" dir="ltr">
+        <button className="round no" onClick={() => swipe('left')} disabled={!current} aria-label={t('reject')}><X size={28} /></button>
+        <button className="round undo" onClick={undo} aria-label={t('undo')}><RotateCcw size={20} /></button>
+        <button className="round yes" onClick={() => swipe('right')} disabled={!current} aria-label={t('shortlist_btn')}><Check size={30} /></button>
       </div>
+      <div className="swipe-hint" dir="ltr"><span>{t('swipe_pass')}</span><span>{t('swipe_yes')}</span></div>
       <p className="muted small center">{tr('deck_help')} {t('hint_note')}</p>
       <ErrorNote error={error} />
     </div>

@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../api';
 import { tr, type Key } from '../i18n';
@@ -21,7 +22,7 @@ export default function ReportButton({ videoId, jobToken }: { videoId?: number; 
   if (!open) {
     return (
       <button type="button" className="link small report-link" onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
-        ⚑ {tr('rep_report')}
+        <Flag size={15} className="ico" /> {tr('rep_report')}
       </button>
     );
   }

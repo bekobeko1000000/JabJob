@@ -2,7 +2,7 @@ import logging
 
 from werkzeug.exceptions import NotFound
 
-from odoo import http
+from odoo import fields, http
 from odoo.http import request
 
 from .common import ApiError, api, body, current_role, route
@@ -135,7 +135,7 @@ class JabjobPublicApi(http.Controller):
             'languages': [{'name': l.language_id.name, 'level': l.level} for l in cand.language_line_ids],
             'area': cand.area_id.display_name or None,
             'vesume': {'id': v.id, 'play_url': v.play_url(), 'thumb_url': v.thumb_url(), 'captions_vtt': v.captions_vtt,
-                       'duration': v.duration},
+                       'duration': v.duration, 'created': fields.Datetime.to_string(v.create_date)},
         }}
 
     @route('/track', methods=['POST'], auth='public')

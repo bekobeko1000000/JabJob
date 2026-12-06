@@ -31,6 +31,7 @@ export default function Talent() {
   const [leaving, setLeaving] = useState<'left' | 'right' | null>(null);
   const [more, setMore] = useState(false);
   const startX = useRef<number | null>(null);
+  const tapVideo = useRef(false); // a tap on the video plays/pauses it instead of opening details
 
   useEffect(() => {
     api<{ jobs: Job[] }>('/employer/jobs').then((o) => setJobs(o.jobs.filter((j) => j.state === 'published')));
@@ -79,7 +80,8 @@ export default function Talent() {
   useEffect(() => { if (cards && cards.length === 2 && total > 2) load(); }, [cards?.length]); // eslint-disable-line
 
   const onDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('video, button, .more')) return;
+    if ((e.target as HTMLElement).closest('button, .more, .player[data-controls="1"]')) return;
+    tapVideo.current = !!(e.target as HTMLElement).closest('.tap-play');
     startX.current = e.clientX;
   };
   const onMove = (e: React.PointerEvent) => startX.current !== null && setDrag(e.clientX - startX.current);
@@ -88,7 +90,7 @@ export default function Talent() {
     startX.current = null;
     if (drag > 110) swipe('right');
     else if (drag < -110) swipe('left');
-    else { if (Math.abs(drag) < 5) setMore((m) => !m); setDrag(0); }
+    else { if (Math.abs(drag) < 5 && !tapVideo.current) setMore((m) => !m); setDrag(0); }
   };
   const offset = leaving === 'right' ? 600 : leaving === 'left' ? -600 : drag;
 
@@ -192,14 +194,15 @@ export default function Talent() {
                   {top && drag > 40 && <div className="stamp yes">{jobId ? t('stamp_shortlist') : t('stamp_keep')}</div>}
                   {top && drag < -40 && <div className="stamp no">{t('stamp_skip')}</div>}
                   {c.featured && <span className="featured-badge"><Sparkles size={13} /> {t('featured')}</span>}
-                  <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
+                  <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} autoPlay={top} muted loop controls={more} className="deck-video" />
                   <div className="card-info">
+                    {c.roles?.[0] && <div className="card-kicker">{c.roles.slice(0, 2).join(' · ')}</div>}
                     <div className="row between">
-                      <strong>{c.name}</strong>
-                      {c.match && <span className="match">{c.match.score}%</span>}
+                      <strong className="card-name">{c.name}</strong>
+                      {c.match && <span className="match">{c.match.score}</span>}
                     </div>
                     {c.headline && <div className="small">{c.headline}</div>}
-                    <div className="small">{[c.roles?.slice(0, 2).join(', '), c.area].filter(Boolean).join(' · ')}</div>
+                    {c.area && <div className="small">{c.area}</div>}
                     <div className="tags">
                       {c.languages.map((l) => <Tag key={l.code} tone="good">{l.name} {label(l.level)}</Tag>)}
                     </div>
@@ -215,13 +218,14 @@ export default function Talent() {
               );
             })}
           </div>
-          <div className="deck-actions">
+          <div className="deck-actions" dir="ltr">
             <button className="round no" onClick={() => swipe('left')} disabled={!current} aria-label={t('skip')}><X size={28} /></button>
             <button className="round undo" onClick={undo} aria-label={t('undo')}><RotateCcw size={20} /></button>
             <button className="round yes" onClick={() => swipe('right')} disabled={!current} aria-label={t('keep')}>
               {jobId ? (sendQ ? <Send size={24} /> : <Check size={28} />) : <Heart size={26} />}
             </button>
           </div>
+          <div className="swipe-hint" dir="ltr"><span>{t('swipe_skip')}</span><span>{jobId ? t('swipe_yes') : '♥ →'}</span></div>
         </>
       )}
     </div>

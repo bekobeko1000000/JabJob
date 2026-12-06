@@ -31,7 +31,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const d = resolve(choice);
       setDark(d);
       document.documentElement.dataset.theme = d ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#0d1117' : '#ffffff');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#11100e' : '#f3eee4');
     };
     update();
     const m = media();
