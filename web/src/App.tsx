@@ -28,7 +28,7 @@ import Deck from './pages/employer/Deck';
 import Shortlist from './pages/employer/Shortlist';
 import EmployerPlan from './pages/employer/Plan';
 import Account from './pages/Account';
-import { Privacy, Terms } from './pages/Legal';
+import { Privacy, Support, Terms } from './pages/Legal';
 import Inbox from './pages/Inbox';
 import Chats from './pages/chat/Chats';
 import Conversation from './pages/chat/Conversation';
@@ -65,6 +65,7 @@ export default function App() {
         <Route path="/jobs" element={<FindJobs />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/support" element={<Support />} />
         <Route path="/account" element={<Account />} />
         <Route path="/inbox" element={<Signed><Inbox /></Signed>} />
         <Route path="/invite" element={<Signed><Invite /></Signed>} />
