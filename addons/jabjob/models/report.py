@@ -27,6 +27,10 @@ class JabjobReport(models.Model):
     job_id = fields.Many2one('hr.job', ondelete='cascade', index=True)
     candidate_id = fields.Many2one(related='video_id.candidate_id', store=True, string='Candidate')
     employer_id = fields.Many2one(related='job_id.employer_id', store=True, string='Employer')
+    applicant_id = fields.Many2one('hr.applicant', string='Chat', ondelete='cascade', index=True,
+                                   help='A conversation reported by one of its two sides.')
+    accused_user_id = fields.Many2one('res.users', string='Reported person', ondelete='set null',
+                                      help='For chat reports: the other side of the conversation.')
     reason = fields.Selection(REASONS, required=True)
     note = fields.Text()
     reporter_id = fields.Many2one('res.users', string='Reported by', help='Empty when reported without signing in.')
@@ -38,20 +42,24 @@ class JabjobReport(models.Model):
     reviewed_date = fields.Datetime()
     target_state = fields.Char(compute='_compute_target_state', string='Now')
 
-    @api.depends('video_id.state', 'job_id.jabjob_state')
+    @api.depends('video_id.state', 'job_id.jabjob_state', 'applicant_id.jabjob_chat_blocked_by')
     def _compute_target_state(self):
         for r in self:
-            r.target_state = r.video_id.state if r.video_id else r.job_id.jabjob_state
+            if r.applicant_id:
+                r.target_state = 'blocked' if r.applicant_id.jabjob_chat_blocked_by else 'open'
+            else:
+                r.target_state = r.video_id.state if r.video_id else r.job_id.jabjob_state
 
     # -- reporting -------------------------------------------------------
     @api.model
-    def file(self, reason, user=None, ip=None, video=None, job=None, note=None):
-        """Someone reports a video or a job. One report per person per item."""
-        if bool(video) == bool(job):
-            raise UserError('Report one video or one job.')
+    def file(self, reason, user=None, ip=None, video=None, job=None, note=None, applicant=None, accused=None):
+        """Someone reports a video, a job or a chat. One report per person per item."""
+        if [bool(video), bool(job), bool(applicant)].count(True) != 1:
+            raise UserError('Report one video, job or chat.')
         if reason not in dict(REASONS):
             raise UserError('Pick a reason.')
-        target = [('video_id', '=', video.id)] if video else [('job_id', '=', job.id)]
+        target = ([('video_id', '=', video.id)] if video else [('job_id', '=', job.id)] if job
+                  else [('applicant_id', '=', applicant.id)])
         who = [('reporter_id', '=', user.id)] if user else [('reporter_ip', '=', ip), ('reporter_id', '=', False)]
         if self.search_count(target + who):
             return self.search(target + who, limit=1)
@@ -60,13 +68,15 @@ class JabjobReport(models.Model):
                 >= DAILY_REPORTS_PER_IP:
             raise UserError('Too many reports today. Please try again tomorrow.')
         rep = self.create({'video_id': video.id if video else False, 'job_id': job.id if job else False,
+                           'applicant_id': applicant.id if applicant else False,
+                           'accused_user_id': accused.id if accused else False,
                            'reason': reason, 'note': (note or '')[:1000] or False,
                            'reporter_id': user.id if user else False, 'reporter_ip': ip})
         rep._auto_hide()
         return rep
 
     def _auto_hide(self):
-        for r in self:
+        for r in self.filtered(lambda x: not x.applicant_id):  # a reported chat is blocked at once instead
             open_reports = self.search([('state', '=', 'open')] + (
                 [('video_id', '=', r.video_id.id)] if r.video_id else [('job_id', '=', r.job_id.id)]))
             people = {x.reporter_id.id or x.reporter_ip for x in open_reports}
@@ -81,8 +91,9 @@ class JabjobReport(models.Model):
 
     def _siblings(self):
         """All open reports on the same items."""
-        return self.search([('state', '=', 'open'), '|',
-                            ('video_id', 'in', self.video_id.ids), ('job_id', 'in', self.job_id.ids)])
+        return self.search([('state', '=', 'open'), '|', '|',
+                            ('video_id', 'in', self.video_id.ids), ('job_id', 'in', self.job_id.ids),
+                            ('applicant_id', 'in', self.applicant_id.ids)])
 
     # -- review (JabJob staff) --------------------------------------------
     def action_hide(self):
@@ -110,5 +121,6 @@ class JabjobReport(models.Model):
     def action_block_account(self):
         """Hide the content and switch off the account that posted it."""
         self.action_hide()
-        users = (self.video_id.candidate_id.user_id | self.job_id.employer_user_id).filtered(lambda u: u.share)
+        users = (self.video_id.candidate_id.user_id | self.job_id.employer_user_id
+                 | self.accused_user_id).filtered(lambda u: u.share)
         users.sudo().write({'active': False})

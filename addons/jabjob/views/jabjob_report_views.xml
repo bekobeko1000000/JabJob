@@ -10,6 +10,8 @@
                 <field name="candidate_id" optional="show"/>
                 <field name="job_id"/>
                 <field name="employer_id" optional="show"/>
+                <field name="applicant_id" optional="show"/>
+                <field name="accused_user_id" optional="show"/>
                 <field name="reason"/>
                 <field name="note" optional="show"/>
                 <field name="reporter_id" optional="hide"/>
@@ -40,6 +42,8 @@
                             <field name="candidate_id"/>
                             <field name="job_id"/>
                             <field name="employer_id"/>
+                            <field name="applicant_id"/>
+                            <field name="accused_user_id"/>
                             <field name="target_state"/>
                         </group>
                         <group>

@@ -387,3 +387,10 @@ label.pace.light input[type='range'] { padding: 0; border: 0; background: transp
   color: #fff; background: rgba(0, 0, 0, .45); padding: .3rem .45rem; border-radius: 6px;
 }
 .deck-video .video-stamp { top: auto; bottom: auto; top: 3.2rem; }
+
+/* Chat ⋮ menu: block / report */
+.chat-menu { margin: 8px 12px; display: grid; gap: 8px; position: relative; z-index: 5; }
+.chat-menu .btn { justify-content: flex-start; gap: 8px; }
+.login-terms { text-align: center; margin-top: 14px; }
+.login-terms a { text-decoration: underline; }
+.chat-head > .icon-btn:last-child { margin-inline-start: auto; }

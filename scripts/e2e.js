@@ -1,6 +1,8 @@
 const { chromium, devices } = require('playwright');
 // MOBILE=1 runs every page as a phone (Pixel 7: 412x915, touch, mobile user agent).
-const PHONE = process.env.MOBILE ? devices['Pixel 7'] : null;
+// MOBILE=iphone uses a 6.7-inch iPhone screen (430x932 at 3x = 1290x2796, the App Store screenshot size).
+const IPHONE = { ...devices['iPhone 15 Pro Max'], viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 };
+const PHONE = process.env.MOBILE ? (process.env.MOBILE === 'iphone' ? IPHONE : devices['Pixel 7']) : null;
 const SHOTS = process.env.SHOTS || '/tmp/shots';
 const BASE = process.env.BASE_URL || 'http://localhost:8080';
 const sfx = String(Date.now()).slice(-6);
@@ -208,6 +210,14 @@ async function record(page, seconds) {
   await shot(cand, '17-candidate-chat');
   await emp.waitForSelector('.bubble.theirs', { timeout: 15000 });
   await shot(emp, '18-employer-chat');
+  // Store rule (Apple 1.2): either side can block a conversation and report the other person
+  await cand.click('.chat-head button[aria-label="More"]');
+  await cand.click('.chat-menu button:has-text("Block this conversation")');
+  await cand.waitForSelector('.chat-closed:has-text("You blocked")');
+  await shot(cand, '17b-candidate-chat-blocked');
+  await cand.click('.chat-head button[aria-label="More"]');
+  await cand.click('.chat-menu button:has-text("Unblock")');
+  await cand.waitForSelector('.chat-compose');
   await emp.goto(`${BASE}/employer/calendar`);
   await emp.waitForSelector('.cal-row:has-text("Sara Test")');
   await shot(emp, '19-employer-calendar');

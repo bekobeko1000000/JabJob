@@ -96,6 +96,9 @@ export default function Login() {
             />
           </label>
           <button className="btn whatsapp block" disabled={busy}>{t('send_code')}</button>
+          <p className="muted small login-terms">
+            {t('agree_prefix')} <Link to="/terms">{t('terms')}</Link> {t('agree_and')} <Link to="/privacy">{t('privacy')}</Link>.
+          </p>
         </form>
       )}
       {step === 'code' && (
@@ -138,7 +141,7 @@ export default function Login() {
         </form>
       )}
       {error && <p className="error">{error}</p>}
-      {changeServerUrl() && (
+      {changeServerUrl() && !/(^|\.)jabjobs\.com$/.test(location.hostname) && (
         <a className="link small" href={changeServerUrl()!}>{t('change_server')}</a>
       )}
     </div>

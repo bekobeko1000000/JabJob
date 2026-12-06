@@ -47,6 +47,9 @@ class HrApplicant(models.Model):
     round2_invited_date = fields.Datetime()
     hired_date = fields.Datetime(index=True)
     viewed_date = fields.Datetime('First seen by the employer')
+    jabjob_chat_blocked_by = fields.Selection(
+        [('candidate', 'Candidate'), ('employer', 'Employer')], string='Chat blocked by',
+        help='Either side can block the conversation: no more messages until the same side unblocks it.')
     jabjob_status = fields.Selection(CANDIDATE_STATUS, compute='_compute_jabjob_status',
                                      string='Candidate status')
 

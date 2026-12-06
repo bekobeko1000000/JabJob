@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 // Privacy policy and terms. Linked from the app stores' listings (required) and the Account page.
 // Keep in step with what the code does: see README "AI scope", "Videos", "Messaging", "Plans".
 const CONTACT = 'support@jabjobs.com';
-const UPDATED = '5 December 2026';
+const UPDATED = '6 December 2026';
 
 export function Privacy() {
   return (
@@ -73,7 +73,13 @@ export function Terms() {
           candidates' videos or contact details for anything other than hiring for your job. Do not choose or
           reject people because of religion, gender, age or appearance, except for casting and modelling roles
           that JabJob has approved.</li>
+        <li>Zero tolerance: JabJob does not allow objectionable content or abusive users. Anyone can report a
+          video, a job or a person (the Report link, or the ⋮ menu in a chat), and anyone can block a conversation.
+          Our team reviews every report within 24 hours, removes content that breaks these terms and bans the
+          account that posted it.</li>
         <li>AI hints help with communication only. Hiring decisions are yours.</li>
+        <li>You can delete your account at any time in the app (Account, then Delete account). This removes
+          your profile and videos.</li>
         <li>Paid plans renew only when you pay again. You can ask for a refund within 14 days if you have not
           used the plan. Prices are in Egyptian pounds unless shown otherwise.</li>
         <li>We may suspend accounts that break these terms. Questions: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</li>
