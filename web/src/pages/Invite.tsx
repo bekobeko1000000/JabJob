@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, Gift, Share2, Users } from 'lucide-react';
 import { api } from '../api';
+import { nativeShare } from '../native';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { PageSkeleton, useToast } from '../components/ui';
@@ -14,9 +15,7 @@ export default function Invite() {
   if (!d) return <PageSkeleton />;
   const text = t(me?.role === 'employer' ? 'ref_text_employer' : 'ref_text').replace('{link}', d.url);
   const share = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ text, url: d.url }); return; } catch { /* cancelled */ }
-    }
+    if (await nativeShare({ title: t('invite_friends'), text, url: d.url })) return;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
   return (

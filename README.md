@@ -65,6 +65,8 @@ temporary HTTPS address with a tunnel, for example
 
 ### Store releases (Google Play and App Store)
 
+Step-by-step go-live checklist: [docs/RELEASE.md](docs/RELEASE.md).
+
 The **Store release** workflow (Actions tab → Store release → Run workflow) builds signed store versions
 and sends them to Google Play's internal testing track and to TestFlight. Release to the public stays a
 button in Play Console / App Store Connect. Listing texts, privacy answers and review notes are in

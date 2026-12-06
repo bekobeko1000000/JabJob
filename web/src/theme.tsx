@@ -1,3 +1,4 @@
+import { nativeHaptic } from './native';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 // Light, dark, or follow the phone. Saved on this device.
@@ -47,10 +48,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export const useTheme = () => useContext(Ctx);
 
-/** A short buzz on phones that support it (Android). Silent elsewhere. */
+/** A short buzz: the haptic engine inside the app, vibration on Android browsers. Silent elsewhere. */
 export function haptic(ms = 10) {
   try {
-    navigator.vibrate?.(ms);
+    nativeHaptic(ms);
   } catch {
     /* not supported */
   }

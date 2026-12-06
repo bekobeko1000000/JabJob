@@ -72,11 +72,6 @@ JabJob بيغيّر السي في بفيديو قصير.
 
 jobs,hiring,video resume,cv,recruitment,Egypt,Dubai,call center,hotel,sales,وظائف,شغل
 
-## Screenshots
-
-Phone screenshots (1080x2400 or 1290x2796) can be taken from the e2e run: `MOBILE=1 node scripts/e2e.js`
-writes them to `/tmp/shots` (candidate tags, Vesume teleprompter, jobs, swipe deck, video answers, plan).
-
 ## Data safety (Play) / App privacy (Apple)
 
 | Data | Collected | Shared | Purpose | Optional |
@@ -86,16 +81,48 @@ writes them to `/tmp/shots` (candidate tags, Vesume teleprompter, jobs, swipe de
 | Videos and voice | Yes | With employers (published Vesumes; answers to the employer who asked) | App functionality | Yes |
 | Approximate location (area chosen by the user) | Yes | With employers | App functionality | Yes |
 | Purchase history (employers) | Yes | No (Paymob processes the card) | App functionality | Yes |
+| Messages (chat between employer and candidate) | Yes | Only with the other side of the conversation | App functionality | Yes |
+| App interactions (screens opened, taps on key buttons) | Yes | No | Analytics | No |
 | Crash logs | Yes | No (Sentry processes them) | Analytics / app stability | No |
 
 Data is encrypted in transit (HTTPS). Users can request deletion (in the app and by email). No ads, no tracking across apps (Apple: "Data not used to track you").
 
 ## Review notes (both stores)
 
-The app signs in with a one-time code sent to the phone. For review, use a test number listed in
-`JABJOB_OTP_TEST_PHONES` on the server; it signs in without a code. Give the reviewer:
-- Phone: (add a test number here before submitting, e.g. +20 100 000 0000)
-- How to try both sides: after sign-in, tap "⇄ Employer" / "⇄ Candidate" at the top.
+Paste this into App Store Connect → App Review Information → Notes, and Play Console → App content →
+App access ("All or some functionality is restricted" → add instructions).
+
+> JabJob is a hiring app for Egypt and the UAE that replaces the CV with a short video ("Vesume").
+> Sign in: enter the phone number **+20 100 000 0909** and tap "Send code". This review number signs in
+> without a code (real users get a one-time code on WhatsApp or SMS). The account is a candidate; tap
+> "⇄ Employer" at the top to see the hiring side with the same account.
+>
+> What to try: record a Vesume with the in-app camera and teleprompter (Profile → Record), swipe jobs
+> (Jobs → Swipe), and on the employer side describe a job in the chat, swipe candidates (Talent), and open
+> a conversation (Messages).
+>
+> Native features: in-app camera and microphone recording with a teleprompter, push notifications for new
+> messages and interview invites, the system share sheet for job links, haptic feedback on swipes, an
+> offline screen, and Arabic (right-to-left) and English.
+>
+> User-generated content: every video, job and chat has Report; chats have Block (⋮ menu). Users agree to
+> the Terms (zero tolerance for objectionable content) before signing in. Reports are reviewed within 24
+> hours; content is hidden automatically after 3 reports.
+>
+> Account deletion: Account → Delete account.
+> Payments: the app sells nothing. Employer plans are bought on the website, and the app shows no prices,
+> buttons or links to buy.
+
+The review number must be in `JABJOB_OTP_TEST_PHONES` in the server's `.env` and must already have a
+published Vesume and one open job, so the reviewer sees real content (see docs/RELEASE.md step 3).
+
+## Screenshots
+
+Ready-made sets (captioned, store sizes) are in the project files under `store-release/screenshots/`:
+`apple-6.7in/` (1290x2796, App Store "6.7-inch / 6.9-inch display") and `google-play/` (1080x1920),
+plus `play-feature-graphic-1024x500.png` and `play-icon-512.png`. They were taken from the automated test
+run, which uses a synthetic camera; before the public release retake the camera and swipe-deck shots with
+a real Vesume (`MOBILE=iphone node scripts/e2e.js` writes 1290x2796 shots, `MOBILE=1` Android shots).
 
 ## Payments
 

@@ -8,11 +8,17 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    // The server address is chosen at runtime, so allow navigating to it.
-    allowNavigation: ['*'],
+    // Only JabJob's own pages open inside the app. Anything else (WhatsApp, maps, websites) opens
+    // in the phone's own app or browser, so people never get stuck on an outside page.
+    // A self-hosted server needs its host added here (see README "Mobile app").
+    allowNavigation: ['jabjobs.com', '*.jabjobs.com'],
+    // Shown when the app cannot reach the server (no internet): a local page with "Try again".
+    errorPath: 'offline.html',
   },
   android: {
     allowMixedContent: false,
+    // No debugging of the WebView in store builds
+    webContentsDebuggingEnabled: false,
   },
   ios: {
     contentInset: 'never',

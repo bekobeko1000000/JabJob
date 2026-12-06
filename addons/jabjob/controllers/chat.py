@@ -31,8 +31,10 @@ def _header(app, side):
                  'verified': bool(job.employer_id.jabjob_verified)}
     else:
         other = {'name': app.partner_name, 'photo': _photo(app.partner_id)}
+    blocked = app.jabjob_chat_blocked_by
     return {'applicant_id': app.id, 'job': {'id': job.id, 'title': job.name}, 'other': other,
-            'status': app.jabjob_status, 'can_send': Msg.can_chat(app)}
+            'status': app.jabjob_status, 'can_send': Msg.can_chat(app),
+            'blocked': bool(blocked), 'blocked_by_me': blocked == side}
 
 
 class JabjobChatApi(http.Controller):
@@ -79,6 +81,27 @@ class JabjobChatApi(http.Controller):
         app, side = _applicant(app_id)
         msg = request.env['jabjob.message'].sudo().post(app, side, request.env.user, body().get('body'))
         return {'message': msg.to_api()[0]}
+
+    @route('/chats/<int:app_id>/block', methods=['POST'])
+    @api
+    def block(self, app_id):
+        """Block or unblock a conversation ({"block": true|false})."""
+        app, side = _applicant(app_id)
+        request.env['jabjob.message'].sudo().set_blocked(app, side, bool(body().get('block', True)))
+        return _header(app, side)
+
+    @route('/chats/<int:app_id>/report', methods=['POST'])
+    @api
+    def report(self, app_id):
+        """Report the other side of a conversation to JabJob's moderators. Also blocks it."""
+        app, side = _applicant(app_id)
+        data = body()
+        accused = app.job_id.employer_user_id if side == 'candidate' else app.jabjob_candidate_id.user_id
+        request.env['jabjob.report'].sudo().file(data.get('reason'), user=request.env.user,
+                                                 ip=request.httprequest.remote_addr, applicant=app,
+                                                 accused=accused, note=data.get('note'))
+        request.env['jabjob.message'].sudo().set_blocked(app, side, True)
+        return _header(app, side)
 
     # -- interviews ---------------------------------------------------------
     @route('/employer/calendar')

@@ -10,7 +10,7 @@
  * The bundled copy of the app (served by the shell at https://localhost on
  * Android, capacitor://localhost on iOS) only shows that Connect screen.
  */
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const SERVER_KEY = 'jj-server';
 const PUSH_KEY = 'jj-push';
@@ -20,14 +20,58 @@ const PUSH_ON = import.meta.env.VITE_PUSH === '1';
 const APP_ORIGIN_KEY = 'jj-app-origin';
 export const DEFAULT_SERVER = (import.meta.env.VITE_APP_SERVER_URL as string | undefined) || '';
 
-/** True in the bundled shell inside the installed app. */
+/** True in the bundled shell inside the installed app (https://localhost on Android,
+ *  capacitor://localhost on iOS). The native bridge is also present on the server's pages once
+ *  the app has opened them, so the origin is what tells the shell apart. */
 export function isAppShell(): boolean {
-  return Capacitor.isNativePlatform();
+  return Capacitor.isNativePlatform() && location.hostname === 'localhost';
+}
+
+/** A native plugin, only inside the installed app. Calls reject if this app version lacks it. */
+const plugins: Record<string, unknown> = {};
+function plugin<T>(name: string): T | null {
+  if (!Capacitor.isNativePlatform()) return null;
+  return (plugins[name] ||= registerPlugin<T & object>(name)) as T;
+}
+
+/** Light tap feedback: the phone's haptic engine in the app (iPhone and Android), vibration on
+ *  Android browsers, nothing elsewhere. */
+export function nativeHaptic(ms = 10) {
+  const h = plugin<{ impact: (o: { style: string }) => Promise<void> }>('Haptics');
+  if (h) {
+    Promise.resolve().then(() => h.impact({ style: ms > 14 ? 'MEDIUM' : 'LIGHT' })).catch(() => navigator.vibrate?.(ms));
+    return;
+  }
+  navigator.vibrate?.(ms);
+}
+
+/** The phone's share sheet (native in the app, Web Share in browsers). False if neither exists
+ *  or the person cancelled, so the caller can fall back to a WhatsApp link. */
+export async function nativeShare(o: { title?: string; text?: string; url?: string }): Promise<boolean> {
+  const s = plugin<{ share: (o: { title?: string; text?: string; url?: string; dialogTitle?: string }) => Promise<unknown> }>('Share');
+  try {
+    if (s) {
+      try {
+        await s.share({ ...o, dialogTitle: o.title });
+        return true;
+      } catch (e) {
+        // Cancelled by the person: stop here. Plugin missing in this app version: try Web Share.
+        if (!/unimplemented|not implemented/i.test(String((e as { code?: string })?.code || e))) return false;
+      }
+    }
+    if (navigator.share) {
+      await navigator.share(o);
+      return true;
+    }
+  } catch {
+    /* cancelled */
+  }
+  return false;
 }
 
 /** True when this page runs inside the installed app (shell or the server's pages). */
 export function inApp(): boolean {
-  return isAppShell() || !!sessionStorage.getItem(APP_ORIGIN_KEY);
+  return Capacitor.isNativePlatform() || !!sessionStorage.getItem(APP_ORIGIN_KEY);
 }
 
 /** Plans are sold on the website only: both stores require their own billing for digital

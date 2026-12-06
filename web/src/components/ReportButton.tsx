@@ -13,8 +13,12 @@ const REASONS: [string, Key][] = [
 ];
 
 /** "Report" link under a video or a job: sends it to JabJob's moderation queue. */
-export default function ReportButton({ videoId, jobToken }: { videoId?: number; jobToken?: string }) {
-  const [open, setOpen] = useState(false);
+export default function ReportButton({ videoId, jobToken, chatId, onDone, startOpen }: {
+  videoId?: number; jobToken?: string;
+  /** A conversation (application id): reports the other side and blocks the chat. */
+  chatId?: number; onDone?: (out: unknown) => void; startOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(!!startOpen);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
@@ -29,8 +33,11 @@ export default function ReportButton({ videoId, jobToken }: { videoId?: number; 
   const send = async () => {
     setState('busy');
     try {
-      await api('/report', { video_id: videoId, job_token: jobToken, reason, note });
+      const out = chatId
+        ? await api(`/chats/${chatId}/report`, { reason, note })
+        : await api('/report', { video_id: videoId, job_token: jobToken, reason, note });
       setState('done');
+      onDone?.(out);
     } catch {
       setState('error');
     }

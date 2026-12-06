@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, Lock, SendHorizontal } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Ban, Lock, MoreVertical, SendHorizontal } from 'lucide-react';
+import ReportButton from '../../components/ReportButton';
 import { api, ApiError, serverUrl } from '../../api';
 import { useAuth } from '../../auth';
 import { useI18n, type Key } from '../../i18n';
@@ -25,6 +26,7 @@ export default function Conversation() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [menu, setMenu] = useState<'' | 'menu' | 'report'>('');
   const end = useRef<HTMLDivElement>(null);
   const lastId = msgs.filter((m) => !m.pending).slice(-1)[0]?.id;
 
@@ -64,6 +66,17 @@ export default function Conversation() {
     }
   };
 
+  const setBlocked = async (block: boolean) => {
+    setMenu('');
+    try {
+      const out = await api<ThreadHead & { side: 'employer' | 'candidate' }>(`/chats/${id}/block`, { block });
+      setHead((h) => (h ? { ...h, ...out } : h));
+      toast(t(block ? 'chat_blocked_done' : 'chat_unblocked_done'));
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : String(e), 'bad');
+    }
+  };
+
   if (error) return <div className="page narrow-page"><p className="error">{error}</p></div>;
   if (!head) return <PageSkeleton cards={2} />;
   const days: { day: string; items: Msg[] }[] = [];
@@ -86,7 +99,27 @@ export default function Conversation() {
             {head.job.title}
           </Link>
         </div>
+        <button className="icon-btn" onClick={() => setMenu(menu ? '' : 'menu')} aria-label={t('more')} aria-expanded={!!menu}>
+          <MoreVertical size={22} />
+        </button>
       </div>
+      {menu === 'menu' && (
+        <div className="chat-menu card">
+          {head.blocked_by_me ? (
+            <button className="btn ghost block" onClick={() => setBlocked(false)}>{t('chat_unblock')}</button>
+          ) : !head.blocked && (
+            <button className="btn ghost block" onClick={() => setBlocked(true)}><Ban size={16} /> {t('chat_block')}</button>
+          )}
+          <button className="btn ghost block" onClick={() => setMenu('report')}>{t('chat_report')}</button>
+          <p className="muted small">{t('chat_block_info')}</p>
+        </div>
+      )}
+      {menu === 'report' && (
+        <div className="chat-menu card">
+          <ReportButton chatId={head.applicant_id} startOpen
+            onDone={(out) => { setHead((h) => (h ? { ...h, ...(out as Partial<ThreadHead>) } : h)); setTimeout(() => setMenu(''), 1800); }} />
+        </div>
+      )}
       <div className="chat-body">
         {msgs.length === 0 && <p className="chat-hint">{t(head.side === 'employer' ? 'chat_start_employer' : 'chat_start_candidate')}</p>}
         {days.map((d) => (
@@ -133,7 +166,7 @@ export default function Conversation() {
           </form>
         </div>
       ) : (
-        <div className="chat-closed"><Lock size={16} /> {t('chat_closed')}</div>
+        <div className="chat-closed"><Lock size={16} /> {t(head.blocked ? (head.blocked_by_me ? 'chat_you_blocked' : 'chat_closed') : 'chat_closed')}</div>
       )}
     </div>
   );

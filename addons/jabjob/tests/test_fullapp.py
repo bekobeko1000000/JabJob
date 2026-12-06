@@ -62,6 +62,27 @@ class TestFullAppModels(TransactionCase):
         Msg.post(app, 'employer', self.emp_user, 'Hi Sara, are you free on Monday?')
         self.assertEqual(Msg.unread_for(self.sara_user, 'candidate'), 1)
 
+    def test_block_and_report_chat(self):
+        Msg = self.env['jabjob.message']
+        app = self.env['jabjob.candidate'].create_application(self.sara, self.job)
+        self.env['jabjob.swipe'].do_swipe(self.job, self.sara, 'right', self.emp_user)
+        Msg.set_blocked(app, 'candidate', True)
+        self.assertFalse(Msg.can_chat(app))
+        with self.assertRaises(UserError):
+            Msg.post(app, 'employer', self.emp_user, 'Hello?')
+        with self.assertRaises(UserError):
+            Msg.set_blocked(app, 'employer', False)  # only the blocker can unblock
+        Msg.set_blocked(app, 'candidate', False)
+        self.assertTrue(Msg.can_chat(app))
+        rep = self.env['jabjob.report'].file('offensive', user=self.sara_user, applicant=app,
+                                             accused=self.emp_user, note='rude messages')
+        self.assertEqual(rep.target_state, 'open')
+        Msg.set_blocked(app, 'candidate', True)
+        self.assertEqual(rep.target_state, 'blocked')
+        rep.action_block_account()
+        self.assertFalse(self.emp_user.active)
+        self.assertEqual(rep.state, 'hidden')
+
     def test_screening_deadline_and_timeline(self):
         app = self.env['jabjob.candidate'].create_application(self.sara, self.job)
         self.env['jabjob.swipe'].do_swipe(self.job, self.sara, 'right', self.emp_user)

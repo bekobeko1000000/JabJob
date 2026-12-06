@@ -29,7 +29,20 @@ class JabjobMessage(models.Model):
 
     @api.model
     def can_chat(self, applicant):
-        return applicant.active and applicant.jabjob_status not in ('sent', 'not_selected')
+        return (applicant.active and applicant.jabjob_status not in ('sent', 'not_selected')
+                and not applicant.jabjob_chat_blocked_by)
+
+    @api.model
+    def set_blocked(self, applicant, side, block):
+        """One side blocks (or unblocks) the conversation. Only the side that blocked can unblock."""
+        current = applicant.jabjob_chat_blocked_by
+        if block:
+            if not current:
+                applicant.sudo().jabjob_chat_blocked_by = side
+        elif current == side:
+            applicant.sudo().jabjob_chat_blocked_by = False
+        elif current:
+            raise UserError('Only the person who blocked this conversation can unblock it.')
 
     @api.model
     def post(self, applicant, side, user, body):

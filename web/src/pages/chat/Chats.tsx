@@ -13,6 +13,8 @@ export interface ThreadHead {
   other: { name: string; photo: string | null; verified?: boolean };
   status: string;
   can_send: boolean;
+  blocked?: boolean;
+  blocked_by_me?: boolean;
   last?: { body: string; side: string; date: string };
   unread?: number;
 }
