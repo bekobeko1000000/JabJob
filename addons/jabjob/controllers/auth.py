@@ -105,6 +105,11 @@ class JabjobAuth(http.Controller):
                 raise ApiError('Wrong or expired code.', 401, 'bad_code')
             user = request.env['res.users'].sudo().jabjob_signup(
                 phone, role, name, company_name=data.get('company_name'), lang=data.get('lang'))
+            ref = (data.get('ref') or '').strip()
+            if ref:
+                referrer = request.env['res.partner'].sudo().search([('jabjob_ref_code', '=', ref)], limit=1)
+                if referrer and referrer != user.partner_id:
+                    user.partner_id.sudo().jabjob_referred_by_id = referrer.id
             if role == 'candidate' and data.get('consent'):
                 request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)]).consent_date = \
                     fields.Datetime.now()

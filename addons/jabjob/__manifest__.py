@@ -38,6 +38,7 @@ front ends talk to Odoo only through the JSON API in controllers/.
         'views/jabjob_report_views.xml',
         'views/jabjob_analytics_views.xml',
         'views/jabjob_menus.xml',
+        'views/jabjob_growth_views.xml',
     ],
     'application': True,
     'installable': True,

@@ -12,6 +12,7 @@ import CandidateHome from './pages/candidate/Home';
 import Profile from './pages/candidate/Profile';
 import VesumeNew from './pages/candidate/VesumeNew';
 import Applications from './pages/candidate/Applications';
+import Invite from './pages/Invite';
 import EmployerDashboard from './pages/employer/Dashboard';
 import Pipeline from './pages/employer/Pipeline';
 import CompanyEdit from './pages/employer/Company';
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/account" element={<Account />} />
         <Route path="/inbox" element={<Signed><Inbox /></Signed>} />
+        <Route path="/invite" element={<Signed><Invite /></Signed>} />
         <Route path="/messages" element={<Signed><Chats /></Signed>} />
         <Route path="/messages/:id" element={<Signed><Conversation /></Signed>} />
         <Route path="/j/:token" element={<JobLink />} />

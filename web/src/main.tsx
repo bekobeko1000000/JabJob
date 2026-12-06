@@ -15,6 +15,11 @@ import './styles.css';
 import './ui.css';
 
 applySavedTheme();
+// Referral links (?ref=CODE): remember who invited this person until they sign up
+{
+  const ref = new URLSearchParams(location.search).get('ref');
+  if (ref && /^[A-Za-z0-9]{3,20}$/.test(ref)) localStorage.setItem('jj-ref', ref);
+}
 
 rememberAppOrigin();
 if (!isAppShell() && !sessionStorage.getItem('jj-opened')) {

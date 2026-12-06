@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
 import { api, type Job } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
+import Recommended from './Recommended';
 import { PageSkeleton } from '../../components/ui';
 
 const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
@@ -90,6 +91,62 @@ export default function JobOverview() {
     a.click();
   };
 
+  // 9:16 image for WhatsApp Status, Instagram/TikTok stories
+  const downloadStory = () => {
+    const W = 1080, H = 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const g = canvas.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#17202b');
+    grad.addColorStop(0.65, '#2b3a4d');
+    grad.addColorStop(1, '#d6272c');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    const wrap = (text: string, x: number, y: number, max: number, lh: number) => {
+      const words = text.split(' ');
+      let line = '';
+      for (const w of words) {
+        if (g.measureText(line + w).width > max && line) { g.fillText(line.trim(), x, y); y += lh; line = ''; }
+        line += w + ' ';
+      }
+      g.fillText(line.trim(), x, y);
+      return y + lh;
+    };
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 54px system-ui';
+    g.fillText('Jab Job', 90, 170);
+    g.fillStyle = '#ff6b70';
+    g.font = 'bold 70px system-ui';
+    g.fillText(tr('poster_hiring'), 90, 420);
+    g.fillStyle = '#ffffff';
+    g.font = 'bold 104px system-ui';
+    let y = wrap((job.headcount > 1 ? `${job.headcount} × ` : '') + job.title, 90, 560, 900, 118);
+    g.font = '52px system-ui';
+    g.fillStyle = '#cbd5e1';
+    y = wrap(`${job.employer}${job.area ? ' · ' + job.area.name : ''}`, 90, y + 20, 900, 64);
+    g.fillStyle = '#ffffff';
+    g.font = '46px system-ui';
+    wrap(tr('story_no_cv'), 90, y + 40, 900, 60);
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.roundRect(290, 1180, 500, 500, 36);
+    g.fill();
+    g.drawImage(qrRef.current!, 320, 1210, 440, 440);
+    g.font = 'bold 44px system-ui';
+    g.textAlign = 'center';
+    g.fillText(tr('scan_to_apply'), W / 2, 1770);
+    const a = document.createElement('a');
+    a.download = `jabjob-story-${job.share_token}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+  const tiktokCaption = () => {
+    const text = tr('tiktok_caption').replace('{title}', job.title).replace('{employer}', job.employer || '').replace('{link}', link + '?src=tiktok');
+    navigator.clipboard.writeText(text).then(() => setCopied(true));
+  };
+
   return (
     <div className="page">
       <div className="page-head">
@@ -149,9 +206,12 @@ export default function JobOverview() {
                 <a className="btn" target="_blank" rel="noreferrer"
                   href={`https://wa.me/?text=${encodeURIComponent(tr('wa_hiring').replace('{title}', job.title).replace('{link}', link + '?src=whatsapp'))}`}>WhatsApp</a>
                 <button className="btn" onClick={downloadPoster}>{tr('qr_poster')}</button>
+                <button className="btn" onClick={downloadStory}>{tr('story_image')}</button>
+                <button className="btn" onClick={tiktokCaption}>{tr('tiktok_copy')}</button>
               </div>
             </div>
           </div>
+          {job.state === 'published' && <Recommended jobId={job.id} />}
           <div className="card">
             <h3>{tr('round2_slots')}</h3>
             {(job.slots || []).map((s) => (

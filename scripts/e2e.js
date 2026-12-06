@@ -221,7 +221,15 @@ async function record(page, seconds) {
   await shot(cand, '12-candidate-hired');
   await cand.click('.app-card-head:has-text("Marina Hotel Test")');
   await cand.waitForSelector('.timeline .tl-done:has-text("Hired")');
+  await cand.click('.big-stars button:nth-child(5)');
+  await cand.fill('.rate-card textarea', 'Friendly team and a clear interview.');
+  await cand.click('.rate-card button:has-text("Send rating")');
+  await cand.waitForSelector('.rate-card button:has-text("Change my rating")');
   await shot(cand, '12b-candidate-timeline');
+  await cand.goto(`${BASE}/invite`);
+  await cand.waitForSelector('.ref-card code');
+  if (!(await cand.textContent('.ref-card code')).includes('?ref=')) throw new Error('referral link missing');
+  await shot(cand, '12d-candidate-invite-friends');
   // Profile with portfolio (link item)
   await cand.goto(`${BASE}/me/profile`);
   await cand.waitForSelector('.profile-card');

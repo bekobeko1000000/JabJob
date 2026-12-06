@@ -54,4 +54,13 @@
         <field name="interval_type">hours</field>
         <field name="active" eval="True"/>
     </record>
+    <record id="cron_broadcast" model="ir.cron">
+        <field name="name">JabJob: send broadcast messages</field>
+        <field name="model_id" ref="model_jabjob_broadcast"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

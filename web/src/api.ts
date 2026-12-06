@@ -191,6 +191,8 @@ export interface Application {
   slots: Slot[];
   booked_slot: Slot | null;
   timeline?: TimelineStep[];
+  can_review?: boolean;
+  my_review?: { stars: number; comment: string } | null;
   can_chat?: boolean;
   employer_photo?: string | null;
   employer_verified?: boolean;

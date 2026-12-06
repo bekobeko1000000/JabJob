@@ -9,3 +9,4 @@ from . import inbox
 from . import chat
 from . import candidate_extra
 from . import employer_extra
+from . import growth

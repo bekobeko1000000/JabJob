@@ -34,3 +34,6 @@ access_jabjob_saved_job_recruiter,jabjob.saved.job recruiter,model_jabjob_saved_
 access_jabjob_job_alert_recruiter,jabjob.job.alert recruiter,model_jabjob_job_alert,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_company_photo_recruiter,jabjob.company.photo recruiter,model_jabjob_company_photo,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_team_invite_recruiter,jabjob.team.invite recruiter,model_jabjob_team_invite,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_job_invite_recruiter,jabjob.job.invite recruiter,model_jabjob_job_invite,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_employer_review_recruiter,jabjob.employer.review recruiter,model_jabjob_employer_review,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_broadcast_recruiter,jabjob.broadcast recruiter,model_jabjob_broadcast,hr_recruitment.group_hr_recruitment_user,1,1,1,1

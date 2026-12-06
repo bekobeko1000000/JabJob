@@ -71,6 +71,7 @@ export default function Login() {
     run(async () => {
       await api('/auth/otp/verify', {
         phone, code, role, name, company_name: company, consent, lang: lang === 'ar' ? 'ar_001' : undefined,
+        ref: localStorage.getItem('jj-ref') || undefined,
       });
       await done();
     });

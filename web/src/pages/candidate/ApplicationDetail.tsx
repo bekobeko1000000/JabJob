@@ -6,6 +6,7 @@ import {
 import { api, serverUrl, type Application } from '../../api';
 import { useI18n, type Key } from '../../i18n';
 import { Avatar, localTime, PageSkeleton } from '../../components/ui';
+import RateEmployer from '../../components/RateEmployer';
 import { SlotPicker } from './Applications';
 
 const ICON: Record<string, typeof Send> = {
@@ -56,6 +57,7 @@ export default function ApplicationDetail() {
           )}
         </div>
       )}
+      {a.can_review && <RateEmployer app={a} onDone={load} />}
       {a.can_chat && (
         <Link className="btn block soft" to={`/messages/${a.id}`}><MessageCircle size={18} /> {t('message_employer')}</Link>
       )}

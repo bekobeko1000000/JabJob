@@ -229,7 +229,13 @@ class HrApplicant(models.Model):
             'employer_photo': f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None,
             'employer_verified': bool(job.employer_id.jabjob_verified),
             'job_token': job.share_token,
+            'can_review': self.env['jabjob.employer.review'].sudo().can_review(self),
+            'my_review': self._jj_my_review(),
         }
+
+    def _jj_my_review(self):
+        review = self.env['jabjob.employer.review'].sudo().search([('applicant_id', '=', self.id)], limit=1)
+        return {'stars': review.stars, 'comment': review.comment or ''} if review else None
 
     def _jj_timeline(self):
         """The steps of this application for the candidate's timeline, with dates."""

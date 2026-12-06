@@ -429,3 +429,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 .team-page .page-head, .pipeline-page .page-head { justify-content: flex-start; flex-wrap: nowrap; }
 .pipeline-page .page-head .row-main { flex: 1; min-width: 0; }
 .pipeline-page .page-head .page-title { font-size: 1.4rem; }
+
+/* ---------- Step 5: growth ---------- */
+.recommended h3, .rate-card strong { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.list-card.flat { box-shadow: none; border: 1px solid var(--line); margin-top: .6rem; }
+.rec-row { gap: .6rem; }
+.rec-thumb { width: 44px; height: 58px; object-fit: cover; border-radius: 8px; flex: none; background: var(--surface-2); }
+.rate-card { display: flex; flex-direction: column; gap: .5rem; margin: .8rem 0; }
+.big-stars { display: flex; gap: .3rem; }
+.big-stars button { background: none; border: 0; padding: .1rem; color: var(--line-strong); cursor: pointer; transition: transform .12s; }
+.big-stars button.on { color: #f5a524; }
+.big-stars button:not(:disabled):active { transform: scale(.85); }
+.invite-hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: .5rem; margin: 1rem 0 1.2rem; }
+.invite-icon { width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.ref-card { display: flex; flex-direction: column; gap: .6rem; }
+.ref-card code { font-size: 1rem; background: var(--surface-2); padding: .7rem .8rem; border-radius: 10px; word-break: break-all; }
+.ref-card .row .btn { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: .35rem; }
+.ref-stat { margin-top: .8rem; }
