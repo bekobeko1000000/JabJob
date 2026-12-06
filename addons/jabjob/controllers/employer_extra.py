@@ -1,0 +1,321 @@
+"""Employer dashboard, pipeline board, company page and hiring team."""
+import base64
+import os
+from datetime import timedelta
+
+from werkzeug.exceptions import NotFound
+
+from odoo import fields, http
+from odoo.exceptions import UserError
+from odoo.http import request
+
+from .candidate import set_photo
+from .common import ApiError, api, body, employer_applicant, employer_job, employer_org, route
+
+PIPELINE = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'hired', 'not_selected']
+
+
+def _app_base():
+    return (os.environ.get('JABJOB_APP_ORIGIN') or request.httprequest.headers.get('Origin')
+            or request.httprequest.host_url).rstrip('/')
+
+
+def _photo(partner):
+    return f'/api/jabjob/public/photo/{partner.id}' if partner and partner.image_128 else None
+
+
+def _apps(org, domain=()):
+    return request.env['hr.applicant'].sudo().with_context(active_test=False).search(
+        [('job_id.employer_id', '=', org.id), ('job_id.is_jabjob', '=', True)] + list(domain))
+
+
+def _pipeline_card(app):
+    cand = app.jabjob_candidate_id
+    return {
+        'id': app.id,
+        'name': app.partner_name or (cand and cand.name) or '',
+        'photo': _photo(app.partner_id),
+        'headline': cand.headline or '' if cand else '',
+        'status': app.jabjob_status,
+        'match_score': app.match_score,
+        'rating': app.employer_rating,
+        'origin': app.jabjob_origin,
+        'date': fields.Datetime.to_string(app.write_date),
+        'has_answers': bool(app.answers_date),
+        'slot': app._jj_slot_api(),
+    }
+
+
+def company_api(org, public=False):
+    org.jabjob_ensure_slug()
+    jobs = request.env['hr.job'].sudo().search(
+        [('employer_id', '=', org.id), ('is_jabjob', '=', True), ('jabjob_state', '=', 'published')],
+        order='create_date desc')
+    from .public import _public_job
+    data = {
+        'id': org.id,
+        'name': org.name,
+        'slug': org.jabjob_slug,
+        'logo': _photo(org),
+        'about': org.jabjob_about or '',
+        'industry': org.jabjob_industry or '',
+        'size': org.jabjob_size or '',
+        'website': org.website or '',
+        'city': org.city or '',
+        'verified': bool(org.jabjob_verified),
+        'photos': org.jabjob_photo_ids.to_api(),
+        'jobs': [_public_job(j) for j in jobs],
+        'hires': len(_apps(org, [('hired_date', '!=', False)])),
+    }
+    if hasattr(org, 'jabjob_rating_summary'):
+        data['rating'] = org.jabjob_rating_summary()
+    return data
+
+
+class JabjobEmployerExtraApi(http.Controller):
+
+    # -- dashboard ------------------------------------------------------------------
+    @route('/employer/dashboard')
+    @api
+    def dashboard(self):
+        org = employer_org()
+        now = fields.Datetime.now()
+        Job = request.env['hr.job'].sudo().with_context(active_test=False)
+        jobs = Job.search([('employer_id', '=', org.id), ('is_jabjob', '=', True)], order='create_date desc')
+        open_jobs = jobs.filtered(lambda j: j.jabjob_state == 'published')
+        apps = _apps(org)
+        active = apps.filtered('active')
+        week = now - timedelta(days=7)
+        to_review = active.filtered(lambda a: a.jabjob_status == 'sent' and not a.swipe)
+        answers = active.filtered(lambda a: a.jabjob_status == 'answers_sent')
+        slots = request.env['jabjob.slot'].sudo().search(
+            [('job_id', 'in', jobs.ids), ('applicant_id', '!=', False), ('start', '>=', now - timedelta(hours=1))],
+            order='start', limit=5)
+        todo = []
+        for job in open_jobs:
+            n = len(to_review.filtered(lambda a: a.job_id == job))
+            if n:
+                todo.append({'kind': 'review', 'job_id': job.id, 'job': job.name, 'count': n})
+        for job in jobs:
+            n = len(answers.filtered(lambda a: a.job_id == job))
+            if n:
+                todo.append({'kind': 'answers', 'job_id': job.id, 'job': job.name, 'count': n})
+        drafts = jobs.filtered(lambda j: j.jabjob_state == 'draft')
+        for job in drafts[:2]:
+            todo.append({'kind': 'draft', 'job_id': job.id, 'job': job.name, 'count': 0})
+        # Applicants per day, last 14 days, for the little chart
+        days = []
+        for i in range(13, -1, -1):
+            d = (now - timedelta(days=i)).date()
+            days.append({'day': fields.Date.to_string(d),
+                         'count': len(apps.filtered(lambda a: a.create_date.date() == d))})
+        recent = apps.sorted(lambda a: a.create_date, reverse=True)[:6]
+        return {
+            'company': {'name': org.name, 'logo': _photo(org), 'verified': bool(org.jabjob_verified),
+                        'slug': org.jabjob_ensure_slug().jabjob_slug,
+                        'complete': bool(org.jabjob_about and org.image_128)},
+            'stats': {
+                'open_jobs': len(open_jobs),
+                'new_applicants': len(apps.filtered(lambda a: a.create_date >= week)),
+                'to_review': len(to_review),
+                'shortlisted': len(active.filtered(lambda a: a.jabjob_status in (
+                    'shortlisted', 'answer_questions', 'answers_sent', 'round2'))),
+                'interviews': len(slots),
+                'hired': len(apps.filtered(lambda a: a.hired_date and a.hired_date >= now - timedelta(days=30))),
+            },
+            'todo': todo[:6],
+            'interviews': [dict(s.to_api(), job=s.job_id.name, candidate=s.applicant_id.partner_name,
+                                applicant_id=s.applicant_id.id) for s in slots],
+            'recent': [dict(_pipeline_card(a), job=a.job_id.name, job_id=a.job_id.id) for a in recent],
+            'chart': days,
+            'jobs': [{'id': j.id, 'title': j.name, 'state': j.jabjob_state,
+                      'applicants': len(apps.filtered(lambda a, j=j: a.job_id == j))} for j in jobs[:5]],
+        }
+
+    # -- pipeline board -------------------------------------------------------------
+    @route('/employer/jobs/<int:job_id>/pipeline')
+    @api
+    def pipeline(self, job_id):
+        job = employer_job(job_id)
+        apps = request.env['hr.applicant'].sudo().with_context(active_test=False).search(
+            [('job_id', '=', job.id)], order='employer_rating desc, match_score desc, id')
+        cols = {k: [] for k in PIPELINE}
+        for app in apps:
+            cols.setdefault(app.jabjob_status, []).append(_pipeline_card(app))
+        return {
+            'job': {'id': job.id, 'title': job.name, 'state': job.jabjob_state,
+                    'has_questions': bool(job.question_ids),
+                    'free_slots': len(job.slot_ids.filtered(
+                        lambda s: not s.applicant_id and s.start > fields.Datetime.now()))},
+            'columns': [{'key': k, 'cards': cols[k]} for k in PIPELINE],
+        }
+
+    @route('/employer/applicants/<int:app_id>/move', methods=['POST'])
+    @api
+    def move(self, app_id):
+        """Move a card on the pipeline board. Each move is the same step as in the other screens."""
+        app = employer_applicant(app_id)
+        to = body().get('to')
+        status = app.jabjob_status
+        if to == status:
+            return {'card': _pipeline_card(app)}
+        if status in ('hired', 'not_selected'):
+            raise ApiError('This candidate is no longer in the running.')
+        try:
+            if to == 'shortlisted':
+                if status != 'sent':
+                    raise ApiError('Only new applicants can be moved to Shortlisted.')
+                app.jabjob_shortlist()
+            elif to == 'answer_questions':
+                if not app.job_id.question_ids:
+                    raise ApiError('Add screening questions to the job first.', 400, 'no_questions')
+                app.jabjob_send_questions()
+            elif to == 'round2':
+                if not app.job_id.slot_ids.filtered(
+                        lambda s: not s.applicant_id and s.start > fields.Datetime.now()):
+                    raise ApiError('Add interview slots first, so candidates can pick a time.', 400, 'no_slots')
+                app.jabjob_invite_round2()
+            elif to == 'hired':
+                app.jabjob_decide(True)
+            elif to == 'not_selected':
+                if app.swipe != 'left':
+                    app.jabjob_reject()
+            else:
+                raise ApiError('This move is not possible.')
+        except UserError as exc:
+            raise ApiError(str(exc)) from exc
+        return {'card': _pipeline_card(app)}
+
+    # -- company page -----------------------------------------------------------------
+    @route('/employer/company')
+    @api
+    def company(self):
+        org = employer_org()
+        data = company_api(org)
+        data['public_url'] = f'/c/{org.jabjob_slug}'
+        return data
+
+    @route('/employer/company', methods=['POST'])
+    @api
+    def company_update(self):
+        org = employer_org().sudo()
+        data = body()
+        vals = {}
+        if 'name' in data and (data['name'] or '').strip():
+            vals['name'] = data['name'].strip()[:120]
+        for key, field in (('about', 'jabjob_about'), ('industry', 'jabjob_industry'),
+                           ('website', 'website'), ('city', 'city')):
+            if key in data:
+                vals[field] = (data[key] or '').strip()[:3000] or False
+        if 'size' in data:
+            vals['jabjob_size'] = data['size'] if data['size'] in dict(
+                org._fields['jabjob_size'].selection) else False
+        if vals:
+            org.write(vals)
+        if 'logo' in data:
+            set_photo(org, data['logo'])
+        return self.company()
+
+    @route('/employer/company/photos', methods=['POST'])
+    @api
+    def company_photo_add(self):
+        org = employer_org()
+        data = body()
+        if len(org.jabjob_photo_ids) >= 12:
+            raise ApiError('12 photos at most.')
+        img = data.get('image') or ''
+        if not img.startswith('data:image/') or ',' not in img:
+            raise ApiError('Send the photo as an image.')
+        raw = img.split(',', 1)[1]
+        try:
+            base64.b64decode(raw, validate=True)
+        except ValueError as exc:
+            raise ApiError('The photo could not be read.') from exc
+        request.env['jabjob.company.photo'].sudo().create(
+            {'org_id': org.id, 'image': raw, 'caption': (data.get('caption') or '')[:120]})
+        return {'photos': org.jabjob_photo_ids.to_api()}
+
+    @route('/employer/company/photos/<int:photo_id>/delete', methods=['POST'])
+    @api
+    def company_photo_delete(self, photo_id):
+        org = employer_org()
+        org.jabjob_photo_ids.filtered(lambda p: p.id == photo_id).sudo().unlink()
+        return {'photos': org.jabjob_photo_ids.to_api()}
+
+    @route('/public/company/<string:slug>', auth='public')
+    @api
+    def public_company(self, slug):
+        org = request.env['res.partner'].sudo().search(
+            [('jabjob_slug', '=', slug), ('is_company', '=', True)], limit=1)
+        if not org:
+            raise NotFound()
+        return company_api(org, public=True)
+
+    @route('/public/company-photo/<int:photo_id>', auth='public')
+    def company_photo(self, photo_id, **_kw):
+        photo = request.env['jabjob.company.photo'].sudo().browse(photo_id).exists()
+        if not photo:
+            raise NotFound()
+        return request.env['ir.binary']._get_image_stream_from(photo, 'image').get_response(max_age=3600)
+
+    # -- hiring team ----------------------------------------------------------------
+    @route('/employer/team')
+    @api
+    def team(self):
+        org = employer_org()
+        me = request.env.user.partner_id
+        members = org.jabjob_team()
+        invites = request.env['jabjob.team.invite'].sudo().search(
+            [('org_id', '=', org.id), ('state', '=', 'pending')])
+        return {
+            'me': {'id': me.id, 'role': me.jabjob_team_role_of()},
+            'members': [{'id': m.id, 'name': m.name, 'phone': m.phone or '', 'photo': _photo(m),
+                         'role': m.jabjob_team_role_of(), 'me': m == me} for m in members],
+            'invites': invites.to_api(),
+        }
+
+    @route('/employer/team/invite', methods=['POST'])
+    @api
+    def team_invite(self):
+        org = employer_org('owner')
+        data = body()
+        try:
+            request.env['jabjob.team.invite'].sudo().invite(
+                org, data.get('phone'), (data.get('name') or '').strip(), data.get('role') or 'recruiter',
+                request.env.user, _app_base())
+        except UserError as exc:
+            raise ApiError(str(exc)) from exc
+        return self.team()
+
+    @route('/employer/team/invites/<int:invite_id>/cancel', methods=['POST'])
+    @api
+    def team_invite_cancel(self, invite_id):
+        org = employer_org('owner')
+        request.env['jabjob.team.invite'].sudo().search(
+            [('id', '=', invite_id), ('org_id', '=', org.id)]).state = 'cancelled'
+        return self.team()
+
+    @route('/employer/team/<int:partner_id>', methods=['POST'])
+    @api
+    def team_member(self, partner_id):
+        """Change a member's role, or remove them from the team ({"remove": true})."""
+        org = employer_org('owner')
+        member = org.jabjob_team().filtered(lambda m: m.id == partner_id)
+        if not member:
+            raise NotFound()
+        data = body()
+        owners = org.jabjob_team().filtered(lambda m: m.jabjob_team_role_of() == 'owner')
+        if data.get('remove'):
+            if member == request.env.user.partner_id:
+                raise ApiError('You cannot remove yourself.')
+            # They keep their account and can still look for jobs; they just leave the company.
+            member.sudo().write({'parent_id': False, 'jabjob_team_role': False, 'jabjob_role': 'candidate'
+                                 if member.jabjob_candidate_ids else 'employer'})
+        else:
+            role = data.get('role')
+            if role not in ('owner', 'recruiter', 'viewer'):
+                raise ApiError('Pick a role.')
+            if member in owners and len(owners) == 1 and role != 'owner':
+                raise ApiError('The team needs at least one owner.')
+            member.sudo().jabjob_team_role = role
+        return self.team()

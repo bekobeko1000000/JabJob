@@ -27,7 +27,8 @@ def _me():
     cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)], limit=1)
     if role == 'employer':
         org = user.partner_id.commercial_partner_id
-        data['user']['company'] = {'id': org.id, 'name': org.name}
+        data['user']['company'] = {'id': org.id, 'name': org.name, 'verified': bool(org.jabjob_verified)}
+        data['user']['team_role'] = user.partner_id.jabjob_team_role_of()
         # Can switch to the candidate side without more questions?
         data['user']['other_role_ready'] = bool(cand)
     if role == 'candidate':
@@ -97,7 +98,8 @@ class JabjobAuth(http.Controller):
             name = (data.get('name') or '').strip()
             if not name:
                 raise ApiError('Please tell us your name.')
-            if role == 'employer' and not (data.get('company_name') or '').strip():
+            if role == 'employer' and not (data.get('company_name') or '').strip() and \
+                    not request.env['jabjob.team.invite'].pending_for(phone):
                 raise ApiError('Please tell us your company name.')
             if not request.env['jabjob.otp'].sudo().verify(phone, code, consume=False):
                 raise ApiError('Wrong or expired code.', 401, 'bad_code')
@@ -144,12 +146,16 @@ class JabjobAuth(http.Controller):
                 cand = Candidate.create({'partner_id': partner.id, 'user_id': user.id})
                 cand.consent_date = fields.Datetime.now()
         else:
+            invite = request.env['jabjob.team.invite'].pending_for(partner.phone or user.login)
+            if invite and not partner.parent_id:
+                invite.accept(partner)
             if not partner.parent_id:
                 name = (data.get('company_name') or '').strip()
                 if not name:
                     raise ApiError('Please tell us your company name.', 400, 'company_name')
                 partner.parent_id = request.env['res.partner'].sudo().create(
                     {'name': name, 'is_company': True, 'jabjob_role': 'employer'})
+                partner.jabjob_team_role = 'owner'
         partner.jabjob_role = role
         return _me()
 

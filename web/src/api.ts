@@ -83,7 +83,8 @@ export interface Me {
   phone: string;
   role: 'candidate' | 'employer' | 'staff';
   lang: string;
-  company?: { id: number; name: string };
+  company?: { id: number; name: string; verified?: boolean };
+  team_role?: 'owner' | 'recruiter' | 'viewer';
   candidate_id?: number;
   onboarded?: boolean;
   /** The other side (candidate/employer) is set up: switching needs no questions. */

@@ -12,6 +12,11 @@ import CandidateHome from './pages/candidate/Home';
 import Profile from './pages/candidate/Profile';
 import VesumeNew from './pages/candidate/VesumeNew';
 import Applications from './pages/candidate/Applications';
+import EmployerDashboard from './pages/employer/Dashboard';
+import Pipeline from './pages/employer/Pipeline';
+import CompanyEdit from './pages/employer/Company';
+import Team from './pages/employer/Team';
+import CompanyPage from './pages/public/CompanyPage';
 import ReplyQuestions from './pages/candidate/ReplyQuestions';
 import EmployerJobs from './pages/employer/Jobs';
 import JobChat from './pages/employer/JobChat';
@@ -63,6 +68,7 @@ export default function App() {
         <Route path="/messages/:id" element={<Signed><Conversation /></Signed>} />
         <Route path="/j/:token" element={<JobLink />} />
         <Route path="/card/:slug" element={<SkillCard />} />
+        <Route path="/c/:slug" element={<CompanyPage />} />
 
         <Route path="/me" element={<Guard role="candidate"><CandidateHome /></Guard>} />
         <Route path="/me/profile" element={<Guard role="candidate"><Profile /></Guard>} />
@@ -73,7 +79,10 @@ export default function App() {
         <Route path="/me/applications/:id" element={<Guard role="candidate"><ApplicationDetail /></Guard>} />
         <Route path="/me/applications/:id/answer" element={<Guard role="candidate"><ReplyQuestions /></Guard>} />
 
-        <Route path="/employer" element={<Guard role="employer"><EmployerJobs /></Guard>} />
+        <Route path="/employer" element={<Guard role="employer"><EmployerDashboard /></Guard>} />
+        <Route path="/employer/jobs/:id/pipeline" element={<Guard role="employer"><Pipeline /></Guard>} />
+        <Route path="/employer/company" element={<Guard role="employer"><CompanyEdit /></Guard>} />
+        <Route path="/employer/team" element={<Guard role="employer"><Team /></Guard>} />
         <Route path="/employer/jobs/new" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />

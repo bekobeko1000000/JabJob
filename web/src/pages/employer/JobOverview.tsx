@@ -1,3 +1,4 @@
+import { Columns3 } from 'lucide-react';
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -96,6 +97,7 @@ export default function JobOverview() {
         <div className="row">
           <Link className="btn primary" to={`/employer/jobs/${job.id}/deck`}>👆 {t('review')}</Link>
           <Link className="btn" to={`/employer/jobs/${job.id}/shortlist`}>⭐ {t('shortlist')}</Link>
+          <Link className="btn" to={`/employer/jobs/${job.id}/pipeline`}><Columns3 size={16} /> {t('pipeline')}</Link>
         </div>
       </div>
       <div className="pipeline">

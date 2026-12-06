@@ -32,3 +32,5 @@ access_jabjob_message_recruiter,jabjob.message recruiter,model_jabjob_message,hr
 access_jabjob_portfolio_item_recruiter,jabjob.portfolio.item recruiter,model_jabjob_portfolio_item,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_saved_job_recruiter,jabjob.saved.job recruiter,model_jabjob_saved_job,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_job_alert_recruiter,jabjob.job.alert recruiter,model_jabjob_job_alert,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_company_photo_recruiter,jabjob.company.photo recruiter,model_jabjob_company_photo,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_team_invite_recruiter,jabjob.team.invite recruiter,model_jabjob_team_invite,hr_recruitment.group_hr_recruitment_user,1,1,1,1

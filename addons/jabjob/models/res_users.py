@@ -33,11 +33,14 @@ class ResUsers(models.Model):
             partner_vals['jabjob_lang'] = 'ar' if lang.startswith('ar') else 'en'
         if lang and self.env['res.lang']._lang_get(lang):
             partner_vals['lang'] = lang
-        if role == 'employer':
+        invite = self.env['jabjob.team.invite'].pending_for(phone) if role == 'employer' else None
+        if role == 'employer' and not invite:
             company = self.env['res.partner'].sudo().create({
                 'name': company_name or name or phone, 'is_company': True, 'jabjob_role': 'employer'})
-            partner_vals['parent_id'] = company.id
+            partner_vals.update(parent_id=company.id, jabjob_team_role='owner')
         partner = self.env['res.partner'].sudo().create(partner_vals)
+        if invite:
+            invite.accept(partner)
         user = Users.create({
             'name': partner.name,
             'login': phone,

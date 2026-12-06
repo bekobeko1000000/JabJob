@@ -103,6 +103,7 @@ async function record(page, seconds) {
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 860 });
   await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
   await emp.waitForURL(`${BASE}/employer`);
+  await emp.waitForSelector('.dashboard .stats');
   await emp.click('main a:has-text("New job")');
   await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
   await emp.click('.composer button');
@@ -231,6 +232,31 @@ async function record(page, seconds) {
   await cand.click('.portfolio-form button.primary');
   await cand.waitForSelector('.portfolio-item:has-text("My showreel")');
   await shot(cand, '12c-candidate-profile');
+
+  // Employer: dashboard, pipeline board, company page, public page, team invite
+  await emp.goto(`${BASE}/employer`);
+  await emp.waitForSelector('.dashboard .stats');
+  await emp.waitForSelector('.list-row:has-text("Front desk")');
+  await shot(emp, '20-employer-dashboard');
+  await emp.goto(`${BASE}${jobPathSaved}/pipeline`);
+  await emp.click('.pipe-tabs .chip:has-text("Hired")');
+  await emp.waitForSelector('.board-col.shown .board-card');
+  await shot(emp, '21-employer-pipeline');
+  await emp.goto(`${BASE}/employer/company`);
+  await emp.fill('textarea', 'A 5-star hotel in Dubai Marina. We train every new receptionist for two weeks.');
+  await emp.fill('input[placeholder="e.g. Hotels"]', 'Hotels');
+  await emp.click('.form-card button.primary');
+  await emp.waitForSelector('.toast:has-text("Saved")');
+  await shot(emp, '22-employer-company');
+  await emp.click('a.list-row:has-text("View public page")');
+  await emp.waitForSelector('.company-head:has-text("Marina Hotel Test")');
+  await emp.waitForSelector('.company-page .job-card');
+  await shot(emp, '23-public-company-page');
+  await emp.goto(`${BASE}/employer/team`);
+  await emp.fill('input[type="tel"]', '+97150' + sfx + '9');
+  await emp.click('button:has-text("Send invite")');
+  await emp.waitForSelector('.team-row.pending');
+  await shot(emp, '24-employer-team');
 
   // VIDEO_CHECK=1: the server compressed the Vesume to MP4, the app shows its thumbnail and it plays.
   if (process.env.VIDEO_CHECK) {

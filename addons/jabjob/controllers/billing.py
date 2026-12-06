@@ -50,7 +50,7 @@ class JabjobBillingApi(http.Controller):
     @route('/employer/plan/checkout', methods=['POST'])
     @api
     def checkout(self):
-        org = employer_org()
+        org = employer_org('owner')
         data = body()
         plan = request.env['jabjob.plan'].sudo().search([('code', '=', data.get('plan'))], limit=1)
         if not plan:
