@@ -1,0 +1,99 @@
+name: Store listing
+
+# Uploads the store texts, screenshots and graphics in store/ to App Store Connect and Google Play
+# with fastlane (deliver / supply). Nothing is submitted for review and no build is uploaded:
+# review submission and production rollout stay a manual step in the consoles.
+# Uses the same repository secrets as "Store release":
+#   APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8, PLAY_SERVICE_ACCOUNT_JSON
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: 'android, ios or both'
+        required: true
+        default: 'both'
+      ios_version:
+        description: 'App Store version the listing belongs to'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  ios:
+    if: inputs.platforms != 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install fastlane --no-document
+      - name: Arrange files in the deliver layout
+        run: |
+          set -e
+          M=fl/ios/metadata; S=fl/ios/screenshots
+          mkdir -p $M $S
+          cp -r store/metadata/apple/en-US store/metadata/apple/ar-SA $M/
+          # A first version has no "What's New" text: Apple rejects it
+          rm -f $M/*/release_notes.txt
+          echo "2026 Superior Business Solutions Middle East LLC" > $M/copyright.txt
+          echo "BUSINESS" > $M/primary_category.txt
+          echo "PRODUCTIVITY" > $M/secondary_category.txt
+          for pair in en:en-US ar:ar-SA; do
+            src=${pair%%:*}; loc=${pair##*:}
+            mkdir -p $S/$loc
+            for f in store/screenshots/$src/apple-6.9in/*.jpg; do cp "$f" "$S/$loc/69_$(basename "$f")"; done
+            for f in store/screenshots/$src/apple-6.5in/*.jpg; do cp "$f" "$S/$loc/65_$(basename "$f")"; done
+          done
+          find fl -type f | sort
+      - name: Upload to App Store Connect
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          json.dump({"key_id": os.environ["KEY_ID"], "issuer_id": os.environ["ISSUER_ID"],
+                     "key": os.environ["KEY_P8"], "in_house": False},
+                    open(os.path.join(os.environ["RUNNER_TEMP"], "asc.json"), "w"))
+          PY
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" \
+            --app_identifier com.jabjob.app --platform ios --app_version "${{ inputs.ios_version }}" \
+            --metadata_path fl/ios/metadata --screenshots_path fl/ios/screenshots \
+            --skip_binary_upload true --overwrite_screenshots true --force true \
+            --submit_for_review false --run_precheck_before_submit false \
+            --precheck_include_in_app_purchases false --ignore_language_directory_validation true
+          rm -f "$RUNNER_TEMP/asc.json"
+
+  android:
+    if: inputs.platforms != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install fastlane --no-document
+      - name: Arrange files in the supply layout
+        run: |
+          set -e
+          for pair in en:en-US ar:ar; do
+            src=${pair%%:*}; loc=${pair##*:}
+            d=fl/android/$loc
+            mkdir -p $d/images/phoneScreenshots
+            cp store/metadata/google/$loc/*.txt $d/
+            for f in store/screenshots/$src/google-play-phone/*.jpg; do cp "$f" $d/images/phoneScreenshots/; done
+            cp store/graphics/play-feature-graphic-$src-1024x500.png $d/images/featureGraphic.png
+            cp store/icons/play-store-icon-512.png $d/images/icon.png
+          done
+          find fl -type f | sort
+      - name: Upload to Google Play
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          fastlane supply --package_name com.jabjob.app --json_key_data "$PLAY_JSON" \
+            --metadata_path fl/android --skip_upload_apk true --skip_upload_aab true \
+            --skip_upload_changelogs true --sync_image_upload true
