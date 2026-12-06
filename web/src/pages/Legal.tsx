@@ -88,3 +88,43 @@ export function Terms() {
     </div>
   );
 }
+
+// Support page: the App Store "Support URL" and Play "website" point here. English and Arabic on one page,
+// because the store listings link one URL for both languages. Mentions no prices or purchases (store rules).
+export function Support() {
+  return (
+    <div className="page legal">
+      <h2>JabJob support</h2>
+      <p>Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. We answer within one working day.</p>
+      <h3>Common questions</h3>
+      <ul>
+        <li><b>I did not get my sign-in code.</b> Codes come by WhatsApp first, then SMS. Check the number and country
+          code, wait one minute and tap Send code again. After 5 tries in an hour, wait an hour.</li>
+        <li><b>The camera or microphone does not work.</b> Allow JabJob to use the camera and microphone in your
+          phone's Settings, then open the app again.</li>
+        <li><b>How do I delete a video?</b> Profile, then My Vesumes, then Delete. Answers you sent to an employer
+          are deleted with your account.</li>
+        <li><b>How do I report a person, a job or a video?</b> Tap Report on the video or job, or the ⋮ menu in a
+          chat (Report or Block). We review every report within 24 hours.</li>
+        <li><b>How do I delete my account?</b> In the app: <Link to="/account">Account</Link>, then Delete account.
+          Your profile and videos are removed.</li>
+      </ul>
+      <p><Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms of use</Link></p>
+
+      <div dir="rtl" lang="ar" style={{ marginTop: 32 }}>
+        <h2>الدعم</h2>
+        <p>ابعتلنا على <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. بنرد خلال يوم عمل.</p>
+        <ul>
+          <li><b>الكود ما وصلش؟</b> الكود بيوصل على واتساب الأول وبعدين رسالة SMS. اتأكد من الرقم وكود الدولة، استنى
+            دقيقة ودوس "ابعت الكود" تاني. بعد 5 محاولات في الساعة استنى ساعة.</li>
+          <li><b>الكاميرا أو المايك مش شغالين؟</b> اسمح للتطبيق يستخدم الكاميرا والمايك من إعدادات الموبايل وافتح
+            التطبيق تاني.</li>
+          <li><b>أمسح فيديو إزاي؟</b> البروفايل، فيديوهاتي، امسح.</li>
+          <li><b>أبلّغ عن حد أو وظيفة أو فيديو إزاي؟</b> دوس "بلّغ" على الفيديو أو الوظيفة، أو قايمة ⋮ في الشات
+            (بلّغ أو بلوك). بنراجع كل بلاغ خلال 24 ساعة.</li>
+          <li><b>أمسح حسابي إزاي؟</b> من التطبيق: الحساب، امسح الحساب. البروفايل والفيديوهات بيتمسحوا.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}

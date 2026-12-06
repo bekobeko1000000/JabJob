@@ -30,7 +30,7 @@ owner; everything else is automated by `.github/workflows/release.yml` ("Store r
 5. Actions → Store release → Run workflow (platforms `ios`). The build appears in TestFlight in about
    15 minutes. Install it with TestFlight on an iPhone and run the smoke test below.
 6. Fill the listing from `store/listing.md` (texts, keywords, privacy answers, review notes; in the age rating
-   questionnaire answer Yes to user-generated content), add the screenshots, pick the build, Submit for Review.
+   questionnaire answer Yes to user-generated content), add the screenshots from `store/screenshots/*/apple-6.9in/`, pick the build, Submit for Review.
 
 ## 3. Google Play
 
@@ -51,7 +51,7 @@ owner; everything else is automated by `.github/workflows/release.yml` ("Store r
    (`play_track`: internal → closed/beta → production). **(Adel)**
 7. App content: privacy policy URL, ads "No", app access (review notes), content rating questionnaire,
    target audience 18+, data safety (table in `store/listing.md`), account deletion URL. Store listing:
-   texts, icon `play-icon-512.png`, feature graphic, phone screenshots.
+   texts, icon `store/icons/play-store-icon-512.png`, feature graphic `store/graphics/`, phone screenshots `store/screenshots/*/google-play-phone/`.
 
 ## 4. Smoke test on a real phone (TestFlight and internal testing build)
 
