@@ -92,7 +92,7 @@ export default function ReplyQuestions() {
           onClose={() => (q.answer ? setRecording(false) : nav(`/me/applications/${app.id}`))} />
       ) : q.answer ? (
         <>
-          <VideoPlayer src={q.answer.play_url} poster={q.answer.thumb_url} vtt={q.answer.captions_vtt} className="tall" />
+          <VideoPlayer src={q.answer.play_url} poster={q.answer.thumb_url} vtt={q.answer.captions_vtt} stamp={q.answer.created} className="tall" />
           {q.answer.feedback && <p className="small"><b>{t('feedback_private')}:</b> {q.answer.feedback}</p>}
           <button className="btn ghost" onClick={() => setRecording(true)}>↺ {t('retake')}</button>
         </>

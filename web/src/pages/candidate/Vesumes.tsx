@@ -53,7 +53,7 @@ export default function Vesumes() {
           const isMain = v.id === mainId || (!mainId && published.length === 1 && v.state === 'published');
           return (
             <div key={v.id} className={'card vesume-card' + (isMain ? ' main' : '')}>
-              <VideoPlayer src={v.play_url} poster={v.thumb_url} vtt={v.captions_vtt} className="tall" />
+              <VideoPlayer src={v.play_url} poster={v.thumb_url} vtt={v.captions_vtt} stamp={v.created} className="tall" />
               <div className="row between">
                 <strong>{v.role?.name}</strong>
                 <span className={'tag ' + (v.state === 'published' ? 'good' : v.state === 'hidden' ? 'warn' : 'muted')}>

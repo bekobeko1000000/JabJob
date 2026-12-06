@@ -1,7 +1,18 @@
-import { VolumeX } from 'lucide-react';
+import { Play, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { serverUrl } from '../api';
 import { tr } from '../i18n';
+
+/** When the video was recorded, shown small in a corner like a camera stamp (viewer's time zone). */
+export function stampText(created?: string | null) {
+  if (!created) return '';
+  const d = new Date(created.replace(' ', 'T') + (created.endsWith('Z') ? '' : 'Z'));
+  if (isNaN(+d)) return '';
+  const lang = document.documentElement.lang === 'ar' ? 'ar-EG' : 'en-GB';
+  const day = d.toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false });
+  return `${day} · ${time}`;
+}
 
 // Plays a video with optional WebVTT captions (given as text by the API).
 export default function VideoPlayer({
@@ -14,6 +25,7 @@ export default function VideoPlayer({
   className,
   loop = false,
   controls = true,
+  stamp,
 }: {
   src: string | null;
   poster?: string | null;
@@ -24,10 +36,13 @@ export default function VideoPlayer({
   className?: string;
   loop?: boolean;
   controls?: boolean;
+  /** Recording date/time (API `created`, UTC) shown as a small stamp */
+  stamp?: string | null;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [isMuted, setMuted] = useState(muted);
   const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const trackUrl = useMemo(
     () => (vtt ? URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })) : null),
     [vtt],
@@ -38,6 +53,17 @@ export default function VideoPlayer({
   useEffect(() => {
     if (ref.current) ref.current.playbackRate = rate;
   }, [rate, src]);
+  // iPhone only autoplays a video whose muted *attribute* is set before play();
+  // React sets just the property, so set both and start it by hand.
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = isMuted;
+    if (isMuted) v.setAttribute('muted', '');
+    else v.removeAttribute('muted');
+    if (autoPlay) v.play().catch(() => setPlaying(false));
+    else if (!autoPlay && !v.paused) v.pause();
+  }, [autoPlay, isMuted, src]);
   useEffect(() => {
     setMuted(muted);
     setFailed(false);
@@ -50,7 +76,7 @@ export default function VideoPlayer({
   // The phone can't play this file (e.g. an iPhone and a WebM that is still being converted)
   if (failed) return <div className={'video-empty ' + (className || '')}>{tr('video_preparing')}</div>;
   return (
-    <div className={'player ' + (className || '')}>
+    <div className={'player ' + (className || '')} data-controls={controls ? '1' : '0'}>
       <video
         ref={ref}
         src={serverUrl(src)}
@@ -61,12 +87,21 @@ export default function VideoPlayer({
         muted={isMuted}
         loop={loop}
         controls={controls}
-        crossOrigin="anonymous"
         onLoadedMetadata={(e) => (e.currentTarget.playbackRate = rate)}
         onError={() => setFailed(true)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
       >
         {trackUrl && <track kind="captions" src={trackUrl} srcLang="en" label={tr('captions')} default />}
       </video>
+      {!controls && (
+        // No controls (swipe deck): tap the video to play or pause it
+        <div className={'tap-play' + (playing ? ' on' : '')} role="button" aria-label={tr('play')}
+          onClick={() => { const v = ref.current; if (!v) return; if (v.paused) v.play().catch(() => {}); else v.pause(); }}>
+          {!playing && <span className="tap-play-icon"><Play size={30} fill="currentColor" /></span>}
+        </div>
+      )}
+      {stamp && stampText(stamp) && <span className="video-stamp" dir="ltr">{stampText(stamp)}</span>}
       {isMuted && autoPlay && (
         <button className="unmute" onClick={() => setMuted(false)} aria-label={tr('unmute')}>
           <VolumeX size={18} />

@@ -603,6 +603,7 @@ const en = {
   time_left: 'left',
   max_len: 'max {t}',
   stopped_at_limit: 'Stopped at the {t} limit.',
+  play: 'Play',
   video_preparing: 'This video is being prepared for this phone. Try again in a few minutes.',
 };
 
@@ -1207,6 +1208,7 @@ const ar: Partial<Record<Key, string>> = {
   time_left: 'فاضل',
   max_len: 'أقصى {t}',
   stopped_at_limit: 'وقف عند الحد الأقصى {t}.',
+  play: 'تشغيل',
   video_preparing: 'يتم تجهيز هذا الفيديو لهذا الهاتف. حاول مرة أخرى بعد دقائق.',
 };
 

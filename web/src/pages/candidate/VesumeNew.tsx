@@ -139,7 +139,7 @@ export default function VesumeNew() {
       {step === 'review' && video && (
         <>
           <h2>{role?.name}</h2>
-          <VideoPlayer src={video.play_url} poster={video.thumb_url} vtt={video.captions_vtt} className="tall" />
+          <VideoPlayer src={video.play_url} poster={video.thumb_url} vtt={video.captions_vtt} stamp={video.created} className="tall" />
           <HintBox video={video} />
           {video.feedback && <p className="small"><b>{t('feedback_private')}:</b> {video.feedback}</p>}
           {!!video.suggested_skills?.length && (

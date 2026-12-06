@@ -376,3 +376,14 @@ label.pace.light .pace-head b { color: var(--ink); }
 label.pace.light input[type='range'] { padding: 0; border: 0; background: transparent; accent-color: var(--brand); }
 .cam-tune { background: rgba(20, 19, 16, .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: .6rem .8rem; color: #fff; font-size: .78rem; }
 .cam-tune .pace-head span { font-size: .78rem; }
+/* video: tap to play (decks) and the recording date/time stamp */
+.player { position: relative; }
+.tap-play { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; cursor: pointer; }
+.tap-play-icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: rgba(251, 248, 242, .92); color: #141310; box-shadow: 0 10px 30px rgba(0,0,0,.3); padding-inline-start: 4px; }
+.unmute { z-index: 2; }
+.video-stamp {
+  position: absolute; z-index: 2; top: .6rem; inset-inline-start: .6rem; pointer-events: none;
+  font: 600 .66rem/1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .04em; text-transform: uppercase;
+  color: #fff; background: rgba(0, 0, 0, .45); padding: .3rem .45rem; border-radius: 6px;
+}
+.deck-video .video-stamp { top: auto; bottom: auto; top: 3.2rem; }

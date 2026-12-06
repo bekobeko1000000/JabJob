@@ -38,6 +38,7 @@ export default function Deck() {
   const [error, setError] = useState('');
   const [reviewed, setReviewed] = useState(0);
   const startX = useRef<number | null>(null);
+  const tapVideo = useRef(false); // a tap on the video plays/pauses it instead of opening details
 
   useEffect(() => {
     api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => {
@@ -126,7 +127,8 @@ export default function Deck() {
   };
 
   const onDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('video, button, .more')) return;
+    if ((e.target as HTMLElement).closest('button, .more, .player[data-controls="1"]')) return;
+    tapVideo.current = !!(e.target as HTMLElement).closest('.tap-play');
     startX.current = e.clientX;
   };
   const onMove = (e: React.PointerEvent) => startX.current !== null && setDrag(e.clientX - startX.current);
@@ -136,7 +138,7 @@ export default function Deck() {
     if (drag > 110) swipe('right');
     else if (drag < -110) swipe('left');
     else {
-      if (Math.abs(drag) < 5) setMore((m) => !m);
+      if (Math.abs(drag) < 5 && !tapVideo.current) setMore((m) => !m);
       setDrag(0);
     }
   };
@@ -210,7 +212,7 @@ export default function Deck() {
             >
               {top && drag > 40 && <div className="stamp yes">{tr('stamp_yes')}</div>}
               {top && drag < -40 && <div className="stamp no">{tr('stamp_no')}</div>}
-              <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
+              <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} autoPlay={top} muted loop controls={more} className="deck-video" />
               <div className="card-info">
                 <div className="card-kicker">{c.applied ? tr('from_applied').replace(/^[\s·,-]+/, '') : tr('from_search').replace(/^[\s·,-]+/, '')}</div>
                 <div className="row between">
