@@ -569,6 +569,7 @@ const en = {
   boost_on_web: 'You can get featured on app.jabjobs.com.',
   boost_not_on_sale: 'Coming soon.',
   featured_until: 'Featured until {date}',
+  video_preparing: 'This video is being prepared for this phone. Try again in a few minutes.',
 };
 
 export type Key = keyof typeof en;
@@ -1138,6 +1139,7 @@ const ar: Partial<Record<Key, string>> = {
   boost_on_web: 'تقدر تميّز البروفايل من app.jabjobs.com.',
   boost_not_on_sale: 'قريباً.',
   featured_until: 'مميّز لحد {date}',
+  video_preparing: 'يتم تجهيز هذا الفيديو لهذا الهاتف. حاول مرة أخرى بعد دقائق.',
 };
 
 type Lang = 'en' | 'ar';

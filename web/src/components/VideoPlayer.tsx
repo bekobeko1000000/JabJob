@@ -26,6 +26,7 @@ export default function VideoPlayer({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [isMuted, setMuted] = useState(muted);
+  const [failed, setFailed] = useState(false);
   const trackUrl = useMemo(
     () => (vtt ? URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })) : null),
     [vtt],
@@ -38,12 +39,15 @@ export default function VideoPlayer({
   }, [rate, src]);
   useEffect(() => {
     setMuted(muted);
+    setFailed(false);
   }, [muted, src]);
   useEffect(() => {
     const v = ref.current;
     if (v && v.textTracks[0]) v.textTracks[0].mode = 'showing';
   }, [trackUrl]);
   if (!src) return <div className={'video-empty ' + (className || '')}>{tr('no_video')}</div>;
+  // The phone can't play this file (e.g. an iPhone and a WebM that is still being converted)
+  if (failed) return <div className={'video-empty ' + (className || '')}>{tr('video_preparing')}</div>;
   return (
     <div className={'player ' + (className || '')}>
       <video
@@ -58,6 +62,7 @@ export default function VideoPlayer({
         controls={controls}
         crossOrigin="anonymous"
         onLoadedMetadata={(e) => (e.currentTarget.playbackRate = rate)}
+        onError={() => setFailed(true)}
       >
         {trackUrl && <track kind="captions" src={trackUrl} srcLang="en" label={tr('captions')} default />}
       </video>
