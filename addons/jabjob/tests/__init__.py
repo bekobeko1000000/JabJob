@@ -7,3 +7,4 @@ from . import test_billing
 from . import test_push
 from . import test_report
 from . import test_analytics
+from . import test_fullapp

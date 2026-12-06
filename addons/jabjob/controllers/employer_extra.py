@@ -162,6 +162,8 @@ class JabjobEmployerExtraApi(http.Controller):
             return {'card': _pipeline_card(app)}
         if status in ('hired', 'not_selected'):
             raise ApiError('This candidate is no longer in the running.')
+        if status == 'sent' and to not in ('shortlisted', 'not_selected'):
+            raise ApiError('Shortlist new applicants first.')
         try:
             if to == 'shortlisted':
                 if status != 'sent':

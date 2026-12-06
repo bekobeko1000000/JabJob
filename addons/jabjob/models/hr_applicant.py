@@ -89,8 +89,18 @@ class HrApplicant(models.Model):
                 applicant=app)
 
     def jabjob_shortlist(self):
-        self.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
-                    'swipe_date': fields.Datetime.now()})
+        """Shortlist, and tell the candidate (once)."""
+        for app in self:
+            first = app.swipe != 'right'
+            app.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
+                       'swipe_date': fields.Datetime.now()})
+            if first:
+                lang = texts.lang_of(app.partner_id)
+                self.env['jabjob.notification'].notify(
+                    app.partner_id, 'shortlisted',
+                    texts.text('shortlisted', lang, job=app.job_id.name,
+                               employer=app.job_id.employer_id.name or texts.text('employer_fallback_cap', lang)),
+                    applicant=app)
 
     def jabjob_reject(self):
         self.write({'swipe': 'left', 'swipe_date': fields.Datetime.now()})
