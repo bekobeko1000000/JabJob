@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BellRing, CalendarCheck, CalendarClock, ChevronRight, Rocket, Heart, IdCard, Sparkles, Video,
+  CalendarCheck, CalendarClock, ChevronRight, Rocket, IdCard, Sparkles, Video,
 } from 'lucide-react';
 import { api, serverUrl, type Completeness, type Job, type Slot } from '../../api';
 import { useI18n, type Key } from '../../i18n';
@@ -50,12 +50,25 @@ export default function CandidateHome() {
 
   return (
     <div className="page home">
-      <div className="hello">
-        <Avatar name={d.name} src={serverUrl(d.photo_url)} size={52} />
-        <div>
-          <span className="muted">{greet}</span>
-          <h1 className="page-title">{first}</h1>
+      <div className="greet">
+        <div className="studio-kicker">
+          <span>{greet}</span>
+          <Avatar name={d.name} src={serverUrl(d.photo_url)} size={30} />
         </div>
+        <h1 className="studio-title">{t('hello_word')}<br /><i>{first}</i></h1>
+      </div>
+
+      <div className="bento">
+        <Link to="/me/vesumes" className="tile ink">
+          <span className="tile-label">{t('my_vesumes')}</span>
+          <span className="tile-num">{d.vesumes}</span>
+          <span className="tile-sub"><Video size={14} /> {d.vesumes ? t('my_vesumes') : t('miss_vesume')}</span>
+        </Link>
+        <Link to="/me/applications" className="tile cobalt">
+          <span className="tile-label">{t('active_applications')}</span>
+          <span className="tile-num">{String(active).padStart(2, '0')}</span>
+          <span className="tile-sub"><Sparkles size={14} /> {t('tab_applications')}</span>
+        </Link>
       </div>
 
       {d.todo.map((x) => (
@@ -89,11 +102,11 @@ export default function CandidateHome() {
         </div>
       )}
 
-      <div className="quick-grid">
-        <Link to="/me/vesumes" className="quick"><span className="row-icon brand"><Video size={20} /></span><b>{d.vesumes}</b><span>{t('my_vesumes')}</span></Link>
-        <Link to="/me/applications" className="quick"><span className="row-icon info"><Sparkles size={20} /></span><b>{active}</b><span>{t('active_applications')}</span></Link>
-        <Link to="/jobs?view=saved" className="quick"><span className="row-icon violet"><Heart size={20} /></span><b>{d.saved}</b><span>{t('saved_jobs')}</span></Link>
-        <Link to="/me/alerts" className="quick"><span className="row-icon good"><BellRing size={20} /></span><b>{d.alerts}</b><span>{t('job_alerts')}</span></Link>
+      <div className="mini-stats">
+        <Link to="/jobs?view=saved"><b>{d.saved}</b><span>{t('saved_jobs')}</span></Link>
+        <Link to="/me/alerts"><b>{d.alerts}</b><span>{t('job_alerts')}</span></Link>
+        <Link to="/me/profile"><b>{d.completeness.score}</b><span>{t('profile_strength')}</span></Link>
+        <Link to="/me/vesume/new"><b><Video size={22} /></b><span>{t('record_vesume_short')}</span></Link>
       </div>
 
       <div className="section-head">

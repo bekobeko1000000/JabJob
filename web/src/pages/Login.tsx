@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { LogoMark } from '../components/Logo';
 import { api, ApiError, track } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
@@ -77,8 +78,14 @@ export default function Login() {
     });
 
   return (
-    <div className="card narrow">
-      <h2>{role === 'employer' ? t('im_employer') : t('im_candidate')}</h2>
+    <div className="studio-login">
+      <div className="login-mark"><LogoMark size={92} /></div>
+      <h1 className="studio-title">{t('login_title')}<br /><i>{t('login_title2')}</i></h1>
+      <p className="lead">{role === 'employer' ? t('login_lead_emp') : t('login_lead')}</p>
+      <div className="login-role segmented">
+        <Link to={'/login?as=candidate' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace className={'seg-link' + (role === 'candidate' ? ' on' : '')}>{t('im_candidate')}</Link>
+        <Link to={'/login?as=employer' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace className={'seg-link' + (role === 'employer' ? ' on' : '')}>{t('im_employer')}</Link>
+      </div>
       {step === 'phone' && (
         <form onSubmit={(e) => (e.preventDefault(), requestCode())}>
           <label>
@@ -88,7 +95,7 @@ export default function Login() {
               value={phone} onChange={(e) => setPhone(e.target.value)} required
             />
           </label>
-          <button className="btn primary block" disabled={busy}>{t('send_code')}</button>
+          <button className="btn whatsapp block" disabled={busy}>{t('send_code')}</button>
         </form>
       )}
       {step === 'code' && (

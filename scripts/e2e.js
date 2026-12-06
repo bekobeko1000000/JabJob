@@ -34,10 +34,10 @@ async function login(page, role, phone, name, company) {
 }
 
 async function record(page, seconds) {
-  await page.click('button:has-text("Start recording")');
-  await page.waitForSelector('.timer', { timeout: 10000 });
+  await page.click('button.shutter:not([disabled])');
+  await page.waitForSelector('.shutter.on', { timeout: 10000 });
   await page.waitForTimeout(seconds * 1000);
-  await page.click('button:has-text("Stop")');
+  await page.click('button.shutter.on');
   await page.waitForSelector('button:has-text("Use this take")');
 }
 
@@ -71,13 +71,14 @@ async function record(page, seconds) {
   await cand.fill('textarea', 'Hello, my name is Sara. I have worked at the front desk of a Dubai Marina hotel for three years. I handle check-in, reservations in Opera and guest complaints with a smile. I speak fluent English and Arabic.');
   await shot(cand, '02-vesume-script');
   await cand.click('button:has-text("Next")');
-  await cand.waitForSelector('.teleprompter');
-  await cand.click('button:has-text("Start recording")');
-  await cand.waitForSelector('.timer');
+  await cand.waitForSelector('.cam-prompt');
+  await shot(cand, '03a-vesume-camera');
+  await cand.click('button.shutter:not([disabled])');
+  await cand.waitForSelector('.shutter.on');
   await cand.waitForTimeout(2500);
   await shot(cand, '03-vesume-recording-teleprompter');
   await cand.waitForTimeout(1000);
-  await cand.click('button:has-text("Stop")');
+  await cand.click('button.shutter.on');
   await cand.waitForSelector('button:has-text("Use this take")');
   await cand.click('button:has-text("Retake")');
   await record(cand, 4);
@@ -90,7 +91,7 @@ async function record(page, seconds) {
   await cand.waitForSelector('.main-badge');
   await shot(cand, '05-candidate-vesumes');
   await cand.goto(`${BASE}/me`);
-  await cand.waitForSelector('.quick-grid');
+  await cand.waitForSelector('.bento');
   await shot(cand, '05-candidate-home');
   // Job alert
   await cand.goto(`${BASE}/me/alerts`);
@@ -103,7 +104,7 @@ async function record(page, seconds) {
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 860 });
   await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
   await emp.waitForURL(`${BASE}/employer`);
-  await emp.waitForSelector('.dashboard .stats');
+  await emp.waitForSelector('.dashboard .bento');
   await emp.click('main a:has-text("New job")');
   await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
   await emp.click('.composer button');
@@ -125,6 +126,9 @@ async function record(page, seconds) {
   await cand.click('.job-card:has-text("Marina Hotel Test") .heart');
   await cand.waitForSelector('.job-card:has-text("Marina Hotel Test") .heart.on');
   await shot(cand, '05b-candidate-find-jobs');
+  await cand.click('.segmented button:has-text("Swipe")');
+  await cand.waitForSelector('.job-swipe-card');
+  await shot(cand, '05c-candidate-jobs-swipe');
   await cand.click('.segmented button:has-text("Saved")');
   await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
   await cand.click('.job-card:has-text("Marina Hotel Test")');
@@ -145,7 +149,7 @@ async function record(page, seconds) {
     await emp.waitForTimeout(400);
   }
   await emp.waitForTimeout(500);
-  await emp.click('a:has-text("Shortlist")');
+  await emp.click('a[aria-label="Shortlist"]');
   await emp.waitForSelector('.applicant');
   await emp.click('button:has-text("Send video questions")');
   await emp.waitForSelector('text=Questions sent');
@@ -154,7 +158,7 @@ async function record(page, seconds) {
   await cand.goto(`${BASE}/me/applications`);
   await cand.click('a.btn:has-text("Answer questions")');
   for (let q = 0; q < 3; q++) {
-    await cand.waitForSelector('.question-overlay');
+    await cand.waitForSelector('.cam-question');
     if (q === 0) await shot(cand, '09-video-reply-question');
     await record(cand, 2);
     await cand.click('button:has-text("Use this take")');
@@ -243,7 +247,7 @@ async function record(page, seconds) {
 
   // Employer: dashboard, pipeline board, company page, public page, team invite
   await emp.goto(`${BASE}/employer`);
-  await emp.waitForSelector('.dashboard .stats');
+  await emp.waitForSelector('.dashboard .bento');
   await emp.waitForSelector('.list-row:has-text("Front desk")');
   await shot(emp, '20-employer-dashboard');
   await emp.goto(`${BASE}${jobPathSaved}/pipeline`);

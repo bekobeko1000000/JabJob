@@ -1,3 +1,4 @@
+import { VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { serverUrl } from '../api';
 import { tr } from '../i18n';
@@ -68,7 +69,7 @@ export default function VideoPlayer({
       </video>
       {isMuted && autoPlay && (
         <button className="unmute" onClick={() => setMuted(false)} aria-label={tr('unmute')}>
-          🔇
+          <VolumeX size={18} />
         </button>
       )}
     </div>

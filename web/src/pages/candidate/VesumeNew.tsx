@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, uploadVideo, type UploadInstructions, type Video } from '../../api';
@@ -102,7 +103,7 @@ export default function VesumeNew() {
           />
           <div className="row between">
             <span className="muted small">{script.split(/\s+/).filter(Boolean).length} words · about {Math.round((script.split(/\s+/).filter(Boolean).length / 140) * 60)}s</span>
-            <button className="btn ghost" disabled={!script.trim() || busy} onClick={tidy}>✨ {t('tidy')}</button>
+            <button className="btn ghost" disabled={!script.trim() || busy} onClick={tidy}><Sparkles size={15} className="ico" /> {t('tidy')}</button>
           </div>
           <label>
             Spoken language
@@ -116,8 +117,7 @@ export default function VesumeNew() {
       )}
       {step === 'record' && (
         <>
-          <button className="link" onClick={() => setStep('script')}>← {t('back')}</button>
-          <Recorder mode="vesume" script={script} minSeconds={30} maxSeconds={60} onAccept={onAccept} />
+          <Recorder mode="vesume" script={script} minSeconds={30} maxSeconds={60} onAccept={onAccept} onClose={() => setStep('script')} />
           {error && <p className="error">{error}</p>}
         </>
       )}

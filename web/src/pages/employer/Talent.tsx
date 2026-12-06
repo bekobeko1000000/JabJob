@@ -194,12 +194,13 @@ export default function Talent() {
                   {c.featured && <span className="featured-badge"><Sparkles size={13} /> {t('featured')}</span>}
                   <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} autoPlay={top} muted loop controls={more} className="deck-video" />
                   <div className="card-info">
+                    {c.roles?.[0] && <div className="card-kicker">{c.roles.slice(0, 2).join(' · ')}</div>}
                     <div className="row between">
-                      <strong>{c.name}</strong>
-                      {c.match && <span className="match">{c.match.score}%</span>}
+                      <strong className="card-name">{c.name}</strong>
+                      {c.match && <span className="match">{c.match.score}</span>}
                     </div>
                     {c.headline && <div className="small">{c.headline}</div>}
-                    <div className="small">{[c.roles?.slice(0, 2).join(', '), c.area].filter(Boolean).join(' · ')}</div>
+                    {c.area && <div className="small">{c.area}</div>}
                     <div className="tags">
                       {c.languages.map((l) => <Tag key={l.code} tone="good">{l.name} {label(l.level)}</Tag>)}
                     </div>
@@ -215,13 +216,14 @@ export default function Talent() {
               );
             })}
           </div>
-          <div className="deck-actions">
+          <div className="deck-actions" dir="ltr">
             <button className="round no" onClick={() => swipe('left')} disabled={!current} aria-label={t('skip')}><X size={28} /></button>
             <button className="round undo" onClick={undo} aria-label={t('undo')}><RotateCcw size={20} /></button>
             <button className="round yes" onClick={() => swipe('right')} disabled={!current} aria-label={t('keep')}>
               {jobId ? (sendQ ? <Send size={24} /> : <Check size={28} />) : <Heart size={26} />}
             </button>
           </div>
+          <div className="swipe-hint" dir="ltr"><span>{t('swipe_skip')}</span><span>{jobId ? t('swipe_yes') : '♥ →'}</span></div>
         </>
       )}
     </div>

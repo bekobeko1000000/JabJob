@@ -1,3 +1,4 @@
+import { Banknote, Clock, Languages, MapPin, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, linkSource, track, type Job, type Video } from '../api';
@@ -48,12 +49,12 @@ export default function JobLink() {
       <div className="muted small">{job.employer}</div>
       <h2>{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</h2>
       <div className="facts">
-        {job.area && <span>📍 {job.area.name}</span>}
-        {job.availability && <span>🕒 {label(job.availability)}</span>}
+        {job.area && <span><MapPin size={15} className="ico" /> {job.area.name}</span>}
+        {job.availability && <span><Clock size={15} className="ico" /> {label(job.availability)}</span>}
         {job.pay && (job.pay.min || job.pay.max) ? (
-          <span>💰 {job.pay.min ? job.pay.min.toLocaleString() : ''}{job.pay.max ? `–${job.pay.max.toLocaleString()}` : ''} {job.pay.currency} {label(job.pay.period)}</span>
+          <span><Banknote size={15} className="ico" /> {job.pay.min ? job.pay.min.toLocaleString() : ''}{job.pay.max ? `–${job.pay.max.toLocaleString()}` : ''} {job.pay.currency} {label(job.pay.period)}</span>
         ) : null}
-        {job.languages.map((l) => <span key={l.code}>🗣 {l.name} ({label(l.min_level)})</span>)}
+        {job.languages.map((l) => <span key={l.code}><Languages size={15} className="ico" /> {l.name} ({label(l.min_level)})</span>)}
       </div>
       {job.vesume_prompt && (
         <div className="prompt-box">
@@ -69,7 +70,7 @@ export default function JobLink() {
       )}
       {job.open && !done && !me && (
         <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
-          🎥 {t('apply_with_video')}
+          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
         </button>
       )}
       {job.open && !done && me?.role === 'employer' && (
@@ -79,7 +80,7 @@ export default function JobLink() {
           await api('/auth/role', { role: 'candidate' });
           await refresh();
         }}>
-          🎥 {t('apply_with_video')}
+          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
         </button>
       )}
       {job.open && !done && me?.role === 'candidate' && (
@@ -91,7 +92,7 @@ export default function JobLink() {
           </>
         ) : (
           <button className="btn primary block big" onClick={() => { track('apply_start', { job_token: token }); nav(`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`); }}>
-            🎥 {t('record_vesume')}
+            <VideoIcon size={15} className="ico" /> {t('record_vesume')}
           </button>
         )
       )}

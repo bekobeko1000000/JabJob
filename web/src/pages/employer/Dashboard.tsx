@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Briefcase, CalendarCheck, ChevronRight, Eye, FileEdit, Plus, Sparkles, Trophy, Users, Video } from 'lucide-react';
+import { BadgeCheck, Briefcase, CalendarCheck, ChevronRight, Eye, FileEdit, Plus, Sparkles, Users, Video } from 'lucide-react';
 import { api, serverUrl } from '../../api';
 import { useAuth } from '../../auth';
 import { useI18n, type Key } from '../../i18n';
-import { Avatar, PageSkeleton, Stat, ago, localTime } from '../../components/ui';
+import { Avatar, PageSkeleton, ago, localTime } from '../../components/ui';
 
 interface Dash {
   company: { name: string; logo: string | null; verified: boolean; slug: string; complete: boolean };
@@ -27,17 +27,21 @@ export default function EmployerDashboard() {
     t(('dash_todo_' + x.kind) as Key).replace('{n}', String(x.count));
   const todoLink = (x: Dash['todo'][0]) =>
     x.kind === 'review' ? `/employer/jobs/${x.job_id}/deck` : x.kind === 'answers' ? `/employer/jobs/${x.job_id}/shortlist` : `/employer/jobs/${x.job_id}/chat`;
+  const firstOf = (k: Dash['todo'][0]['kind']) => d.todo.find((x) => x.kind === k);
+  const reviewLink = firstOf('review') ? todoLink(firstOf('review')!) : '/employer/talent';
+  const answersLink = firstOf('answers') ? todoLink(firstOf('answers')!) : '/employer/jobs';
+  const hour = new Date().getHours();
+  const greet = t(hour < 12 ? 'good_morning' : hour < 18 ? 'good_afternoon' : 'good_evening');
+  const first = (me?.name || '').split(' ')[0];
   return (
     <div className="page dashboard">
-      <div className="hello">
-        <Avatar name={d.company.name} src={serverUrl(d.company.logo)} size={52} />
-        <div className="row-main">
-          <span className="muted">{t('hello_name').replace('{name}', (me?.name || '').split(' ')[0])}</span>
-          <h1 className="page-title">{d.company.name} {d.company.verified && <BadgeCheck size={20} className="verified" />}</h1>
+      <div className="greet">
+        <div className="studio-kicker">
+          <span>{d.company.name} {d.company.verified && <BadgeCheck size={14} className="verified" />}</span>
+          <Avatar name={d.company.name} src={serverUrl(d.company.logo)} size={30} />
         </div>
-        <Link className="btn primary new-job-btn" to="/employer/jobs/new"><Plus size={17} /> {t('new_job')}</Link>
+        <h1 className="studio-title">{greet}<br /><i>{first}</i></h1>
       </div>
-
       {!d.company.complete && (
         <Link to="/employer/company" className="todo-card book">
           <span className="todo-icon"><Sparkles size={22} /></span>
@@ -49,14 +53,25 @@ export default function EmployerDashboard() {
         </Link>
       )}
 
-      <div className="stats">
-        <Stat icon={<Briefcase size={18} />} tone="brand" label={t('open_jobs')} value={d.stats.open_jobs} to="/employer/jobs" />
-        <Stat icon={<Users size={18} />} tone="info" label={t('new_this_week')} value={d.stats.new_applicants} />
-        <Stat icon={<Eye size={18} />} tone="warn" label={t('to_review')} value={d.stats.to_review} />
-        <Stat icon={<Video size={18} />} tone="violet" label={t('in_progress')} value={d.stats.shortlisted} />
-        <Stat icon={<CalendarCheck size={18} />} tone="good" label={t('interviews')} value={d.stats.interviews} to="/employer/calendar" />
-        <Stat icon={<Trophy size={18} />} tone="good" label={t('hired_30d')} value={d.stats.hired} />
+      <div className="bento">
+        <Link className="tile" to={reviewLink}>
+          <span className="tile-label">{t('to_review')}</span>
+          <span className="tile-num">{d.stats.to_review}</span>
+          <span className="tile-sub"><Eye size={14} /> {t('swipe_now')} <ChevronRight size={14} className="flip-rtl" /></span>
+        </Link>
+        <Link className="tile cobalt" to={answersLink}>
+          <span className="tile-label">{t('in_progress')}</span>
+          <span className="tile-num">{String(d.stats.shortlisted).padStart(2, '0')}</span>
+          <span className="tile-sub"><Video size={14} /> {t('new_this_week')}: {d.stats.new_applicants}</span>
+        </Link>
       </div>
+      <div className="mini-stats">
+        <Link to="/employer/jobs"><b>{d.stats.open_jobs}</b><span>{t('open_jobs')}</span></Link>
+        <Link to="/employer/calendar"><b>{d.stats.interviews}</b><span>{t('interviews')}</span></Link>
+        <div><b>{d.stats.hired}</b><span>{t('hired_30d')}</span></div>
+        <Link to="/employer/talent"><b><Users size={22} /></b><span>{t('tab_talent')}</span></Link>
+      </div>
+      <Link className="btn primary block big" to="/employer/jobs/new"><Plus size={18} /> {t('new_job')}</Link>
 
       {d.todo.length > 0 && <h4 className="section-label">{t('to_do')}</h4>}
       {d.todo.map((x) => (

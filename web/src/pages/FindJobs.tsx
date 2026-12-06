@@ -1,12 +1,13 @@
 import TopEmployers from '../components/TopEmployers';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellPlus, BellRing, Heart, Search, SearchX } from 'lucide-react';
+import { BellPlus, BellRing, Heart, Layers, Search, SearchX } from 'lucide-react';
 import { api, type Job } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n } from '../i18n';
 import { EmptyState, PageSkeleton, useToast } from '../components/ui';
 import JobItem from '../components/JobItem';
+import JobSwipe from '../components/JobSwipe';
 
 /** Browse and search open jobs; for a candidate, best matches first, plus saved jobs and alerts. */
 export default function FindJobs() {
@@ -14,7 +15,7 @@ export default function FindJobs() {
   const { t } = useI18n();
   const toast = useToast();
   const isCand = me?.role === 'candidate';
-  const [view, setView] = useState<'all' | 'saved'>(() => (new URLSearchParams(location.search).get('view') === 'saved' ? 'saved' : 'all'));
+  const [view, setView] = useState<'all' | 'saved' | 'swipe'>(() => { const v = new URLSearchParams(location.search).get('view'); return v === 'saved' || v === 'swipe' ? v : 'all'; });
   const [q, setQ] = useState('');
   const [roleId, setRoleId] = useState('');
   const [city, setCity] = useState('');
@@ -54,7 +55,7 @@ export default function FindJobs() {
   };
 
   return (
-    <div className="page find-jobs">
+    <div className={'page find-jobs' + (view === 'swipe' ? ' swipe-view' : '')}>
       <div className="page-head">
         <h1 className="page-title">{t('find_jobs')}</h1>
         {isCand && (
@@ -63,11 +64,12 @@ export default function FindJobs() {
       </div>
       {isCand && (
         <div className="segmented">
+          <button className={view === 'swipe' ? 'on' : ''} onClick={() => setView('swipe')}><Layers size={15} /> {t('swipe')}</button>
           <button className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}><Search size={15} /> {t('all_jobs')}</button>
           <button className={view === 'saved' ? 'on' : ''} onClick={() => setView('saved')}><Heart size={15} /> {t('saved_jobs')}</button>
         </div>
       )}
-      {view === 'all' && (
+      {view !== 'saved' && (
         <>
           <div className="search-wrap">
             <Search size={18} />
@@ -102,7 +104,8 @@ export default function FindJobs() {
         ) : (
           <EmptyState icon={<SearchX size={34} />} title={t('no_jobs_found')} />
         ))}
-      <div className="grid">
+      {view === 'swipe' && jobs && jobs.length > 0 && <JobSwipe key={[q, roleId, city, availability].join('|')} jobs={jobs} />}
+      <div className="grid" hidden={view === 'swipe'}>
         {jobs?.map((j) => (
           <JobItem key={j.id} job={j} onSaved={(s) => view === 'saved' && !s && setJobs((xs) => xs && xs.filter((x) => x.id !== j.id))} />
         ))}
