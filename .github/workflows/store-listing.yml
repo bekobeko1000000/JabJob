@@ -17,6 +17,10 @@ on:
         description: 'App Store version the listing belongs to'
         required: true
         default: '1.0.0'
+      play_version_code:
+        description: 'A version code already on the Play internal track (the listing is saved with it)'
+        required: true
+        default: '101'
 
 jobs:
   ios:
@@ -59,6 +63,8 @@ jobs:
                      "key": os.environ["KEY_P8"], "in_house": False},
                     open(os.path.join(os.environ["RUNNER_TEMP"], "asc.json"), "w"))
           PY
+          # deliver asks to create a Deliverfile when none exists, which fails in CI
+          touch Deliverfile
           fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" \
             --app_identifier com.jabjob.app --platform ios --app_version "${{ inputs.ios_version }}" \
             --metadata_path fl/ios/metadata --screenshots_path fl/ios/screenshots \
@@ -96,4 +102,5 @@ jobs:
         run: |
           fastlane supply --package_name com.jabjob.app --json_key_data "$PLAY_JSON" \
             --metadata_path fl/android --skip_upload_apk true --skip_upload_aab true \
-            --skip_upload_changelogs true --sync_image_upload true
+            --skip_upload_changelogs true --sync_image_upload true \
+            --track internal --version_code "${{ inputs.play_version_code }}"
