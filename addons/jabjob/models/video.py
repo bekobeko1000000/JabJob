@@ -158,7 +158,8 @@ class JabjobVideo(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def _cron_process_videos(self, limit=5):
-        domain = [('processing_state', '=', 'pending'), ('state', 'in', ('uploaded', 'published'))]
+        # processing_state is empty on videos recorded before compression existed: do them too
+        domain = [('processing_state', 'in', ('pending', False)), ('state', 'in', ('uploaded', 'published'))]
         for video_id in self.sudo().search(domain, limit=limit, order='id').ids:
             self.sudo().browse(video_id)._process_media()
         self._delete_replaced_originals()

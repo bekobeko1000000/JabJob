@@ -4,6 +4,7 @@ import { api, ApiError, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n, tr } from '../i18n';
 import ReportButton from '../components/ReportButton';
+import { PageSkeleton } from '../components/ui';
 
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
 export default function JobLink() {
@@ -28,7 +29,7 @@ export default function JobLink() {
   }, [me]);
 
   if (error) return <div className="card narrow error">{error}</div>;
-  if (!job) return <div className="center muted">…</div>;
+  if (!job) return <PageSkeleton />;
   const done = justApplied || (!!job.applied && me?.role === 'candidate');
 
   const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];

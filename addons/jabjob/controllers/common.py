@@ -122,10 +122,27 @@ def require_candidate():
     return cand
 
 
-def employer_org():
+# POST endpoints a team "viewer" may still call: they only read.
+VIEWER_POSTS = ('/deck',)
+
+
+def employer_org(min_role=None):
+    """The company of the signed-in employer.
+
+    Team roles: owner > recruiter > viewer. Viewers can look at everything but change
+    nothing, so any POST needs at least recruiter unless the caller asks for more.
+    """
     if current_role() != 'employer':
         raise ApiError('Sign in as an employer.', 403, 'forbidden')
-    return request.env.user.partner_id.commercial_partner_id
+    partner = request.env.user.partner_id
+    if min_role is None and request.httprequest.method != 'GET' and \
+            not request.httprequest.path.endswith(VIEWER_POSTS):
+        min_role = 'recruiter'
+    if min_role:
+        rank = {'viewer': 0, 'recruiter': 1, 'owner': 2}
+        if rank[partner.jabjob_team_role_of()] < rank[min_role]:
+            raise ApiError('Your team role does not allow this. Ask the account owner.', 403, 'team_role')
+    return partner.commercial_partner_id
 
 
 def employer_job(job_id):

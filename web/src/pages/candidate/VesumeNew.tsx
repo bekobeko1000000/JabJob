@@ -7,6 +7,7 @@ import HintBox from '../../components/HintBox';
 import Recorder, { type Take } from '../../components/Recorder';
 import VideoPlayer from '../../components/VideoPlayer';
 import { useI18n, tr } from '../../i18n';
+import { PageSkeleton } from '../../components/ui';
 
 // Screens C4 (script), C4b (record with teleprompter) and C5 (review and publish).
 export default function VesumeNew() {
@@ -25,7 +26,7 @@ export default function VesumeNew() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (!catalog) return <div className="center muted">…</div>;
+  if (!catalog) return <PageSkeleton />;
   const role = catalog.roles.find((r) => r.id === roleId);
 
   const tidy = async () => {
@@ -66,7 +67,7 @@ export default function VesumeNew() {
       if (jobToken) {
         await api('/candidate/apply', { share_token: jobToken, vesume_id: video.id });
         nav('/me/applications');
-      } else nav('/me');
+      } else nav('/me/vesumes');
     } catch (e: any) {
       setError(e.message);
     } finally {

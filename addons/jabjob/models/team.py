@@ -1,0 +1,137 @@
+import re
+import secrets
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from .otp import normalise_phone
+
+TEAM_ROLES = [('owner', 'Owner'), ('recruiter', 'Recruiter'), ('viewer', 'Viewer')]
+SIZES = [('1-10', '1-10'), ('11-50', '11-50'), ('51-200', '51-200'), ('201-1000', '201-1,000'),
+         ('1000+', '1,000+')]
+
+
+def _slugify(name):
+    base = re.sub(r'[^a-z0-9]+', '-', (name or '').lower()).strip('-')[:40]
+    return base or 'company'
+
+
+class ResPartnerCompany(models.Model):
+    _inherit = 'res.partner'
+
+    # The person's place in their company's hiring team. The first employer is the owner.
+    jabjob_team_role = fields.Selection(TEAM_ROLES, string='Hiring team role')
+    # Company page (on the company partner)
+    jabjob_slug = fields.Char('Company page link', index=True, copy=False)
+    jabjob_about = fields.Text('About the company')
+    jabjob_industry = fields.Char('Industry')
+    jabjob_size = fields.Selection(SIZES, string='Company size')
+    jabjob_photo_ids = fields.One2many('jabjob.company.photo', 'org_id', string='Company photos')
+
+    def jabjob_team_role_of(self):
+        """owner / recruiter / viewer for this person (owner when nothing is set: older accounts)."""
+        self.ensure_one()
+        return self.jabjob_team_role or 'owner'
+
+    def jabjob_ensure_slug(self):
+        for org in self:
+            if org.jabjob_slug:
+                continue
+            base = _slugify(org.name)
+            slug = base
+            while self.sudo().search_count([('jabjob_slug', '=', slug), ('id', '!=', org.id)]):
+                slug = f'{base}-{secrets.token_hex(2)}'
+            org.sudo().jabjob_slug = slug
+        return self
+
+    def jabjob_team(self):
+        """The people of this company who use JabJob as employers."""
+        self.ensure_one()
+        return self.sudo().search([('commercial_partner_id', '=', self.id), ('id', '!=', self.id),
+                                   ('jabjob_role', '=', 'employer'), ('user_ids', '!=', False)])
+
+    def jabjob_set_verified(self, verified=True):
+        """Staff button: verify a company and tell its team on WhatsApp."""
+        from ..services import texts
+        for org in self.sudo():
+            was = org.jabjob_verified
+            org.jabjob_verified = verified
+            if verified and not was:
+                for member in org.jabjob_team():
+                    self.env['jabjob.notification'].notify(
+                        member, 'verified', texts.text('verified', texts.lang_of(member), company=org.name))
+
+    def action_jabjob_verify(self):
+        self.jabjob_set_verified(True)
+
+    def action_jabjob_unverify(self):
+        self.jabjob_set_verified(False)
+
+
+class CompanyPhoto(models.Model):
+    _name = 'jabjob.company.photo'
+    _description = 'JabJob company page photo'
+    _order = 'sequence, id'
+
+    org_id = fields.Many2one('res.partner', required=True, ondelete='cascade', index=True)
+    sequence = fields.Integer(default=10)
+    image = fields.Image(max_width=1600, max_height=1600, required=True)
+    caption = fields.Char()
+
+    def to_api(self):
+        return [{'id': p.id, 'caption': p.caption or '', 'url': f'/api/jabjob/public/company-photo/{p.id}'}
+                for p in self]
+
+
+class TeamInvite(models.Model):
+    _name = 'jabjob.team.invite'
+    _description = 'Invitation to a company hiring team'
+    _order = 'id desc'
+
+    org_id = fields.Many2one('res.partner', required=True, ondelete='cascade', index=True)
+    phone = fields.Char(required=True, index=True)
+    name = fields.Char()
+    role = fields.Selection([r for r in TEAM_ROLES if r[0] != 'owner'] + [('owner', 'Owner')],
+                            default='recruiter', required=True)
+    invited_by_id = fields.Many2one('res.users')
+    state = fields.Selection([('pending', 'Pending'), ('accepted', 'Accepted'), ('cancelled', 'Cancelled')],
+                             default='pending', index=True)
+
+    @api.model
+    def pending_for(self, phone):
+        phone = normalise_phone(phone)
+        return self.sudo().search([('phone', '=', phone), ('state', '=', 'pending')], limit=1)
+
+    @api.model
+    def invite(self, org, phone, name, role, user, app_url):
+        from ..services import texts
+        phone = normalise_phone(phone)
+        if not phone:
+            raise UserError('Enter a phone number.')
+        if role not in ('owner', 'recruiter', 'viewer'):
+            raise UserError('Pick a role.')
+        existing = self.env['res.users'].sudo().with_context(active_test=False).search([('login', '=', phone)], limit=1)
+        if existing and existing.partner_id.commercial_partner_id == org:
+            raise UserError('This person is already in your team.')
+        if existing and existing.partner_id.parent_id and existing.partner_id.jabjob_role == 'employer':
+            raise UserError('This number already hires for another company on JabJob.')
+        self.sudo().search([('phone', '=', phone), ('state', '=', 'pending')]).state = 'cancelled'
+        inv = self.sudo().create({'org_id': org.id, 'phone': phone, 'name': name or False, 'role': role,
+                                  'invited_by_id': user.id})
+        lang = texts.lang_of(existing.partner_id) if existing else texts.lang_of(user.partner_id)
+        self.env['jabjob.notification'].sudo().notify(
+            existing.partner_id if existing else False, 'team_invite',
+            texts.text('team_invite', lang, name=user.partner_id.name, company=org.name,
+                       url=app_url.rstrip('/') + '/login'),
+            phone=phone)
+        return inv
+
+    def accept(self, partner):
+        """Join the company: the person becomes part of the team with the invited role."""
+        self.ensure_one()
+        partner.sudo().write({'parent_id': self.org_id.id, 'jabjob_team_role': self.role})
+        self.sudo().state = 'accepted'
+
+    def to_api(self):
+        return [{'id': i.id, 'phone': i.phone, 'name': i.name or '', 'role': i.role,
+                 'date': fields.Datetime.to_string(i.create_date)} for i in self]

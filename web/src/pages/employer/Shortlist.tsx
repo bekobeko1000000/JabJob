@@ -5,6 +5,8 @@ import { api, type CandidateStatus, type EmployerApplicant, type Job } from '../
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr, type Key } from '../../i18n';
+import { PageSkeleton } from '../../components/ui';
+import { MessageCircle } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -20,6 +22,7 @@ const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(do
 export default function Shortlist() {
   const { id } = useParams();
   const { t } = useI18n();
+  const [qHours, setQHours] = useState(72);
   const [job, setJob] = useState<Job | null>(null);
   const [apps, setApps] = useState<EmployerApplicant[]>([]);
   const [tab, setTab] = useState('short');
@@ -58,7 +61,7 @@ export default function Shortlist() {
       setApps((as) => as.map((x) => (x.id === a.id ? { ...x, ...o.applicant } : x))),
     );
 
-  if (!job) return <div className="center muted">…</div>;
+  if (!job) return <PageSkeleton />;
   return (
     <div className="page">
       <div className="page-head">
@@ -79,9 +82,16 @@ export default function Shortlist() {
       {list.length > 0 && (
         <div className="bulk row">
           {tab === 'short' && (
-            <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids }), tr('msg_q_sent'))}>
-              🎥 {t('send_questions')} ({ids.length})
-            </button>
+            <>
+              <select className="deadline-select" value={qHours} onChange={(e) => setQHours(+e.target.value)} aria-label={t('answer_within')}>
+                <option value={2}>{t('answer_2h')}</option>
+                <option value={24}>{t('answer_24h')}</option>
+                <option value={72}>{t('answer_72h')}</option>
+              </select>
+              <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids, hours: qHours }), tr('msg_q_sent'))}>
+                🎥 {t('send_questions')} ({ids.length})
+              </button>
+            </>
           )}
           {(tab === 'answered' || tab === 'short') && (
             <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), tr('msg_round2'))}>
@@ -150,6 +160,7 @@ export default function Shortlist() {
                 </div>
               )}
               {tab === 'hired' && a.contact && <div className="small">📞 {a.contact.phone}</div>}
+              <Link className="btn small-btn soft chat-btn" to={`/messages/${a.id}`}><MessageCircle size={15} /> {t('message')}</Link>
             </div>
           );
         })}

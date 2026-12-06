@@ -46,6 +46,7 @@ class HrApplicant(models.Model):
     employer_notes = fields.Text()
     round2_invited_date = fields.Datetime()
     hired_date = fields.Datetime(index=True)
+    viewed_date = fields.Datetime('First seen by the employer')
     jabjob_status = fields.Selection(CANDIDATE_STATUS, compute='_compute_jabjob_status',
                                      string='Candidate status')
 
@@ -88,21 +89,33 @@ class HrApplicant(models.Model):
                 applicant=app)
 
     def jabjob_shortlist(self):
-        self.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
-                    'swipe_date': fields.Datetime.now()})
+        """Shortlist, and tell the candidate (once)."""
+        for app in self:
+            first = app.swipe != 'right'
+            app.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
+                       'swipe_date': fields.Datetime.now()})
+            if first:
+                lang = texts.lang_of(app.partner_id)
+                self.env['jabjob.notification'].notify(
+                    app.partner_id, 'shortlisted',
+                    texts.text('shortlisted', lang, job=app.job_id.name,
+                               employer=app.job_id.employer_id.name or texts.text('employer_fallback_cap', lang)),
+                    applicant=app)
 
     def jabjob_reject(self):
         self.write({'swipe': 'left', 'swipe_date': fields.Datetime.now()})
         self._jj_refuse()
 
-    def jabjob_send_questions(self):
+    def jabjob_send_questions(self, hours=None):
+        """Send the job's video questions. ``hours``: how long the candidate has to answer
+        (2 = "answer now" screening; default the job's setting, 72)."""
         now = fields.Datetime.now()
         for app in self:
             if not app.active:
                 raise UserError(f'{app.partner_name} is no longer in the running.')
             if not app.job_id.question_ids:
                 raise UserError('Add questions to the job first.')
-            hours = app.job_id.reply_deadline_hours or 72
+            hours = int(hours or app.job_id.reply_deadline_hours or 72)
             app.write({
                 'stage_id': self._jj_stage('questions').id,
                 'questions_sent_date': now,
@@ -129,6 +142,10 @@ class HrApplicant(models.Model):
             if app.jabjob_missing_questions():
                 raise UserError('Please answer every question before sending.')
             app.write({'stage_id': self._jj_stage('answered').id, 'answers_date': fields.Datetime.now()})
+            if app.job_id.employer_id:
+                self.env['jabjob.inbox'].post_employer(
+                    app.job_id.employer_id, 'answers_in', link=f'/employer/jobs/{app.job_id.id}/shortlist',
+                    applicant=app, push=True, values={'name': app.partner_name, 'job': app.job_id.name})
 
     def jabjob_rate(self, rating=None, notes=None):
         vals = {}
@@ -219,7 +236,53 @@ class HrApplicant(models.Model):
             'questions': questions,
             'slots': slots,
             'booked_slot': self._jj_slot_api(),
+            'timeline': self._jj_timeline(),
+            'can_chat': self.env['jabjob.message'].can_chat(self),
+            'employer_photo': f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None,
+            'employer_verified': bool(job.employer_id.jabjob_verified),
+            'job_token': job.share_token,
+            'can_review': self.env['jabjob.employer.review'].sudo().can_review(self),
+            'my_review': self._jj_my_review(),
         }
+
+    def _jj_my_review(self):
+        review = self.env['jabjob.employer.review'].sudo().search([('applicant_id', '=', self.id)], limit=1)
+        return {'stars': review.stars, 'comment': review.comment or ''} if review else None
+
+    def _jj_timeline(self):
+        """The steps of this application for the candidate's timeline, with dates."""
+        self.ensure_one()
+        ts = lambda d: fields.Datetime.to_string(d) if d else None
+        status = self.jabjob_status
+        slot = self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)], limit=1)
+        rank = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'hired']
+        reached = rank.index(status) if status in rank else -1
+        steps = [
+            ('applied', self.create_date, True),
+            ('viewed', self.viewed_date or self.swipe_date, bool(self.viewed_date or self.swipe_date) or reached >= 1),
+            ('shortlisted', self.swipe_date if self.swipe == 'right' else None, reached >= 1),
+            ('questions', self.questions_sent_date, reached >= 2),
+            ('answers', self.answers_date, reached >= 3),
+            ('interview', slot.start if slot else self.round2_invited_date, reached >= 4),
+            ('hired', self.hired_date, status == 'hired'),
+        ]
+        if not self.job_id.question_ids and not self.questions_sent_date:
+            steps = [st for st in steps if st[0] not in ('questions', 'answers')]
+        # The hint under the current step says what is happening now, from the status.
+        hint = {'sent': 'applied', 'shortlisted': 'shortlisted', 'answer_questions': 'questions',
+                'answers_sent': 'answers', 'round2': 'interview'}.get(status)
+        out, current_set = [], False
+        for key, date, done in steps:
+            state = 'done' if done else 'todo'
+            item = {'key': key, 'date': ts(date), 'state': state}
+            if not done and not current_set and status != 'not_selected':
+                item.update(state='current', hint=hint)
+                current_set = True
+            out.append(item)
+        if status == 'not_selected':
+            out = [st for st in out if st['state'] == 'done']
+            out.append({'key': 'not_selected', 'date': ts(self.refuse_date), 'state': 'stopped'})
+        return out
 
     def _jj_slot_api(self):
         slot = self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)], limit=1)

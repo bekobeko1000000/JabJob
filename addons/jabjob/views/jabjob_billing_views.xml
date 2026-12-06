@@ -58,7 +58,9 @@
                   decoration-muted="state == 'pending'">
                 <field name="create_date"/>
                 <field name="reference"/>
+                <field name="kind"/>
                 <field name="employer_id"/>
+                <field name="candidate_id"/>
                 <field name="plan_id"/>
                 <field name="months"/>
                 <field name="amount" sum="Total"/>

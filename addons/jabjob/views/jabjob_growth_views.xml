@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Verify employers from their company form -->
+    <record id="view_partner_form_jabjob_verify" model="ir.ui.view">
+        <field name="name">res.partner.form.jabjob.verify</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header invisible="jabjob_role != 'employer' or not is_company">
+                    <button name="action_jabjob_verify" type="object" string="Verify company" class="btn-primary"
+                            invisible="jabjob_verified"
+                            confirm="Mark this company as verified and tell its team on WhatsApp?"/>
+                    <button name="action_jabjob_unverify" type="object" string="Remove verification"
+                            invisible="not jabjob_verified"/>
+                </header>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="JabJob" name="jabjob" invisible="not jabjob_role">
+                    <group>
+                        <group>
+                            <field name="jabjob_role"/>
+                            <field name="jabjob_verified" invisible="not is_company"/>
+                            <field name="jabjob_top_employer" invisible="not is_company"/>
+                            <field name="jabjob_team_role" invisible="is_company"/>
+                            <field name="jabjob_lang"/>
+                            <field name="jabjob_referred_by_id"/>
+                        </group>
+                        <group invisible="not is_company">
+                            <field name="jabjob_slug"/>
+                            <field name="jabjob_industry"/>
+                            <field name="jabjob_size"/>
+                        </group>
+                    </group>
+                    <field name="jabjob_about" invisible="not is_company" placeholder="About the company"/>
+                    <field name="jabjob_review_ids" invisible="not is_company">
+                        <list>
+                            <field name="create_date" string="Date"/>
+                            <field name="job_id"/>
+                            <field name="stars"/>
+                            <field name="comment"/>
+                            <field name="hidden"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_list_jabjob_employers" model="ir.ui.view">
+        <field name="name">res.partner.list.jabjob.employers</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="jabjob_industry" optional="show"/>
+                <field name="city" optional="show"/>
+                <field name="jabjob_verified" widget="boolean_toggle"/>
+                <field name="jabjob_top_employer" widget="boolean_toggle"/>
+                <field name="create_date" string="Joined" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_employer_action" model="ir.actions.act_window">
+        <field name="view_id" ref="view_partner_list_jabjob_employers"/>
+    </record>
+
+    <!-- Featured candidates -->
+    <record id="jabjob_candidate_view_form_featured" model="ir.ui.view">
+        <field name="name">jabjob.candidate.form.featured</field>
+        <field name="model">jabjob.candidate</field>
+        <field name="inherit_id" ref="jabjob_candidate_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_feature_30" type="object" string="Feature for 30 days" class="btn-primary"/>
+                    <button name="action_unfeature" type="object" string="Stop featuring" invisible="not featured_until"/>
+                </header>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="featured_until"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Broadcasts -->
+    <record id="jabjob_broadcast_view_list" model="ir.ui.view">
+        <field name="name">jabjob.broadcast.list</field>
+        <field name="model">jabjob.broadcast</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="audience"/>
+                <field name="whatsapp"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'sending'"/>
+                <field name="sent_count"/>
+                <field name="sent_date"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_broadcast_view_form" model="ir.ui.view">
+        <field name="name">jabjob.broadcast.form</field>
+        <field name="model">jabjob.broadcast</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send" type="object" string="Send now" class="btn-primary" invisible="state != 'draft'"
+                            confirm="Send this message to everyone in the audience?"/>
+                    <button name="action_count" type="object" string="How many people?" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" readonly="state != 'draft'"/>
+                            <field name="audience" readonly="state != 'draft'"/>
+                            <field name="link" placeholder="/jobs" readonly="state != 'draft'"/>
+                            <field name="whatsapp" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="sent_count"/>
+                            <field name="sent_date"/>
+                        </group>
+                    </group>
+                    <field name="body_en" placeholder="Message in English" readonly="state != 'draft'"/>
+                    <field name="body_ar" placeholder="الرسالة بالعربي" readonly="state != 'draft'"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="jabjob_broadcast_action" model="ir.actions.act_window">
+        <field name="name">Broadcasts</field>
+        <field name="res_model">jabjob.broadcast</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>Send a message to all candidates or employers: in the app and as a push, optionally on WhatsApp.</p></field>
+    </record>
+
+    <!-- Candidate reviews of employers -->
+    <record id="jabjob_review_view_list" model="ir.ui.view">
+        <field name="name">jabjob.employer.review.list</field>
+        <field name="model">jabjob.employer.review</field>
+        <field name="arch" type="xml">
+            <list create="0" editable="bottom">
+                <field name="create_date" string="Date" readonly="1"/>
+                <field name="org_id" readonly="1"/>
+                <field name="job_id" readonly="1"/>
+                <field name="stars" readonly="1"/>
+                <field name="comment" readonly="1"/>
+                <field name="hidden"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_review_action" model="ir.actions.act_window">
+        <field name="name">Employer reviews</field>
+        <field name="res_model">jabjob.employer.review</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="jabjob_job_invite_action" model="ir.actions.act_window">
+        <field name="name">Invites to apply</field>
+        <field name="res_model">jabjob.job.invite</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_jabjob_broadcast" name="Broadcasts" parent="menu_jabjob_root" action="jabjob_broadcast_action" sequence="11"/>
+    <menuitem id="menu_jabjob_reviews" name="Employer reviews" parent="menu_jabjob_root" action="jabjob_review_action" sequence="12"/>
+    <menuitem id="menu_jabjob_invites" name="Invites to apply" parent="menu_jabjob_root" action="jabjob_job_invite_action" sequence="13"/>
+</odoo>

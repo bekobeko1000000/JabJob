@@ -59,6 +59,19 @@ class TestVideoProcessing(TransactionCase):
         video.action_delete()
         self.assertFalse(thumb.exists())
 
+    def test_old_video_without_state_is_compressed(self):
+        # Videos recorded before compression existed have no processing state
+        if not media.available():
+            raise unittest.SkipTest('ffmpeg not installed')
+        video = self.env['jabjob.video'].create({
+            'candidate_id': self.candidate.id, 'kind': 'vesume', 'storage_backend': 'local'})
+        video.store_local(self._sample_webm(), 'video/webm')
+        video.mark_uploaded(duration=3)
+        video.processing_state = False
+        self.env['jabjob.video']._cron_process_videos()
+        self.assertEqual(video.processing_state, 'done')
+        self.assertEqual(video.mime_type, 'video/mp4')
+
     def test_broken_video_keeps_original(self):
         if not media.available():
             raise unittest.SkipTest('ffmpeg not installed')

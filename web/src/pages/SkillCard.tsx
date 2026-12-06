@@ -5,6 +5,7 @@ import VideoPlayer from '../components/VideoPlayer';
 import { Tag } from '../components/Chips';
 import { label, tr } from '../i18n';
 import ReportButton from '../components/ReportButton';
+import { PageSkeleton } from '../components/ui';
 
 // Screen C9: public skill card, shareable on WhatsApp and social profiles.
 export default function SkillCard() {
@@ -16,7 +17,7 @@ export default function SkillCard() {
     track('skill_card_view', { source: linkSource() });
   }, [slug]);
   if (error) return <div className="card narrow error">{error}</div>;
-  if (!card) return <div className="center muted">…</div>;
+  if (!card) return <PageSkeleton />;
   return (
     <div className="card narrow">
       <VideoPlayer src={card.vesume.play_url} poster={card.vesume.thumb_url} vtt={card.vesume.captions_vtt} className="tall" />

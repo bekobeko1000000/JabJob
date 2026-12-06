@@ -9,6 +9,23 @@ from .common import (ApiError, api, body, candidate_applicant, require_candidate
 from ..services import ai
 
 
+def set_photo(partner, data_url):
+    """Save a profile photo or logo sent as a data: URL (JPEG/PNG/WebP); empty removes it."""
+    if not data_url:
+        partner.sudo().image_1920 = False
+        return
+    if not isinstance(data_url, str) or not data_url.startswith('data:image/') or ',' not in data_url:
+        raise ApiError('Send the photo as an image.')
+    raw = data_url.split(',', 1)[1]
+    if len(raw) > 4 * 1024 * 1024 * 4 // 3:
+        raise ApiError('The photo is too large (4 MB at most).')
+    try:
+        base64.b64decode(raw, validate=True)
+    except ValueError as exc:
+        raise ApiError('The photo could not be read.') from exc
+    partner.sudo().image_1920 = raw
+
+
 def profile_api(cand):
     return {
         'id': cand.id,
@@ -31,6 +48,11 @@ def profile_api(cand):
         'skill_card_slug': cand.public_slug,
         'skill_card_public': cand.skill_card_public,
         'consent': bool(cand.consent_date),
+        'headline': cand.headline or '',
+        'photo_url': f'/api/jabjob/public/photo/{cand.partner_id.id}' if cand.partner_id.image_128 else None,
+        'main_vesume_id': cand.main_vesume_id.id or None,
+        'portfolio': cand.portfolio_ids.to_api(),
+        'completeness': cand.completeness(),
     }
 
 
@@ -65,6 +87,10 @@ class JabjobCandidateApi(http.Controller):
         for key in ('pay_min', 'pay_max'):
             if key in data:
                 vals[key] = float(data[key] or 0)
+        if 'headline' in data:
+            vals['headline'] = (data['headline'] or '').strip()[:120] or False
+        if 'photo' in data:
+            set_photo(cand.partner_id, data['photo'])
         if 'skill_card_public' in data:
             vals['skill_card_public'] = bool(data['skill_card_public'])
         if data.get('consent') and not cand.consent_date:

@@ -40,12 +40,6 @@ class JabjobSwipe(models.Model):
                 applicant = self.env['jabjob.candidate'].create_application(
                     candidate, job, origin='search', stage_key='shortlisted')
                 vals.update(applicant_id=applicant.id, created_applicant=True)
-                self.env['jabjob.notification'].notify(
-                    candidate.partner_id, 'shortlisted',
-                    texts.text('shortlisted', texts.lang_of(candidate.partner_id), job=job.name,
-                               employer=job.employer_id.name or texts.text(
-                                   'employer_fallback_cap', texts.lang_of(candidate.partner_id))),
-                    applicant=applicant)
             applicant.jabjob_shortlist()
         elif applicant and applicant.active:
             applicant.jabjob_reject()
@@ -94,7 +88,7 @@ class JabjobSwipe(models.Model):
                 continue
             score, reasons = matching.score(cand, job)
             rows.append((cand in applied, score, cand, reasons))
-        # people who applied first, then best match
-        rows.sort(key=lambda r: (not r[0], -r[1], -r[2].id))
+        # people who applied first, then featured candidates, then best match
+        rows.sort(key=lambda r: (not r[0], not r[2].jabjob_is_featured(), -r[1], -r[2].id))
         total = len(rows)
         return total, [(cand, score, reasons, has_applied) for has_applied, score, cand, reasons in rows[:limit]]

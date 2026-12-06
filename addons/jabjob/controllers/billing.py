@@ -5,7 +5,7 @@ import os
 from odoo import http
 from odoo.http import request
 
-from .common import ApiError, api, body, employer_org, json_response, route
+from .common import ApiError, api, body, employer_org, json_response, require_candidate, route
 from ..models.billing import billing_enforced
 from ..services import paymob
 
@@ -42,7 +42,8 @@ class JabjobBillingApi(http.Controller):
             'online_payment': paymob.configured(),
             'sales_whatsapp': ''.join(c for c in os.environ.get('JABJOB_SALES_WHATSAPP', '') if c.isdigit()) or None,
             'vat_percent': float(os.environ.get('JABJOB_VAT_PERCENT') or 0),
-            'plans': [p.to_api() for p in request.env['jabjob.plan'].sudo().search([])],
+            'plans': [p.to_api() for p in request.env['jabjob.plan'].sudo().search(
+                [] if os.environ.get('JABJOB_PAYMOB_TEST_PLAN') == '1' else [('hidden', '=', False)])],
             'payments': [p.to_api() for p in payments],
             'payment': last.to_api() if last else None,
         }
@@ -50,7 +51,7 @@ class JabjobBillingApi(http.Controller):
     @route('/employer/plan/checkout', methods=['POST'])
     @api
     def checkout(self):
-        org = employer_org()
+        org = employer_org('owner')
         data = body()
         plan = request.env['jabjob.plan'].sudo().search([('code', '=', data.get('plan'))], limit=1)
         if not plan:
@@ -58,6 +59,29 @@ class JabjobBillingApi(http.Controller):
         months = int(data.get('months') or 1)
         pay, url = request.env['jabjob.payment'].sudo().start_checkout(
             org, request.env.user, plan, months, _api_base(), _app_base())
+        return {'reference': pay.reference, 'checkout_url': url}
+
+    # -- featured boost for candidates (web only: app stores require their own billing in apps)
+    @route('/candidate/boost')
+    @api
+    def boost(self):
+        cand = require_candidate()
+        Pay = request.env['jabjob.payment'].sudo()
+        ref = request.httprequest.args.get('ref')
+        last = Pay.search([('candidate_id', '=', cand.id), ('reference', '=', ref)], limit=1) if ref else None
+        return {
+            'offer': Pay.boost_offer(),
+            'online_payment': paymob.configured(),
+            'featured_until': cand.featured_until.isoformat() + 'Z' if cand.jabjob_is_featured() else None,
+            'payment': last.to_api() if last else None,
+        }
+
+    @route('/candidate/boost/checkout', methods=['POST'])
+    @api
+    def boost_checkout(self):
+        cand = require_candidate()
+        pay, url = request.env['jabjob.payment'].sudo().start_boost_checkout(
+            cand, request.env.user, _api_base(), _app_base())
         return {'reference': pay.reference, 'checkout_url': url}
 
     @http.route('/api/jabjob/paymob/callback', type='http', auth='public', methods=['POST', 'GET'], csrf=False)

@@ -15,6 +15,12 @@ OPEN_PATH = {
     'not_selected': '/me/applications',
     'shortlisted': '/me/applications',
     'payment': '/employer/plan',
+    'new_applicant': '/employer',
+    'answers_in': '/employer',
+    'slot_booked': '/employer/calendar',
+    'chat': '/inbox',
+    'interview_reminder': '/inbox',
+    'job_alert': '/jobs',
 }
 
 
@@ -50,7 +56,7 @@ class JabjobPushDevice(models.Model):
         self.search([('token', '=', token), ('user_id', '=', user.id)]).write({'active': False})
 
     @api.model
-    def notify_partner(self, partner, kind, body):
+    def notify_partner(self, partner, kind, body, title=None, path=None):
         """Push ``body`` to every phone of this person. Never raises: WhatsApp/SMS is the
         message of record, push is a quicker extra."""
         if not partner:
@@ -60,7 +66,8 @@ class JabjobPushDevice(models.Model):
             if not push.configured(dev.platform):
                 continue
             try:
-                push.send(dev.platform, dev.token, 'JabJob', body, {'path': OPEN_PATH.get(kind, '/'), 'kind': kind})
+                push.send(dev.platform, dev.token, title or 'JabJob', body,
+                          {'path': path or OPEN_PATH.get(kind, '/inbox'), 'kind': kind})
                 dev.write({'sent_count': dev.sent_count + 1, 'last_error': False})
                 sent += 1
             except push.InvalidToken as exc:

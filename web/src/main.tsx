@@ -9,7 +9,17 @@ import { isAppShell, openServer, rememberAppOrigin, savedServer, setupPush } fro
 import { AuthProvider } from './auth';
 import { ApiError, linkSource, reportError, track } from './api';
 import { I18nProvider } from './i18n';
+import { applySavedTheme, ThemeProvider } from './theme';
+import { ToastProvider } from './components/ui';
 import './styles.css';
+import './ui.css';
+
+applySavedTheme();
+// Referral links (?ref=CODE): remember who invited this person until they sign up
+{
+  const ref = new URLSearchParams(location.search).get('ref');
+  if (ref && /^[A-Za-z0-9]{3,20}$/.test(ref)) localStorage.setItem('jj-ref', ref);
+}
 
 rememberAppOrigin();
 if (!isAppShell() && !sessionStorage.getItem('jj-opened')) {
@@ -44,23 +54,29 @@ const openSaved = () => { pushReady.then(() => openServer(savedServer(), locatio
 createRoot(document.getElementById('root')!).render(
   shell ? (
     <StrictMode>
-      <I18nProvider>
-        <WithSplash show={!wantsConnect} onDone={goStraight ? openSaved : undefined}>
-          <Connect />
-        </WithSplash>
-      </I18nProvider>
+      <ThemeProvider>
+        <I18nProvider>
+          <WithSplash show={!wantsConnect} onDone={goStraight ? openSaved : undefined}>
+            <Connect />
+          </WithSplash>
+        </I18nProvider>
+      </ThemeProvider>
     </StrictMode>
   ) : (
   <StrictMode>
-    <I18nProvider>
-      <WithSplash show={params.has('splash')}>
-        <AuthProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </AuthProvider>
-      </WithSplash>
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <ToastProvider>
+          <WithSplash show={params.has('splash')}>
+            <AuthProvider>
+              <BrowserRouter>
+                <App />
+              </BrowserRouter>
+            </AuthProvider>
+          </WithSplash>
+        </ToastProvider>
+      </I18nProvider>
+    </ThemeProvider>
   </StrictMode>
   ),
 );

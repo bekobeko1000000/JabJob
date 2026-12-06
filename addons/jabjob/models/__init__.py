@@ -13,3 +13,9 @@ from . import billing
 from . import push
 from . import report
 from . import analytics
+from . import inbox
+from . import message
+from . import candidate_extra
+from . import team
+from . import growth
+from . import talent

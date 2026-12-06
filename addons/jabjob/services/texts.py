@@ -30,8 +30,8 @@ TEXTS = {
         'ar': 'مبروك! اتعيّنت في وظيفة {job}.',
     },
     'round2_booked': {
-        'en': 'Your round 2 interview for {job} is booked for {when} (UTC). {location}',
-        'ar': 'مقابلة المرحلة التانية لوظيفة {job} اتحجزت يوم {when} (بتوقيت UTC). {location}',
+        'en': 'Your round 2 interview for {job} is booked {when}. {location}',
+        'ar': 'مقابلة المرحلة التانية لوظيفة {job} اتحجزت {when}. {location}',
     },
     'shortlisted': {
         'en': '{employer} liked your Vesume and shortlisted you for {job}.',
@@ -49,6 +49,74 @@ TEXTS = {
     },
     'employer_fallback': {'en': 'the employer', 'ar': 'صاحب الشغل'},
     'employer_fallback_cap': {'en': 'An employer', 'ar': 'صاحب شغل'},
+    # Titles in the app's notifications centre (and push)
+    'ttl_default': {'en': 'JabJob', 'ar': 'JabJob'},
+    'ttl_shortlisted': {'en': 'You were shortlisted', 'ar': 'اتختارت في القايمة المختصرة'},
+    'ttl_questions': {'en': 'Video questions to answer', 'ar': 'أسئلة فيديو مستنياك'},
+    'ttl_round2': {'en': 'Invited to an interview', 'ar': 'معزوم على مقابلة'},
+    'ttl_round2_booked': {'en': 'Interview booked', 'ar': 'المقابلة اتحجزت'},
+    'ttl_hired': {'en': 'You got the job!', 'ar': 'الشغلانة بقت بتاعتك!'},
+    'ttl_not_selected': {'en': 'Application update', 'ar': 'تحديث على طلبك'},
+    'ttl_payment': {'en': 'Payment received', 'ar': 'الدفع وصل'},
+    'ttl_video_hidden': {'en': 'A video was hidden', 'ar': 'فيديو اتخبّى'},
+    'ttl_new_applicant': {'en': 'New applicant', 'ar': 'متقدم جديد'},
+    'ttl_answers_in': {'en': 'Video answers received', 'ar': 'وصلت إجابات فيديو'},
+    'ttl_slot_booked': {'en': 'Interview booked', 'ar': 'مقابلة اتحجزت'},
+    'ttl_chat': {'en': 'New message', 'ar': 'رسالة جديدة'},
+    'ttl_interview_reminder': {'en': 'Interview reminder', 'ar': 'تذكير بالمقابلة'},
+    'ttl_job_alert': {'en': 'New jobs for you', 'ar': 'وظايف جديدة ليك'},
+    'ttl_invite': {'en': 'Invitation to apply', 'ar': 'دعوة للتقديم'},
+    'ttl_team': {'en': 'Team update', 'ar': 'تحديث للفريق'},
+    'ttl_broadcast': {'en': 'News from JabJob', 'ar': 'أخبار من JabJob'},
+    'ttl_verified': {'en': 'Company verified', 'ar': 'الشركة اتوثقت'},
+    # Messages for the new features
+    'new_applicant': {
+        'en': '{name} applied to {job}.',
+        'ar': '{name} قدّم على {job}.',
+    },
+    'answers_in': {
+        'en': '{name} answered the video questions for {job}.',
+        'ar': '{name} جاوب على أسئلة الفيديو لوظيفة {job}.',
+    },
+    'slot_booked': {
+        'en': '{name} booked an interview for {job} on {when}.',
+        'ar': '{name} حجز مقابلة لوظيفة {job} يوم {when}.',
+    },
+    'chat': {
+        'en': '{name}: {text}',
+        'ar': '{name}: {text}',
+    },
+    'chat_whatsapp': {
+        'en': 'You have a new message from {name} about {job} on JabJob. Open the app to reply.',
+        'ar': 'عندك رسالة جديدة من {name} بخصوص {job} على JabJob. افتح التطبيق ورد.',
+    },
+    'interview_reminder': {
+        'en': 'Reminder: your interview for {job} is {when}. {location}',
+        'ar': 'تذكير: مقابلتك لوظيفة {job} {when}. {location}',
+    },
+    'job_alert': {
+        'en': '{count} new job(s) match your alert "{name}": {titles}. Open JabJob to apply with your Vesume.',
+        'ar': '{count} وظيفة جديدة مناسبة للتنبيه "{name}": {titles}. افتح JabJob وقدّم بالـ Vesume بتاعك.',
+    },
+    'invite': {
+        'en': '{employer} watched your Vesume and invites you to apply for {job}: {url}',
+        'ar': '{employer} شاف الـ Vesume بتاعك وبيدعوك تقدّم على {job}: {url}',
+    },
+    'boost_paid': {
+        'en': 'Payment received. Your profile is featured until {until}: employers see you first.',
+        'ar': 'الدفع وصل. البروفايل بتاعك مميّز لحد {until}: أصحاب الشغل هيشوفوك الأول.',
+    },
+    'team_invite': {
+        'en': '{name} added you to the {company} hiring team on JabJob. Sign in with this phone: {url}',
+        'ar': '{name} ضافك لفريق التوظيف بتاع {company} على JabJob. ادخل بالرقم ده: {url}',
+    },
+    'verified': {
+        'en': 'Your company {company} is now verified on JabJob. Your jobs show the Verified badge.',
+        'ar': 'شركتك {company} اتوثقت على JabJob. وظايفك هيظهر عليها علامة موثّق.',
+    },
+    'tomorrow_at': {'en': 'tomorrow at {time}', 'ar': 'بكرة الساعة {time}'},
+    'today_at': {'en': 'today at {time}', 'ar': 'النهاردة الساعة {time}'},
+    'on_at': {'en': 'on {date} at {time}', 'ar': 'يوم {date} الساعة {time}'},
 }
 
 LANGS = ('en', 'ar')
@@ -62,3 +130,34 @@ def lang_of(partner):
 def text(kind, lang='en', **values):
     entry = TEXTS[kind]
     return entry.get(lang if lang in LANGS else 'en', entry['en']).format(**values).strip()
+
+
+def local_tz():
+    """Time zone people read times in (JABJOB_TZ, default Cairo)."""
+    import os
+    import pytz
+    try:
+        return pytz.timezone(os.environ.get('JABJOB_TZ') or 'Africa/Cairo')
+    except pytz.UnknownTimeZoneError:
+        return pytz.timezone('Africa/Cairo')
+
+
+def when(dt, lang='en', now=None):
+    """'today at 14:30', 'tomorrow at 09:00' or 'on Sun 7 Dec at 10:00', in local time.
+    ``dt`` is a naive UTC datetime as Odoo stores it."""
+    import datetime as _dt
+    import pytz
+    tz = local_tz()
+    local = pytz.utc.localize(dt).astimezone(tz)
+    today = pytz.utc.localize(now or _dt.datetime.utcnow()).astimezone(tz).date()
+    time = local.strftime('%H:%M')
+    if local.date() == today:
+        return text('today_at', lang, time=time)
+    if local.date() == today + _dt.timedelta(days=1):
+        return text('tomorrow_at', lang, time=time)
+    days_ar = ['الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت', 'الحد']
+    if lang == 'ar':
+        date = f'{days_ar[local.weekday()]} {local.day}/{local.month}'
+    else:
+        date = local.strftime('%a %-d %b')
+    return text('on_at', lang, date=date, time=time)

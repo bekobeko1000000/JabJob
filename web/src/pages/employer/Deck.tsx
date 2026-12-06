@@ -8,6 +8,7 @@ import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr } from '../../i18n';
 import ReportButton from '../../components/ReportButton';
+import { PageSkeleton } from '../../components/ui';
 
 interface Filters {
   languages: { code: string; min_level: Level }[];
@@ -114,7 +115,7 @@ export default function Deck() {
     return () => window.removeEventListener('keydown', onKey);
   }, [swipe]);
 
-  if (!job || !filters || !catalog) return <div className="center muted">…</div>;
+  if (!job || !filters || !catalog) return <PageSkeleton />;
   if (job.state !== 'published')
     return <div className="card narrow">{tr('publish_first')} <Link to={`/employer/jobs/${job.id}/chat`}>{tr('open_job_chat')}</Link></div>;
 

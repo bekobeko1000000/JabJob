@@ -4,6 +4,11 @@ import { api, type Level, type Profile as P } from '../../api';
 import { useAuth } from '../../auth';
 import { Chips } from '../../components/Chips';
 import { label, useI18n, tr } from '../../i18n';
+import { Avatar, PageSkeleton, ProgressRing, useToast } from '../../components/ui';
+import PortfolioEditor from '../../components/PortfolioEditor';
+import { Camera, ChevronRight, IdCard, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { resizeImage, serverUrl } from '../../api';
 
 // Screen C3: skill tags. Takes under a minute.
 export default function Profile() {
@@ -15,6 +20,7 @@ export default function Profile() {
   const [p, setP] = useState<P | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const toast = useToast();
   useEffect(() => {
     api<P>('/candidate/profile').then(setP);
   }, []);
@@ -27,7 +33,7 @@ export default function Profile() {
   }, [catalog, p]);
   const isCasting = !!catalog?.roles.some((r) => r.is_casting && p?.role_ids.includes(r.id));
 
-  if (!catalog || !p) return <div className="center muted">…</div>;
+  if (!catalog || !p) return <PageSkeleton />;
   const set = (patch: Partial<P>) => {
     setSaved(false);
     setP({ ...p, ...patch });
@@ -45,10 +51,11 @@ export default function Profile() {
         role_ids: p.role_ids, skill_ids: p.skill_ids, area_id: p.area_id, availability: p.availability,
         experience: p.experience, pay_min: p.pay_min, pay_max: p.pay_max, pay_period: p.pay_period,
         start_date: p.start_date, languages: p.languages.map((l) => ({ language_id: l.language_id, level: l.level })),
-        casting: isCasting ? p.casting : undefined, consent: true,
+        casting: isCasting ? p.casting : undefined, consent: true, headline: p.headline || '',
       }, 'PUT');
       setP(out);
       setSaved(true);
+      toast(t('saved'));
       await refresh();
       if (welcome) nav(`/me/vesume/new?role=${out.role_ids[0] || ''}`);
     } catch (e: any) {
@@ -58,7 +65,47 @@ export default function Profile() {
 
   return (
     <div className="page narrow-page">
-      <h2>{t('my_profile')}</h2>
+      <h1 className="page-title">{t('my_profile')}</h1>
+      {!welcome && (
+        <>
+          <div className="card profile-card" id="photo">
+            <label className="photo-pick" title={t('change_photo')}>
+              <Avatar name={p.name} src={serverUrl(p.photo_url || null)} size={84} />
+              <span className="photo-cam"><Camera size={16} /></span>
+              <input type="file" accept="image/*" hidden onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                try {
+                  const out = await api<P>('/candidate/profile', { photo: await resizeImage(f, 720) }, 'PUT');
+                  setP({ ...p, photo_url: out.photo_url ? out.photo_url + '?v=' + Date.now() : null, completeness: out.completeness });
+                  toast(t('photo_saved'));
+                  refresh();
+                } catch (err: any) {
+                  toast(err.message, 'bad');
+                }
+              }} />
+            </label>
+            <div className="profile-card-main">
+              <strong className="profile-name">{p.name}</strong>
+              <input className="headline-input" value={p.headline || ''} maxLength={120} placeholder={t('headline_ph')}
+                onChange={(e) => set({ headline: e.target.value })} />
+            </div>
+            {p.completeness && <ProgressRing value={p.completeness.score} size={56} stroke={6} />}
+          </div>
+          <div className="list-card">
+            <Link className="list-row" to="/me/vesumes">
+              <span className="row-icon brand"><Video size={19} /></span>
+              <span className="row-main"><span className="row-title">{t('my_vesumes')}</span></span>
+              <ChevronRight size={18} className="chev" />
+            </Link>
+            <Link className="list-row" to={`/card/${p.skill_card_slug}`}>
+              <span className="row-icon violet"><IdCard size={19} /></span>
+              <span className="row-main"><span className="row-title">{t('skill_card')}</span><span className="row-sub">{t('skill_card_sub')}</span></span>
+              <ChevronRight size={18} className="chev" />
+            </Link>
+          </div>
+        </>
+      )}
       <section>
         <h4>{t('pick_role')}</h4>
         <Chips options={catalog.roles} value={p.role_ids} onChange={(v) => set({ role_ids: v as number[] })} />
@@ -120,6 +167,12 @@ export default function Profile() {
           </select>
         </div>
       </section>
+      {!welcome && (
+        <section id="portfolio">
+          <h4>{t('portfolio')} <span className="muted small">{t('portfolio_note')}</span></h4>
+          <PortfolioEditor items={p.portfolio || []} onChange={(x) => setP({ ...p, portfolio: x })} />
+        </section>
+      )}
       {isCasting && (
         <section>
           <h4>{tr('casting_details')} <span className="muted small">{tr('casting_note')}</span></h4>
@@ -137,7 +190,7 @@ export default function Profile() {
           </div>
         </section>
       )}
-      <button className="btn primary block" onClick={save}>{welcome ? t('next') : t('save')}</button>
+      <button className="btn primary block sticky-save" onClick={save}>{welcome ? t('next') : t('save')}</button>
       {saved && <p className="success">✓ {t('saved')}</p>}
       {error && <p className="error">{error}</p>}
     </div>

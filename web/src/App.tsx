@@ -12,6 +12,14 @@ import CandidateHome from './pages/candidate/Home';
 import Profile from './pages/candidate/Profile';
 import VesumeNew from './pages/candidate/VesumeNew';
 import Applications from './pages/candidate/Applications';
+import Boost from './pages/candidate/Boost';
+import Invite from './pages/Invite';
+import EmployerDashboard from './pages/employer/Dashboard';
+import Pipeline from './pages/employer/Pipeline';
+import CompanyEdit from './pages/employer/Company';
+import Talent from './pages/employer/Talent';
+import Team from './pages/employer/Team';
+import CompanyPage from './pages/public/CompanyPage';
 import ReplyQuestions from './pages/candidate/ReplyQuestions';
 import EmployerJobs from './pages/employer/Jobs';
 import JobChat from './pages/employer/JobChat';
@@ -21,13 +29,29 @@ import Shortlist from './pages/employer/Shortlist';
 import EmployerPlan from './pages/employer/Plan';
 import Account from './pages/Account';
 import { Privacy, Terms } from './pages/Legal';
+import Inbox from './pages/Inbox';
+import Chats from './pages/chat/Chats';
+import Conversation from './pages/chat/Conversation';
+import Calendar from './pages/employer/Calendar';
+import Vesumes from './pages/candidate/Vesumes';
+import ApplicationDetail from './pages/candidate/ApplicationDetail';
+import Alerts from './pages/candidate/Alerts';
+import { PageSkeleton } from './components/ui';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
   const { me, loading } = useAuth();
   const loc = useLocation();
-  if (loading) return <div className="center muted">…</div>;
+  if (loading) return <PageSkeleton />;
   if (!me) return <Navigate to={`/login?as=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (me.role !== role) return <Navigate to={me.role === 'employer' ? '/employer' : '/me'} replace />;
+  return <>{children}</>;
+}
+
+function Signed({ children }: { children: ReactNode }) {
+  const { me, loading } = useAuth();
+  const loc = useLocation();
+  if (loading) return <PageSkeleton />;
+  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   return <>{children}</>;
 }
 
@@ -42,20 +66,35 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/inbox" element={<Signed><Inbox /></Signed>} />
+        <Route path="/invite" element={<Signed><Invite /></Signed>} />
+        <Route path="/messages" element={<Signed><Chats /></Signed>} />
+        <Route path="/messages/:id" element={<Signed><Conversation /></Signed>} />
         <Route path="/j/:token" element={<JobLink />} />
         <Route path="/card/:slug" element={<SkillCard />} />
+        <Route path="/c/:slug" element={<CompanyPage />} />
 
         <Route path="/me" element={<Guard role="candidate"><CandidateHome /></Guard>} />
         <Route path="/me/profile" element={<Guard role="candidate"><Profile /></Guard>} />
         <Route path="/me/vesume/new" element={<Guard role="candidate"><VesumeNew /></Guard>} />
         <Route path="/me/applications" element={<Guard role="candidate"><Applications /></Guard>} />
+        <Route path="/me/vesumes" element={<Guard role="candidate"><Vesumes /></Guard>} />
+        <Route path="/me/alerts" element={<Guard role="candidate"><Alerts /></Guard>} />
+        <Route path="/me/boost" element={<Guard role="candidate"><Boost /></Guard>} />
+        <Route path="/me/applications/:id" element={<Guard role="candidate"><ApplicationDetail /></Guard>} />
         <Route path="/me/applications/:id/answer" element={<Guard role="candidate"><ReplyQuestions /></Guard>} />
 
-        <Route path="/employer" element={<Guard role="employer"><EmployerJobs /></Guard>} />
+        <Route path="/employer" element={<Guard role="employer"><EmployerDashboard /></Guard>} />
+        <Route path="/employer/jobs/:id/pipeline" element={<Guard role="employer"><Pipeline /></Guard>} />
+        <Route path="/employer/company" element={<Guard role="employer"><CompanyEdit /></Guard>} />
+        <Route path="/employer/team" element={<Guard role="employer"><Team /></Guard>} />
+        <Route path="/employer/talent" element={<Guard role="employer"><Talent /></Guard>} />
         <Route path="/employer/jobs/new" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />
         <Route path="/employer/jobs/:id/deck" element={<Guard role="employer"><Deck /></Guard>} />
+        <Route path="/employer/jobs" element={<Guard role="employer"><EmployerJobs /></Guard>} />
+        <Route path="/employer/calendar" element={<Guard role="employer"><Calendar /></Guard>} />
         <Route path="/employer/plan" element={<Guard role="employer"><EmployerPlan /></Guard>} />
         <Route path="/employer/jobs/:id/shortlist" element={<Guard role="employer"><Shortlist /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />

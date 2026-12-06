@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
+import { PageSkeleton } from '../components/ui';
 
 /** First switch to the other side of JabJob with the same phone: a company name to post jobs,
  *  or consent to record videos. Later switches happen straight from the top bar. */
@@ -17,7 +18,7 @@ export default function SwitchRole() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (loading) return <div className="center muted">…</div>;
+  if (loading) return <PageSkeleton />;
   if (!me) return <Navigate to="/" replace />;
 
   const submit = async () => {

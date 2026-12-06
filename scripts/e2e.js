@@ -50,6 +50,7 @@ async function record(page, seconds) {
     const base = { permissions: ['camera', 'microphone'], ignoreHTTPSErrors: !!process.env.INSECURE };
     const ctx = await browser.newContext(PHONE ? { ...PHONE, ...base } : { viewport: { width: 420, height: 860 }, ...base });
     const p = await ctx.newPage();
+    (global.__pages = global.__pages || []).push(p);
     p.on('pageerror', (e) => errors.push('pageerror ' + e.message));
     p.on('console', (m) => m.type() === 'error' && errors.push('console ' + m.text()));
     return p;
@@ -84,15 +85,25 @@ async function record(page, seconds) {
   await cand.waitForSelector('button:has-text("Publish Vesume")', { timeout: 30000 });
   await shot(cand, '04-vesume-review');
   await cand.click('button:has-text("Publish Vesume")');
-  await cand.waitForURL(`${BASE}/me`);
+  await cand.waitForURL(`${BASE}/me/vesumes`);
   await cand.waitForSelector('.tag.good');
+  await cand.waitForSelector('.main-badge');
+  await shot(cand, '05-candidate-vesumes');
+  await cand.goto(`${BASE}/me`);
+  await cand.waitForSelector('.quick-grid');
   await shot(cand, '05-candidate-home');
+  // Job alert
+  await cand.goto(`${BASE}/me/alerts`);
+  await cand.fill('input[placeholder*="Keywords"]', 'reception');
+  await cand.click('button:has-text("Create alert")');
+  await cand.waitForSelector('.list-row:has-text("reception")');
 
   // Employer: chat to create the job, publish, share kit, swipe
   const emp = await mk();
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 860 });
   await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
   await emp.waitForURL(`${BASE}/employer`);
+  await emp.waitForSelector('.dashboard .stats');
   await emp.click('main a:has-text("New job")');
   await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
   await emp.click('.composer button');
@@ -111,7 +122,11 @@ async function record(page, seconds) {
   await cand.goto(`${BASE}/jobs`);
   await cand.fill('input.search', 'Marina Hotel Test');
   await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
+  await cand.click('.job-card:has-text("Marina Hotel Test") .heart');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test") .heart.on');
   await shot(cand, '05b-candidate-find-jobs');
+  await cand.click('.segmented button:has-text("Saved")');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
   await cand.click('.job-card:has-text("Marina Hotel Test")');
   await cand.click('button:has-text("Apply with")');
   await cand.waitForSelector('.success');
@@ -137,7 +152,7 @@ async function record(page, seconds) {
 
   // Candidate answers 3 questions with retakes
   await cand.goto(`${BASE}/me/applications`);
-  await cand.click('a:has-text("Answer questions")');
+  await cand.click('a.btn:has-text("Answer questions")');
   for (let q = 0; q < 3; q++) {
     await cand.waitForSelector('.question-overlay');
     if (q === 0) await shot(cand, '09-video-reply-question');
@@ -171,8 +186,32 @@ async function record(page, seconds) {
   await cand.waitForSelector('text=Booked');
   await shot(cand, '11-candidate-round2-booked');
 
-  // Employer hires
+  // Chat: the employer writes from the shortlist, the candidate answers from Messages
   await emp.reload();
+  await emp.click('.tab:has-text("Round 2")');
+  await emp.click('.applicant a:has-text("Message")');
+  await emp.waitForSelector('.chat-compose');
+  await emp.click('.quick-replies .chip >> nth=1');
+  await emp.waitForSelector('.bubble.mine:not(.pending)');
+  await cand.goto(`${BASE}/messages`);
+  await cand.waitForSelector('.chat-row.unread');
+  await shot(cand, '16-candidate-messages');
+  await cand.click('.chat-row');
+  await cand.waitForSelector('.bubble.theirs');
+  await cand.fill('.compose-row textarea', 'Next Sunday works for me. Thank you!');
+  await cand.click('.send-btn');
+  await cand.waitForSelector('.bubble.mine:not(.pending)');
+  await shot(cand, '17-candidate-chat');
+  await emp.waitForSelector('.bubble.theirs', { timeout: 15000 });
+  await shot(emp, '18-employer-chat');
+  await emp.goto(`${BASE}/employer/calendar`);
+  await emp.waitForSelector('.cal-row:has-text("Sara Test")');
+  await shot(emp, '19-employer-calendar');
+  const ics = await emp.evaluate(async () => (await fetch(document.querySelector('a[href*="/ics"]').href, { credentials: 'include' })).text());
+  if (!ics.includes('BEGIN:VEVENT')) throw new Error('calendar file broken');
+  await emp.goto(`${BASE}${jobPathSaved}/shortlist`);
+
+  // Employer hires
   await emp.click('.tab:has-text("Round 2")');
   await emp.waitForSelector('.applicant:has-text("Hotel lobby")');
   await emp.click(".applicant button.btn.primary:has-text(\"Hire\")");
@@ -180,12 +219,68 @@ async function record(page, seconds) {
   await cand.goto(`${BASE}/me/applications`);
   await cand.waitForSelector('.s-hired');
   await shot(cand, '12-candidate-hired');
+  await cand.click('.app-card-head:has-text("Marina Hotel Test")');
+  await cand.waitForSelector('.timeline .tl-done:has-text("Hired")');
+  await cand.click('.big-stars button:nth-child(5)');
+  await cand.fill('.rate-card textarea', 'Friendly team and a clear interview.');
+  await cand.click('.rate-card button:has-text("Send rating")');
+  await cand.waitForSelector('.rate-card button:has-text("Change my rating")');
+  await shot(cand, '12b-candidate-timeline');
+  await cand.goto(`${BASE}/invite`);
+  await cand.waitForSelector('.ref-card code');
+  if (!(await cand.textContent('.ref-card code')).includes('?ref=')) throw new Error('referral link missing');
+  await shot(cand, '12d-candidate-invite-friends');
+  // Profile with portfolio (link item)
+  await cand.goto(`${BASE}/me/profile`);
+  await cand.waitForSelector('.profile-card');
+  await cand.fill('.headline-input', 'Fluent English receptionist');
+  await cand.click('.portfolio-add button:has-text("Link")');
+  await cand.fill('.portfolio-form input[placeholder*="My Instagram"]', 'My showreel');
+  await cand.fill('.portfolio-form input[type="url"]', 'https://example.com/reel');
+  await cand.click('.portfolio-form button.primary');
+  await cand.waitForSelector('.portfolio-item:has-text("My showreel")');
+  await shot(cand, '12c-candidate-profile');
+
+  // Employer: dashboard, pipeline board, company page, public page, team invite
+  await emp.goto(`${BASE}/employer`);
+  await emp.waitForSelector('.dashboard .stats');
+  await emp.waitForSelector('.list-row:has-text("Front desk")');
+  await shot(emp, '20-employer-dashboard');
+  await emp.goto(`${BASE}${jobPathSaved}/pipeline`);
+  await emp.click('.pipe-tabs .chip:has-text("Hired")');
+  await emp.waitForSelector('.board-col.shown .board-card');
+  await shot(emp, '21-employer-pipeline');
+  await emp.goto(`${BASE}/employer/company`);
+  await emp.fill('textarea', 'A 5-star hotel in Dubai Marina. We train every new receptionist for two weeks.');
+  await emp.fill('input[placeholder="e.g. Hotels"]', 'Hotels');
+  await emp.click('.form-card button.primary');
+  await emp.waitForSelector('.toast:has-text("Saved")');
+  await shot(emp, '22-employer-company');
+  await emp.click('a.list-row:has-text("View public page")');
+  await emp.waitForSelector('.company-head:has-text("Marina Hotel Test")');
+  await emp.waitForSelector('.company-page .job-card');
+  await shot(emp, '23-public-company-page');
+  await emp.goto(`${BASE}/employer/team`);
+  await emp.fill('input[type="tel"]', '+97150' + sfx + '9');
+  await emp.click('button:has-text("Send invite")');
+  await emp.waitForSelector('.team-row.pending');
+  await shot(emp, '24-employer-team');
+  // Talent search: swipe through Vesumes, keep one, see it under Saved
+  await emp.goto(`${BASE}/employer/talent`);
+  await emp.waitForSelector('.swipe-card.top');
+  await emp.waitForTimeout(800);
+  await shot(emp, '25-employer-talent-swipe');
+  await emp.click('.deck-actions .round.yes');
+  await emp.waitForSelector('.toast:has-text("Saved")');
+  await emp.click('.segmented button:has-text("Saved")');
+  await emp.waitForSelector('.list-card .rec-row');
+  await shot(emp, '26-employer-talent-saved');
 
   // VIDEO_CHECK=1: the server compressed the Vesume to MP4, the app shows its thumbnail and it plays.
   if (process.env.VIDEO_CHECK) {
     let ok = false;
     for (let i = 0; i < 24 && !ok; i++) {
-      await cand.goto(`${BASE}/me`);
+      await cand.goto(`${BASE}/me/vesumes`);
       await cand.waitForSelector('.player video');
       ok = !!(await cand.getAttribute('.player video', 'poster'));
       if (!ok) await cand.waitForTimeout(5000);
@@ -262,4 +357,4 @@ async function record(page, seconds) {
   console.log('E2E OK. first deck card:', topName);
   console.log('errors:', errors.filter((e) => !/favicon|Failed to load resource/.test(e)));
   await browser.close();
-})().catch(async (e) => { console.error('E2E FAILED', e.message.slice(0, 300)); console.error(global.__errs); process.exit(1); });
+})().catch(async (e) => { console.error('E2E FAILED', e.message.slice(0, 300)); for (const [i, p] of (global.__pages || []).entries()) await p.screenshot({ path: `${SHOTS}/fail-${i}.png` }).catch(() => {}); console.error(global.__errs); process.exit(1); });

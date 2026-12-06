@@ -5,3 +5,9 @@ from . import employer
 from . import public
 from . import billing
 from . import push
+from . import inbox
+from . import chat
+from . import candidate_extra
+from . import employer_extra
+from . import growth
+from . import talent

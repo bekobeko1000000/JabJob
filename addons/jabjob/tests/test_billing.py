@@ -130,6 +130,28 @@ class TestBilling(TransactionCase):
         Payment.handle_callback(obj)
         self.assertEqual(pay2.state, 'refunded')
 
+    def test_boost_checkout_and_callback(self):
+        _u, cand = make_candidate(self.env, '+201000000777', 'Mona')
+        Payment = self.env['jabjob.payment']
+        with self.assertRaises(Exception):
+            Payment.start_boost_checkout(cand, cand.user_id, 'https://api.jabjobs.com', 'https://app.jabjobs.com')
+        intention = {'id': 'pi_test_2', 'client_secret': 'egy_csk_test_b', 'intention_order_id': 77}
+        with patch.dict(os.environ, {'JABJOB_BOOST_PRICE': '99', 'JABJOB_BOOST_DAYS': '30'}), \
+                patch.object(paymob.urllib.request, 'urlopen', return_value=FakeResponse(intention)) as op:
+            pay, _url = Payment.start_boost_checkout(cand, cand.user_id, 'https://api.jabjobs.com',
+                                                     'https://app.jabjobs.com')
+        sent = json.loads(op.call_args[0][0].data)
+        self.assertEqual(sent['amount'], 9900)
+        self.assertIn('/me/boost?ref=', sent['redirection_url'])
+        self.assertEqual((pay.kind, pay.boost_days), ('boost', 30))
+        Payment.handle_callback(transaction(pay))
+        self.assertEqual(pay.state, 'paid')
+        self.assertTrue(cand.jabjob_is_featured())
+        obj = transaction(pay)
+        obj['is_refunded'] = True
+        Payment.handle_callback(obj)
+        self.assertFalse(cand.jabjob_is_featured())
+
 
 @tagged('post_install', '-at_install', 'jabjob')
 class TestPaymobCallbackRoute(HttpCase):
