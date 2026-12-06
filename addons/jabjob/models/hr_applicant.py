@@ -96,14 +96,16 @@ class HrApplicant(models.Model):
         self.write({'swipe': 'left', 'swipe_date': fields.Datetime.now()})
         self._jj_refuse()
 
-    def jabjob_send_questions(self):
+    def jabjob_send_questions(self, hours=None):
+        """Send the job's video questions. ``hours``: how long the candidate has to answer
+        (2 = "answer now" screening; default the job's setting, 72)."""
         now = fields.Datetime.now()
         for app in self:
             if not app.active:
                 raise UserError(f'{app.partner_name} is no longer in the running.')
             if not app.job_id.question_ids:
                 raise UserError('Add questions to the job first.')
-            hours = app.job_id.reply_deadline_hours or 72
+            hours = int(hours or app.job_id.reply_deadline_hours or 72)
             app.write({
                 'stage_id': self._jj_stage('questions').id,
                 'questions_sent_date': now,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Bell, Briefcase, CalendarDays, ClipboardList, House, LayoutDashboard, MessageCircle, Building2, Search, User,
+  Bell, Briefcase, Layers, ClipboardList, House, LayoutDashboard, MessageCircle, Building2, Search, User,
   Languages, RefreshCw,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -26,7 +26,7 @@ export function tabsFor(role: string | undefined, unreadChats = 0): Tab[] {
     return [
       { to: '/employer', icon: LayoutDashboard, label: 'tab_dashboard', end: true },
       { to: '/employer/jobs', icon: Briefcase, label: 'my_jobs' },
-      { to: '/employer/calendar', icon: CalendarDays, label: 'tab_calendar' },
+      { to: '/employer/talent', icon: Layers, label: 'tab_talent' },
       { to: '/messages', icon: MessageCircle, label: 'tab_messages', badge: unreadChats },
       { to: '/employer/company', icon: Building2, label: 'tab_company' },
     ];

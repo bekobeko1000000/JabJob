@@ -94,7 +94,7 @@ class JabjobSwipe(models.Model):
                 continue
             score, reasons = matching.score(cand, job)
             rows.append((cand in applied, score, cand, reasons))
-        # people who applied first, then best match
-        rows.sort(key=lambda r: (not r[0], -r[1], -r[2].id))
+        # people who applied first, then featured candidates, then best match
+        rows.sort(key=lambda r: (not r[0], not r[2].jabjob_is_featured(), -r[1], -r[2].id))
         total = len(rows)
         return total, [(cand, score, reasons, has_applied) for has_applied, score, cand, reasons in rows[:limit]]

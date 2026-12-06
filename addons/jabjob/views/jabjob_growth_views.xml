@@ -21,6 +21,7 @@
                         <group>
                             <field name="jabjob_role"/>
                             <field name="jabjob_verified" invisible="not is_company"/>
+                            <field name="jabjob_top_employer" invisible="not is_company"/>
                             <field name="jabjob_team_role" invisible="is_company"/>
                             <field name="jabjob_lang"/>
                             <field name="jabjob_referred_by_id"/>
@@ -56,12 +57,31 @@
                 <field name="jabjob_industry" optional="show"/>
                 <field name="city" optional="show"/>
                 <field name="jabjob_verified" widget="boolean_toggle"/>
+                <field name="jabjob_top_employer" widget="boolean_toggle"/>
                 <field name="create_date" string="Joined" optional="show"/>
             </list>
         </field>
     </record>
     <record id="jabjob_employer_action" model="ir.actions.act_window">
         <field name="view_id" ref="view_partner_list_jabjob_employers"/>
+    </record>
+
+    <!-- Featured candidates -->
+    <record id="jabjob_candidate_view_form_featured" model="ir.ui.view">
+        <field name="name">jabjob.candidate.form.featured</field>
+        <field name="model">jabjob.candidate</field>
+        <field name="inherit_id" ref="jabjob_candidate_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_feature_30" type="object" string="Feature for 30 days" class="btn-primary"/>
+                    <button name="action_unfeature" type="object" string="Stop featuring" invisible="not featured_until"/>
+                </header>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="featured_until"/>
+            </xpath>
+        </field>
     </record>
 
     <!-- Broadcasts -->

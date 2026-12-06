@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { BadgeCheck, Briefcase, Building2, Globe, MapPin, Star, Trophy, Users } from 'lucide-react';
+import { Award, BadgeCheck, Briefcase, Building2, Globe, MapPin, Star, Trophy, Users } from 'lucide-react';
 import { api, serverUrl, type Job } from '../../api';
 import { useI18n } from '../../i18n';
 import { Avatar, EmptyState, PageSkeleton } from '../../components/ui';
@@ -31,6 +31,7 @@ export default function CompanyPage() {
         </div>
         <div className="company-badges">
           {c.verified && <span className="tag good"><BadgeCheck size={13} /> {t('verified_company')}</span>}
+          {c.top && <span className="tag top-tag"><Award size={13} /> {t('top_employer')}</span>}
           {c.hires > 0 && <span className="tag"><Trophy size={13} /> {t('n_hires').replace('{n}', String(c.hires))}</span>}
           {c.rating && c.rating.count > 0 && <span className="tag warn"><Star size={13} fill="currentColor" /> {c.rating.average.toFixed(1)} ({c.rating.count})</span>}
         </div>

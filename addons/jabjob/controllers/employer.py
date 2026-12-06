@@ -191,7 +191,7 @@ class JabjobEmployerApi(http.Controller):
                 job.question_ids.unlink()
                 for i, text in enumerate(texts[:5]):
                     request.env['jabjob.job.question'].sudo().create({'job_id': job.id, 'sequence': i, 'text': text})
-        apps.jabjob_send_questions()
+        apps.jabjob_send_questions(hours=data.get('hours'))
         return {'applicants': [a.to_api_employer() for a in apps]}
 
     @route('/employer/applicants/<int:app_id>/rate', methods=['POST'])

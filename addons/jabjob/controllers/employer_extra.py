@@ -63,6 +63,7 @@ def company_api(org, public=False):
         'website': org.website or '',
         'city': org.city or '',
         'verified': bool(org.jabjob_verified),
+        'top': bool(org.jabjob_top_employer),
         'photos': org.jabjob_photo_ids.to_api(),
         'jobs': [_public_job(j) for j in jobs],
         'hires': len(_apps(org, [('hired_date', '!=', False)])),
@@ -169,7 +170,7 @@ class JabjobEmployerExtraApi(http.Controller):
             elif to == 'answer_questions':
                 if not app.job_id.question_ids:
                     raise ApiError('Add screening questions to the job first.', 400, 'no_questions')
-                app.jabjob_send_questions()
+                app.jabjob_send_questions(hours=body().get('hours'))
             elif to == 'round2':
                 if not app.job_id.slot_ids.filtered(
                         lambda s: not s.applicant_id and s.start > fields.Datetime.now()):

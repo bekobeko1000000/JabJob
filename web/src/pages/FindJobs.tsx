@@ -1,3 +1,4 @@
+import TopEmployers from '../components/TopEmployers';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellPlus, BellRing, Heart, Search, SearchX } from 'lucide-react';
@@ -93,6 +94,7 @@ export default function FindJobs() {
           )}
         </>
       )}
+      {view === 'all' && !q && <TopEmployers />}
       {jobs === null && <PageSkeleton cards={4} />}
       {jobs?.length === 0 &&
         (view === 'saved' ? (

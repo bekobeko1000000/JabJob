@@ -127,6 +127,8 @@ class JabjobCandidate(models.Model):
             'pay': {'min': candidate.pay_min, 'max': candidate.pay_max, 'period': candidate.pay_period,
                     'currency': candidate.currency_id.name},
             'vesume': vesume.to_api() if vesume else None,
+            'featured': candidate.jabjob_is_featured(),
+            'headline': candidate.headline or '',
         }
         if job:
             score, reasons = matching.score(candidate, job)

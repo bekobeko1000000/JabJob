@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Banknote, Check, Clock, Heart, MapPin } from 'lucide-react';
+import { Award, BadgeCheck, Banknote, Check, Clock, Heart, MapPin } from 'lucide-react';
 import { api, serverUrl, type Job } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n } from '../i18n';
@@ -41,6 +41,7 @@ export default function JobItem({ job, compact, onSaved }: { job: Job; compact?:
           <strong>{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</strong>
           <span className="muted small">
             {job.employer} {job.employer_verified && <BadgeCheck size={14} className="verified" />}
+            {job.employer_top && <span className="top-pill"><Award size={11} /> {t('top_employer')}</span>}
           </span>
         </div>
         {me?.role === 'candidate' && (

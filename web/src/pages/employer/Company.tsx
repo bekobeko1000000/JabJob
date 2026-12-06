@@ -8,7 +8,7 @@ import { Avatar, PageSkeleton, useToast } from '../../components/ui';
 
 export interface Company {
   id: number; name: string; slug: string; logo: string | null; about: string; industry: string; size: string;
-  website: string; city: string; verified: boolean; photos: { id: number; url: string; caption: string }[];
+  website: string; city: string; verified: boolean; top?: boolean; photos: { id: number; url: string; caption: string }[];
   jobs: any[]; hires: number; public_url?: string;
   rating?: { average: number; count: number } | null;
 }

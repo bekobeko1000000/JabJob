@@ -16,6 +16,7 @@ import Invite from './pages/Invite';
 import EmployerDashboard from './pages/employer/Dashboard';
 import Pipeline from './pages/employer/Pipeline';
 import CompanyEdit from './pages/employer/Company';
+import Talent from './pages/employer/Talent';
 import Team from './pages/employer/Team';
 import CompanyPage from './pages/public/CompanyPage';
 import ReplyQuestions from './pages/candidate/ReplyQuestions';
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/employer/jobs/:id/pipeline" element={<Guard role="employer"><Pipeline /></Guard>} />
         <Route path="/employer/company" element={<Guard role="employer"><CompanyEdit /></Guard>} />
         <Route path="/employer/team" element={<Guard role="employer"><Team /></Guard>} />
+        <Route path="/employer/talent" element={<Guard role="employer"><Talent /></Guard>} />
         <Route path="/employer/jobs/new" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobChat /></Guard>} />
         <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />

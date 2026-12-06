@@ -232,6 +232,7 @@ export interface Job {
   match_score?: number | null;
   saved?: boolean;
   employer_verified?: boolean;
+  employer_top?: boolean;
   employer_photo?: string | null;
 }
 

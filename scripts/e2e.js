@@ -265,6 +265,16 @@ async function record(page, seconds) {
   await emp.click('button:has-text("Send invite")');
   await emp.waitForSelector('.team-row.pending');
   await shot(emp, '24-employer-team');
+  // Talent search: swipe through Vesumes, keep one, see it under Saved
+  await emp.goto(`${BASE}/employer/talent`);
+  await emp.waitForSelector('.swipe-card.top');
+  await emp.waitForTimeout(800);
+  await shot(emp, '25-employer-talent-swipe');
+  await emp.click('.deck-actions .round.yes');
+  await emp.waitForSelector('.toast:has-text("Saved")');
+  await emp.click('.segmented button:has-text("Saved")');
+  await emp.waitForSelector('.list-card .rec-row');
+  await shot(emp, '26-employer-talent-saved');
 
   // VIDEO_CHECK=1: the server compressed the Vesume to MP4, the app shows its thumbnail and it plays.
   if (process.env.VIDEO_CHECK) {

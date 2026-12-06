@@ -103,6 +103,7 @@ class JabjobPublicApi(http.Controller):
             data['applied'] = job.id in applied
             data['saved'] = job.id in saved
             data['employer_verified'] = bool(job.employer_id.jabjob_verified)
+            data['employer_top'] = bool(job.employer_id.jabjob_top_employer)
             data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None
             out.append(data)
         return {'jobs': out, 'total': len(jobs)}
