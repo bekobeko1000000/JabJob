@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BellRing, CalendarCheck, CalendarClock, ChevronRight, Heart, IdCard, Sparkles, Video,
+  BellRing, CalendarCheck, CalendarClock, ChevronRight, Rocket, Heart, IdCard, Sparkles, Video,
 } from 'lucide-react';
 import { api, serverUrl, type Completeness, type Job, type Slot } from '../../api';
 import { useI18n, type Key } from '../../i18n';
@@ -109,7 +109,12 @@ export default function CandidateHome() {
         </div>
       )}
 
-      {d.vesumes > 0 && (
+      {d.vesumes > 0 && (<>
+        <Link to="/me/boost" className="list-card list-row skill-card-link boost-link">
+          <span className="row-icon warn"><Rocket size={20} /></span>
+          <span className="row-main"><span className="row-title">{t('boost_title')}</span><span className="row-sub">{t('boost_sub')}</span></span>
+          <ChevronRight size={20} className="chev" />
+        </Link>
         <Link to={`/card/${d.skill_card_slug}`} className="list-card list-row skill-card-link">
           <span className="row-icon brand"><IdCard size={20} /></span>
           <span className="row-main">
@@ -118,7 +123,7 @@ export default function CandidateHome() {
           </span>
           <ChevronRight size={20} className="chev" />
         </Link>
-      )}
+      </>)}
     </div>
   );
 }

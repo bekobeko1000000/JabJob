@@ -12,6 +12,7 @@ import CandidateHome from './pages/candidate/Home';
 import Profile from './pages/candidate/Profile';
 import VesumeNew from './pages/candidate/VesumeNew';
 import Applications from './pages/candidate/Applications';
+import Boost from './pages/candidate/Boost';
 import Invite from './pages/Invite';
 import EmployerDashboard from './pages/employer/Dashboard';
 import Pipeline from './pages/employer/Pipeline';
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="/me/applications" element={<Guard role="candidate"><Applications /></Guard>} />
         <Route path="/me/vesumes" element={<Guard role="candidate"><Vesumes /></Guard>} />
         <Route path="/me/alerts" element={<Guard role="candidate"><Alerts /></Guard>} />
+        <Route path="/me/boost" element={<Guard role="candidate"><Boost /></Guard>} />
         <Route path="/me/applications/:id" element={<Guard role="candidate"><ApplicationDetail /></Guard>} />
         <Route path="/me/applications/:id/answer" element={<Guard role="candidate"><ReplyQuestions /></Guard>} />
 

@@ -49,6 +49,8 @@ class JabjobPlan(models.Model):
     is_free = fields.Boolean()
     highlight = fields.Boolean('Most popular')
     contact_sales = fields.Boolean(help='Shown with a "Talk to us" button instead of online payment.')
+    hidden = fields.Boolean(help='Not listed for employers (e.g. the 10 EGP live payment test plan, '
+                                 'listed only with JABJOB_PAYMOB_TEST_PLAN=1).')
 
     _code_uniq = models.Constraint('unique(code)', 'Plan code must be unique.')
 
@@ -141,10 +143,14 @@ class JabjobPayment(models.Model):
     _order = 'id desc'
 
     reference = fields.Char(required=True, index=True, copy=False, default=lambda s: 'JJ-' + uuid.uuid4().hex[:12])
-    employer_id = fields.Many2one('res.partner', required=True, index=True)
+    kind = fields.Selection([('plan', 'Employer plan'), ('boost', 'Featured candidate boost')],
+                            default='plan', required=True)
+    employer_id = fields.Many2one('res.partner', index=True)
+    candidate_id = fields.Many2one('jabjob.candidate', index=True, ondelete='set null')
     user_id = fields.Many2one('res.users')
-    plan_id = fields.Many2one('jabjob.plan', required=True)
-    months = fields.Integer(required=True)
+    plan_id = fields.Many2one('jabjob.plan')
+    months = fields.Integer()
+    boost_days = fields.Integer()
     amount = fields.Float(required=True)
     vat_amount = fields.Float()
     currency = fields.Char(required=True)
@@ -171,27 +177,59 @@ class JabjobPayment(models.Model):
             'employer_id': employer.id, 'user_id': user.id, 'plan_id': plan.id, 'months': int(months),
             'amount': total, 'vat_amount': vat, 'currency': plan.currency,
         })
-        name = (user.name or employer.name or 'JabJob customer').split()
-        email = user.email or employer.email or f'billing+{employer.id}@jabjobs.com'
+        label = f'JabJob {plan.name}, {months} month' + ('s' if int(months) > 1 else '')
+        url = pay._open_intention(user, employer, label, base_url,
+                                  app_url.rstrip('/') + '/employer/plan?ref=' + pay.reference,
+                                  {'employer_id': employer.id, 'plan': plan.code, 'months': int(months)})
+        return pay, url
+
+    @api.model
+    def boost_offer(self):
+        """Price and length of the featured-candidate boost (deploy/.env); price 0 = not sold."""
+        return {'price': float(os.environ.get('JABJOB_BOOST_PRICE') or 0),
+                'days': int(os.environ.get('JABJOB_BOOST_DAYS') or 30),
+                'currency': (os.environ.get('JABJOB_BOOST_CURRENCY') or 'EGP').strip()}
+
+    @api.model
+    def start_boost_checkout(self, candidate, user, base_url, app_url):
+        offer = self.boost_offer()
+        if offer['price'] <= 0:
+            raise UserError('The featured boost is not on sale.')
+        vat_pct = float(os.environ.get('JABJOB_VAT_PERCENT') or 0)
+        vat = round(offer['price'] * vat_pct / 100.0, 2)
+        pay = self.sudo().create({
+            'kind': 'boost', 'candidate_id': candidate.id, 'user_id': user.id, 'boost_days': offer['days'],
+            'amount': offer['price'] + vat, 'vat_amount': vat, 'currency': offer['currency'],
+        })
+        label = f'JabJob featured profile, {offer["days"]} days'
+        url = pay._open_intention(user, user.partner_id, label, base_url,
+                                  app_url.rstrip('/') + '/me/boost?ref=' + pay.reference,
+                                  {'candidate_id': candidate.id, 'boost_days': offer['days']})
+        return pay, url
+
+    def _open_intention(self, user, partner, label, base_url, redirection_url, extras):
+        """Create the Paymob intention for this payment; returns the checkout URL."""
+        self.ensure_one()
+        name = (user.name or partner.name or 'JabJob customer').split()
+        email = user.email or partner.email or f'billing+{partner.id}@jabjobs.com'
         billing = {
             'first_name': name[0][:50], 'last_name': (' '.join(name[1:]) or name[0])[:50],
-            'email': email, 'phone_number': user.partner_id.phone or employer.phone or '+200000000000',
+            'email': email, 'phone_number': user.partner_id.phone or partner.phone or '+200000000000',
             'apartment': 'NA', 'floor': 'NA', 'street': 'NA', 'building': 'NA', 'city': 'Cairo',
             'country': 'EG', 'state': 'NA', 'postal_code': 'NA',
         }
-        label = f'JabJob {plan.name}, {months} month' + ('s' if int(months) > 1 else '')
-        items = [{'name': label[:50], 'amount': int(round(total * 100)), 'description': label, 'quantity': 1}]
+        cents = int(round(self.amount * 100))
+        items = [{'name': label[:50], 'amount': cents, 'description': label, 'quantity': 1}]
         try:
             out = paymob.create_intention(
-                int(round(total * 100)), plan.currency, items, billing, pay.reference,
+                cents, self.currency, items, billing, self.reference,
                 notification_url=base_url.rstrip('/') + '/api/jabjob/paymob/callback',
-                redirection_url=app_url.rstrip('/') + '/employer/plan?ref=' + pay.reference,
-                extras={'employer_id': employer.id, 'plan': plan.code, 'months': int(months)})
+                redirection_url=redirection_url, extras=extras)
         except paymob.PaymobError as e:
-            pay.write({'state': 'failed', 'error': str(e)[:250]})
+            self.write({'state': 'failed', 'error': str(e)[:250]})
             raise UserError(str(e)) from None
-        pay.write({'paymob_intention_id': out.get('id'), 'paymob_order_id': str(out.get('intention_order_id') or '')})
-        return pay, paymob.checkout_url(out['client_secret'])
+        self.write({'paymob_intention_id': out.get('id'), 'paymob_order_id': str(out.get('intention_order_id') or '')})
+        return paymob.checkout_url(out['client_secret'])
 
     @api.model
     def handle_callback(self, obj):
@@ -210,12 +248,25 @@ class JabjobPayment(models.Model):
                 pay.write({'state': 'refunded'})
                 if pay.subscription_id:
                     pay.subscription_id.date_end = fields.Datetime.now()
+                if pay.kind == 'boost' and pay.candidate_id:
+                    pay.candidate_id.featured_until = fields.Datetime.now()
             return pay
         if pay.state == 'paid':
             return pay  # repeated callback
         success = obj.get('success') is True and not obj.get('pending') and not obj.get('error_occured')
         amount_ok = int(obj.get('amount_cents') or 0) == int(round(pay.amount * 100))
-        if success and amount_ok:
+        if success and amount_ok and pay.kind == 'boost':
+            cand = pay.candidate_id
+            now = fields.Datetime.now()
+            start = max(cand.featured_until or now, now)
+            cand.featured_until = start + timedelta(days=pay.boost_days or 30)
+            pay.write({'state': 'paid', 'paid_date': now, 'paymob_transaction_id': txn, 'error': False})
+            if pay.user_id:
+                self.env['jabjob.notification'].notify(
+                    pay.user_id.partner_id, 'payment',
+                    texts.text('boost_paid', texts.lang_of(pay.user_id.partner_id),
+                               until=fields.Date.to_string(cand.featured_until.date())), link='/me')
+        elif success and amount_ok:
             sub = self.env['jabjob.subscription'].extend(pay.employer_id, pay.plan_id, pay.months, pay)
             pay.write({'state': 'paid', 'paid_date': fields.Datetime.now(), 'paymob_transaction_id': txn,
                        'subscription_id': sub.id, 'error': False})
@@ -232,6 +283,7 @@ class JabjobPayment(models.Model):
 
     def to_api(self):
         self.ensure_one()
-        return {'reference': self.reference, 'plan': self.plan_id.name, 'months': self.months,
+        return {'reference': self.reference, 'kind': self.kind,
+                'plan': self.plan_id.name if self.plan_id else 'Featured profile', 'months': self.months,
                 'amount': self.amount, 'vat': self.vat_amount, 'currency': self.currency, 'state': self.state,
                 'date': fields.Datetime.to_string(self.paid_date or self.create_date), 'error': self.error or None}

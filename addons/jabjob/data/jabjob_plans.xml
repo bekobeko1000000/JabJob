@@ -33,4 +33,11 @@
         <field name="price_month">18000</field><field name="price_quarter">51300</field><field name="price_year">194400</field>
         <field name="jobs_per_month">20</field><field name="unlocks_per_month">250</field><field name="users">10</field>
     </record>
+    <!-- 10 EGP plan for the first live Paymob payment; listed only with JABJOB_PAYMOB_TEST_PLAN=1 -->
+    <record id="plan_paytest" model="jabjob.plan">
+        <field name="code">paytest</field><field name="name">Payment test</field><field name="sequence">99</field>
+        <field name="price_month">10</field>
+        <field name="jobs_per_month">1</field><field name="unlocks_per_month">3</field><field name="users">1</field>
+        <field name="hidden" eval="True"/>
+    </record>
 </odoo>

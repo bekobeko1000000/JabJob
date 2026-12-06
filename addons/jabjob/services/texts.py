@@ -102,6 +102,10 @@ TEXTS = {
         'en': '{employer} watched your Vesume and invites you to apply for {job}: {url}',
         'ar': '{employer} شاف الـ Vesume بتاعك وبيدعوك تقدّم على {job}: {url}',
     },
+    'boost_paid': {
+        'en': 'Payment received. Your profile is featured until {until}: employers see you first.',
+        'ar': 'الدفع وصل. البروفايل بتاعك مميّز لحد {until}: أصحاب الشغل هيشوفوك الأول.',
+    },
     'team_invite': {
         'en': '{name} added you to the {company} hiring team on JabJob. Sign in with this phone: {url}',
         'ar': '{name} ضافك لفريق التوظيف بتاع {company} على JabJob. ادخل بالرقم ده: {url}',

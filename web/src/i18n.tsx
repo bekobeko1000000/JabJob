@@ -557,6 +557,18 @@ const en = {
   top_employers: 'Top employers',
   top_employer: 'Top employer',
   n_open_jobs: '{n} open jobs',
+  boost_title: 'Get featured',
+  boost_sub: 'Be the first Vesume employers see',
+  boost_intro: 'Featured candidates are shown first to employers in search and in their review decks.',
+  boost_b1: 'A "Featured" badge on your Vesume',
+  boost_b2: 'Shown first when employers search',
+  boost_b3: 'No auto-renewal: pay once',
+  boost_buy: 'Feature me for {days} days, {price}',
+  boost_extend: 'Add {days} more days, {price}',
+  boost_paid: 'Payment received. Your profile is featured.',
+  boost_on_web: 'You can get featured on app.jabjobs.com.',
+  boost_not_on_sale: 'Coming soon.',
+  featured_until: 'Featured until {date}',
 };
 
 export type Key = keyof typeof en;
@@ -1114,6 +1126,18 @@ const ar: Partial<Record<Key, string>> = {
   top_employers: 'أفضل الشركات',
   top_employer: 'شركة مميزة',
   n_open_jobs: '{n} وظيفة متاحة',
+  boost_title: 'خلّي البروفايل مميّز',
+  boost_sub: 'خلّي الـ Vesume بتاعك أول حاجة أصحاب الشغل يشوفوها',
+  boost_intro: 'المميّزين بيظهروا الأول لأصحاب الشغل في البحث وفي المراجعة.',
+  boost_b1: 'علامة "مميّز" على الـ Vesume بتاعك',
+  boost_b2: 'بتظهر الأول لما أصحاب الشغل يدوّروا',
+  boost_b3: 'من غير تجديد تلقائي: بتدفع مرة واحدة',
+  boost_buy: 'ميّزني {days} يوم بـ {price}',
+  boost_extend: 'زوّد {days} يوم بـ {price}',
+  boost_paid: 'الدفع وصل. البروفايل بتاعك بقى مميّز.',
+  boost_on_web: 'تقدر تميّز البروفايل من app.jabjobs.com.',
+  boost_not_on_sale: 'قريباً.',
+  featured_until: 'مميّز لحد {date}',
 };
 
 type Lang = 'en' | 'ar';

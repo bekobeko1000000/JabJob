@@ -468,3 +468,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 .top-employers { margin-bottom: .4rem; }
 .top-emp { flex: none; width: 118px; display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .8rem .5rem; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-sm); text-decoration: none; color: inherit; text-align: center; scroll-snap-align: start; }
 .top-emp-name { font-weight: 600; font-size: .85rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.boost-icon { background: #fff4e0; color: #f59e0b; }
+.boost-on { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: #b45309; background: #fff4e0; }
+[data-theme='dark'] .boost-on, [data-theme='dark'] .boost-icon { background: #3b2a10; color: #fbbf24; }
+.boost-buy { margin-top: 1rem; }
