@@ -108,7 +108,7 @@ export default function Account() {
           <span className="row-main"><span className="row-title">{t('terms')}</span></span>
           <ChevronRight size={18} className="chev" />
         </Link>
-        <button className="list-row" onClick={async () => { await logout(); nav('/', { replace: true }); }}>
+        <button className="list-row" onClick={() => { void logout(); }}>
           <span className="row-icon"><LogOut size={19} /></span>
           <span className="row-main"><span className="row-title">{t('sign_out')}</span></span>
         </button>
