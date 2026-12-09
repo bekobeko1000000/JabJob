@@ -36,6 +36,8 @@ import Calendar from './pages/employer/Calendar';
 import Vesumes from './pages/candidate/Vesumes';
 import ApplicationDetail from './pages/candidate/ApplicationDetail';
 import Alerts from './pages/candidate/Alerts';
+import ClipNew from './pages/candidate/ClipNew';
+import RecordHub from './pages/candidate/RecordHub';
 import { PageSkeleton } from './components/ui';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
@@ -81,6 +83,8 @@ export default function App() {
         <Route path="/me/applications" element={<Guard role="candidate"><Applications /></Guard>} />
         <Route path="/me/vesumes" element={<Guard role="candidate"><Vesumes /></Guard>} />
         <Route path="/me/alerts" element={<Guard role="candidate"><Alerts /></Guard>} />
+        <Route path="/me/record" element={<Guard role="candidate"><RecordHub /></Guard>} />
+        <Route path="/me/clip" element={<Guard role="candidate"><ClipNew /></Guard>} />
         <Route path="/me/boost" element={<Guard role="candidate"><Boost /></Guard>} />
         <Route path="/me/applications/:id" element={<Guard role="candidate"><ApplicationDetail /></Guard>} />
         <Route path="/me/applications/:id/answer" element={<Guard role="candidate"><ReplyQuestions /></Guard>} />

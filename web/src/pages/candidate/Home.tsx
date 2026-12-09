@@ -34,6 +34,10 @@ const MISSING: Record<string, { key: Key; to: string }> = {
   skills: { key: 'miss_skills', to: '/me/profile' },
   pay: { key: 'miss_pay', to: '/me/profile' },
   portfolio: { key: 'miss_portfolio', to: '/me/profile#portfolio' },
+  career: { key: 'miss_career', to: '/me/profile#career' },
+  experience: { key: 'miss_experience', to: '/me/profile#experience' },
+  education: { key: 'miss_education', to: '/me/profile#education' },
+  clips: { key: 'miss_clips', to: '/me/record' },
 };
 
 export default function CandidateHome() {

@@ -1,12 +1,15 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, type CandidateStatus, type EmployerApplicant, type Job } from '../../api';
+import { api, type CandidateStatus, type EmployerApplicant, type Job, type Label as JLabel } from '../../api';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr, type Key } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
-import { CalendarDays, Layers, MessageCircle, Phone, Video } from 'lucide-react';
+import { useAuth } from '../../auth';
+import { activeCount, CandidateFilterFields, Sheet, toParams, type FilterValues } from '../../components/Filters';
+import { LabelPicker, ReasonSheet, ScorecardPanel, ScorePill } from '../../components/ApplicantTools';
+import { CalendarDays, Layers, MessageCircle, Phone, SlidersHorizontal, Video } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -30,14 +33,25 @@ export default function Shortlist() {
   const [rate, setRate] = useState(1.5);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const { catalog } = useAuth();
+  const [f, setF] = useState<FilterValues>({});
+  const [sheet, setSheet] = useState(false);
+  const [labels, setLabels] = useState<JLabel[]>([]);
+  const [rejecting, setRejecting] = useState<EmployerApplicant | null>(null);
+  const fKey = JSON.stringify(f);
 
   const load = () => {
     api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => setJob(o.job));
-    api<{ applicants: EmployerApplicant[] }>(`/employer/jobs/${id}/applicants`).then((o) => setApps(o.applicants));
+    const params = toParams(f);
+    if (f.lang) { params.set('lang_code', f.lang); params.delete('lang'); }
+    api<{ applicants: EmployerApplicant[] }>(`/employer/jobs/${id}/applicants?` + params.toString()).then((o) => setApps(o.applicants));
   };
   useEffect(() => {
     load();
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, fKey]);
+  useEffect(() => { api<{ labels: JLabel[] }>('/employer/labels').then((o) => setLabels(o.labels)).catch(() => undefined); }, []);
+  const update = (a: EmployerApplicant) => setApps((as) => as.map((x) => (x.id === a.id ? { ...x, ...a } : x)));
   const current = TABS.find((x) => x.key === tab)!;
   const list = useMemo(() => apps.filter((a) => current.statuses.includes(a.status)), [apps, current]);
   const count = (statuses: CandidateStatus[]) => apps.filter((a) => statuses.includes(a.status)).length;
@@ -69,8 +83,20 @@ export default function Shortlist() {
           <Link to={`/employer/jobs/${job.id}`} className="link">← {job.title}</Link>
           <h2>{t('shortlist')}</h2>
         </div>
-        <Link className="btn" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
+        <div className="row">
+          <button className={'btn' + (activeCount(f) ? ' soft' : '')} onClick={() => setSheet(true)}>
+            <SlidersHorizontal size={15} className="ico" /> {t('filters')}{activeCount(f) ? ` · ${activeCount(f)}` : ''}
+          </button>
+          <Link className="btn" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
+        </div>
       </div>
+      {catalog && (
+        <Sheet open={sheet} title={t('filters')} count={list.length} onClose={() => setSheet(false)} onReset={() => setF({})}>
+          <CandidateFilterFields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} catalog={catalog} labels={labels} applicants />
+        </Sheet>
+      )}
+      <ReasonSheet open={!!rejecting} name={rejecting?.candidate?.name || ''} onClose={() => setRejecting(null)}
+        onPick={(reason) => { const a = rejecting!; setRejecting(null); act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false, reason }), tr('msg_rejected').replace('{name}', a.candidate?.name || '')); }} />
       <div className="tabs">
         {TABS.map((x) => (
           <button key={x.key} className={'tab' + (tab === x.key ? ' on' : '')} onClick={() => { setTab(x.key); setSelected([]); }}>
@@ -122,6 +148,7 @@ export default function Shortlist() {
                 <label className="check"><input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} /> <strong>{c.name}</strong></label>
                 <span className="match">{a.match_score}%</span>
               </div>
+              <div className="row wrap gap-s"><ScorePill app={a} />{(a.labels || []).map((l) => <span key={l.id} className={'chip label-chip on c' + (l.color % 6)}>{l.name}</span>)}</div>
               <div className="muted small">{c.area} · {c.languages.map((l) => `${l.name} ${label(l.level)}`).join(', ')}</div>
               {tab === 'answered' ? (
                 <div className="answers">
@@ -136,6 +163,8 @@ export default function Shortlist() {
               ) : (
                 <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} />
               )}
+              <LabelPicker app={a} labels={labels} onLabels={setLabels} onUpdate={update} />
+              {(tab === 'answered' || tab === 'round2' || tab === 'hired') && <ScorecardPanel app={a} onUpdate={update} />}
               {(tab === 'answered' || tab === 'round2') && (
                 <>
                   <div className="stars">
@@ -146,7 +175,7 @@ export default function Shortlist() {
                   <textarea rows={2} placeholder={t('notes')} defaultValue={a.notes || ''} onBlur={(e) => saveRating(a, undefined, e.target.value)} />
                 </>
               )}
-              {tab === 'asked' && a.questions_deadline && <div className="small muted">Answer by {fmt(a.questions_deadline)}</div>}
+              {tab === 'asked' && a.questions_deadline && <div className="small muted">{t('answer_by')} {fmt(a.questions_deadline)}</div>}
               {tab === 'round2' && (
                 <div className="small">
                   {a.slot ? <><CalendarDays size={15} className="ico" /> {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
@@ -156,7 +185,7 @@ export default function Shortlist() {
               {(tab === 'round2' || tab === 'answered') && (
                 <div className="row">
                   <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('hire')}</button>
-                  <button className="btn ghost" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false }), tr('msg_rejected').replace('{name}', c.name))}>{t('not_selected')}</button>
+                  <button className="btn ghost" onClick={() => setRejecting(a)}>{t('not_selected')}</button>
                 </div>
               )}
               {tab === 'hired' && a.contact && <div className="small"><Phone size={15} className="ico" /> {a.contact.phone}</div>}

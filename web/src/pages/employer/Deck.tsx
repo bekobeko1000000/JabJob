@@ -6,12 +6,15 @@ import { useAuth } from '../../auth';
 import { Tag } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
+import CandidateFacts from '../../components/CandidateFacts';
+import { activeCount, CandidateFilterFields, Sheet, type FilterValues } from '../../components/Filters';
 import { label, useI18n, tr } from '../../i18n';
 import ReportButton from '../../components/ReportButton';
 import { PageSkeleton } from '../../components/ui';
 import { ChevronLeft, Check, RotateCcw, SlidersHorizontal, Star, X } from 'lucide-react';
 
 interface Filters {
+  extra?: FilterValues;
   languages: { code: string; min_level: Level }[];
   area_id: number | null;
   radius_km: number;
@@ -30,6 +33,7 @@ export default function Deck() {
   const [job, setJob] = useState<Job | null>(null);
   const [filters, setFilters] = useState<Filters | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [moreF, setMoreF] = useState(false);
   const [cards, setCards] = useState<CandidateCard[]>([]);
   const [total, setTotal] = useState(0);
   const [more, setMore] = useState(false);
@@ -182,10 +186,16 @@ export default function Deck() {
               {catalog.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
             </select>
           </label>
-          <label>Max pay
+          <label>{t('max_pay')}
             <input type="number" min={0} value={filters.max_pay || ''} onChange={(e) => setFilters({ ...filters, max_pay: +e.target.value || null })} />
           </label>
           <label className="check"><input type="checkbox" checked={filters.strict_role} onChange={(e) => setFilters({ ...filters, strict_role: e.target.checked })} /> {tr('only_picked_role')}</label>
+          <button type="button" className="btn soft small-btn" onClick={() => setMoreF(true)}>
+            <SlidersHorizontal size={14} /> {t('more_filters')}{activeCount(filters.extra || {}) ? ` · ${activeCount(filters.extra || {})}` : ''}
+          </button>
+          <Sheet open={moreF} title={t('more_filters')} count={total} onClose={() => setMoreF(false)} onReset={() => setFilters({ ...filters, extra: {} })}>
+            <CandidateFilterFields f={filters.extra || {}} set={(k, v) => setFilters((x) => x && ({ ...x, extra: { ...(x.extra || {}), [k]: v } }))} catalog={catalog} />
+          </Sheet>
           {'gender' in filters && (
             <label>Gender (casting)
               <select value={filters.gender || ''} onChange={(e) => setFilters({ ...filters, gender: e.target.value || null })}>
@@ -229,8 +239,9 @@ export default function Deck() {
                     {c.skills.length > 0 && <div className="tags">{c.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
                     <div className="small">
                       {label(c.availability)} · {label(c.experience)}
-                      {(c.pay.min || c.pay.max) ? ` · ${c.pay.min || ''}–${c.pay.max || ''} ${c.pay.currency} ${label(c.pay.period)}` : ''}
+                      {c.pay && (c.pay.min || c.pay.max) ? ` · ${c.pay.min || ''}–${c.pay.max || ''} ${c.pay.currency} ${label(c.pay.period)}` : ''}
                     </div>
+                    <CandidateFacts c={c} />
                     {c.match && c.match.reasons.length > 0 && <div className="small muted">{tr('why')}: {c.match.reasons.join(' · ')}</div>}
                     {c.casting && <div className="small muted">{tr('casting_details')}: {Object.entries(c.casting).filter(([, v]) => v).map(([k, v]) => `${k.replace('_', ' ')} ${v}`).join(' · ')}</div>}
                     {c.vesume?.transcript && <p className="small transcript">{c.vesume.transcript}</p>}

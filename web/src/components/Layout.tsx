@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Bell, Briefcase, Layers, ClipboardList, House, LayoutDashboard, MessageCircle, Building2, Search, User,
-  Languages, RefreshCw,
+  Languages, RefreshCw, Plus, Video,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
@@ -11,23 +11,24 @@ import { haptic } from '../theme';
 import { Avatar } from './ui';
 import { LogoMark, Wordmark } from './Logo';
 
-type Tab = { to: string; icon: LucideIcon; label: Key; end?: boolean; badge?: number };
+type Tab = { to: string; icon: LucideIcon; label: Key; end?: boolean; badge?: number; center?: boolean };
 
-export function tabsFor(role: string | undefined, unreadChats = 0): Tab[] {
+export function tabsFor(role: string | undefined): Tab[] {
+  // Five tabs with the main action (record / post) in the middle; messages live in the top bar.
   if (role === 'candidate')
     return [
       { to: '/me', icon: House, label: 'tab_home', end: true },
       { to: '/jobs', icon: Search, label: 'find_jobs' },
+      { to: '/me/record', icon: Video, label: 'tab_record', center: true },
       { to: '/me/applications', icon: ClipboardList, label: 'tab_applications' },
-      { to: '/messages', icon: MessageCircle, label: 'tab_messages', badge: unreadChats },
       { to: '/me/profile', icon: User, label: 'tab_profile' },
     ];
   if (role === 'employer')
     return [
       { to: '/employer', icon: LayoutDashboard, label: 'tab_dashboard', end: true },
-      { to: '/employer/jobs', icon: Briefcase, label: 'my_jobs' },
+      { to: '/employer/jobs', icon: Briefcase, label: 'my_jobs', end: true },
+      { to: '/employer/jobs/new', icon: Plus, label: 'tab_post', center: true },
       { to: '/employer/talent', icon: Layers, label: 'tab_talent' },
-      { to: '/messages', icon: MessageCircle, label: 'tab_messages', badge: unreadChats },
       { to: '/employer/company', icon: Building2, label: 'tab_company' },
     ];
   return [];
@@ -43,7 +44,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const { pathname } = useLocation();
   const focus = FOCUS.test(pathname);
-  const tabs = tabsFor(me?.role, unreadChats);
+  const tabs = tabsFor(me?.role);
   const [refreshKey, setRefreshKey] = useState(0);
   const pull = usePullToRefresh(!NO_PULL.test(pathname), () => {
     haptic(15);
@@ -77,6 +78,12 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="icon-btn-text">{lang === 'en' ? 'عربي' : 'EN'}</span>
           </button>
           {me && (
+            <NavLink to="/messages" className="icon-btn bell" title={t('tab_messages')} aria-label={t('tab_messages')}>
+              <MessageCircle size={21} />
+              {unreadChats > 0 && <span className="badge">{unreadChats > 99 ? '99+' : unreadChats}</span>}
+            </NavLink>
+          )}
+          {me && (
             <NavLink to="/inbox" className="icon-btn bell" title={t('notifications')} aria-label={t('notifications')}>
               <Bell size={21} />
               {unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}
@@ -102,7 +109,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       {tabs.length > 0 && !focus && (
         <nav className="tabbar">
           {tabs.map((x) => (
-            <NavLink key={x.to} to={x.to} end={x.end} onClick={() => haptic(8)}>
+            <NavLink key={x.to} to={x.to} end={x.end} className={x.center ? 'center' : undefined} onClick={() => haptic(x.center ? 14 : 8)}>
               <span className="tab-icon">
                 <x.icon size={22} strokeWidth={2} />
                 {!!x.badge && <span className="badge">{x.badge}</span>}

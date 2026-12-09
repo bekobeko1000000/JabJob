@@ -335,6 +335,110 @@ async function record(page, seconds) {
   await anon.click('.report-box button.danger');
   await anon.waitForSelector('.report-done');
 
+  // Richer data (Wuzzuf-level): career interests, work history, education, proof clip, filters,
+  // job details, labels and scorecards, verification, following a company.
+  const jobPathR = jobPathSaved.match(/\/employer\/jobs\/\d+/)?.[0];
+  await cand.goto(`${BASE}/me/profile`);
+  await cand.waitForSelector('#career');
+  await cand.locator('#career .chip:text-is("Experienced")').click();
+  await cand.fill('#career label:has-text("Years of experience") input', '3');
+  await cand.locator('#career label:has-text("Education level") select').selectOption('bachelor');
+  await cand.fill('.titles-input input', 'Receptionist');
+  await cand.press('.titles-input input', 'Enter');
+  await cand.locator('#career .chip:text-is("Hospitality / Hotels")').click();
+  await cand.locator('#career .chip:text-is("Hybrid")').click();
+  await cand.locator('#career').scrollIntoViewIfNeeded();
+  await shot(cand, '27-candidate-career-interests');
+  await cand.click('#experience button:has-text("Add a job")');
+  await cand.fill('#experience label:has-text("Job title") input', 'Front desk agent');
+  await cand.fill('#experience label:has-text("Company") input', 'Marina Grand Hotel');
+  await cand.fill('#experience label:has-text("One line") input', 'Check-in, Opera PMS, VIP guests');
+  await cand.click('#experience button:has-text("Done")');
+  await cand.click('#education button:has-text("Add education")');
+  await cand.fill('#education label:has-text("School") input', 'Cairo University');
+  await cand.fill('#education label:has-text("Field of study") input', 'Tourism');
+  await cand.click('#education button:has-text("Done")');
+  await cand.fill('#personal label:has-text("Year of birth") input', '1998');
+  await cand.click('button.sticky-save');
+  await cand.waitForSelector('.toast');
+  await cand.locator('#experience').scrollIntoViewIfNeeded();
+  await shot(cand, '28-candidate-work-history');
+  await cand.goto(`${BASE}/me/record`);
+  await cand.waitForSelector('.list-row:has-text("Speak a language")');
+  await shot(cand, '29-record-tab');
+  await cand.goto(`${BASE}/me/clip?type=language`);
+  await cand.click('.chips .chip:text-is("English")');
+  await shot(cand, '30-proof-clip-setup');
+  await cand.click('button:has-text("Record the clip")');
+  await record(cand, 2);
+  await cand.click('button:has-text("Use this take")');
+  await cand.waitForURL(/\/me\/profile/, { timeout: 30000 });
+  await cand.waitForSelector('#clips .clip-item');
+  await cand.locator('#clips').scrollIntoViewIfNeeded();
+  await shot(cand, '31-candidate-proof-clips');
+  await cand.goto(`${BASE}/jobs`);
+  await cand.waitForSelector('.quick-row');
+  await cand.waitForSelector('.job-card');
+  await shot(cand, '32-jobs-quick-filters');
+  await cand.click('.quick-row .filter-btn');
+  await cand.waitForSelector('.sheet');
+  await cand.waitForTimeout(500);
+  await shot(cand, '33-jobs-filter-sheet');
+  await cand.click('.sheet-foot .btn.primary');
+  // Employer: full job details, benefits, workplace
+  if (jobPathR) {
+    await emp.goto(`${BASE}${jobPathR}`);
+    await emp.click('button:has-text("Edit details")');
+    await emp.locator('.job-details-form label:has-text("Workplace") select').selectOption('hybrid');
+    await emp.locator('.job-details-form label:has-text("Career level") select').selectOption('entry');
+    await emp.fill('.job-details-form label:has-text("Benefits") textarea', 'Medical insurance\nStaff meals\nTransport');
+    await emp.fill('.job-details-form label:has-text("Requirements") textarea', 'Fluent English\nHotel experience');
+    await shot(emp, '34-employer-job-details');
+    await emp.click('.job-details-form button:has-text("Save")');
+    await emp.waitForSelector('.job-summary:has-text("Medical insurance")');
+    await cand.goto(BASE + new URL(shareLink).pathname);
+    await cand.waitForSelector('.job-link:has-text("Medical insurance")');
+    await shot(cand, '35-job-page-rich');
+    // Labels and the team scorecard on the shortlist
+    await emp.goto(`${BASE}${jobPathR}/shortlist`);
+    await emp.click('.tab:has-text("Hired")');
+    await emp.waitForSelector('.applicant');
+    await emp.click('.applicant .label-picker button:has-text("Label")');
+    await emp.fill('.applicant .label-input', 'Strong English');
+    await emp.press('.applicant .label-input', 'Enter');
+    await emp.waitForSelector('.applicant .label-chip.on:has-text("Strong English")');
+    await emp.click('.applicant .scorecard button:has-text("Score")');
+    await emp.locator('.scorecard-form .row').first().locator('button').nth(3).click();
+    await emp.click('.scorecard-form .chip:text-is("Hire")');
+    await emp.fill('.scorecard-form textarea', 'Warm, clear English, great with upset guests.');
+    await emp.click('.scorecard-form button:has-text("Save")');
+    await emp.waitForSelector('.scorecard:has-text("★ 4")');
+    await shot(emp, '36-shortlist-labels-scorecard');
+    await emp.click('button:has-text("Filters")');
+    await emp.waitForSelector('.sheet');
+    await emp.waitForTimeout(500);
+    await shot(emp, '37-applicant-filters');
+    await emp.click('.sheet-foot .btn.primary');
+  }
+  await emp.goto(`${BASE}/employer/talent`);
+  await emp.click('.talent-bar button:has-text("Filters")');
+  await emp.waitForSelector('.sheet');
+  await emp.waitForTimeout(500);
+    await shot(emp, '38-talent-filters');
+  await emp.click('.sheet-foot .btn.primary');
+  await emp.goto(`${BASE}/employer/company`);
+  await emp.fill('#verify label:has-text("Commercial register number") input', '123456');
+  await emp.click('#verify button:has-text("Send for checking")');
+  await emp.waitForSelector('#verify:has-text("checking your papers")');
+  await shot(emp, '39-company-verification');
+  const slug = await emp.evaluate(() => document.querySelector('a[href^="/c/"]')?.getAttribute('href'));
+  if (slug) {
+    await cand.goto(BASE + slug);
+    await cand.click('.company-head button:has-text("Follow")');
+    await cand.waitForSelector('.company-head button:has-text("Following")');
+    await shot(cand, '40-company-follow');
+  }
+
   // Arabic: the same screens right-to-left. Reports any English words left on a screen.
   const jobPath = jobPathSaved.match(/\/employer\/jobs\/\d+/)?.[0];
   const arTour = [

@@ -1,10 +1,11 @@
 import TopEmployers from '../components/TopEmployers';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellPlus, BellRing, Heart, Layers, Search, SearchX } from 'lucide-react';
+import { BellPlus, BellRing, Heart, Layers, Search, SearchX, SlidersHorizontal } from 'lucide-react';
 import { api, type Job } from '../api';
 import { useAuth } from '../auth';
-import { label, useI18n } from '../i18n';
+import { useI18n, type Key } from '../i18n';
+import { activeCount, JobFilterFields, Sheet, toParams, type FilterValues } from '../components/Filters';
 import { EmptyState, PageSkeleton, useToast } from '../components/ui';
 import JobItem from '../components/JobItem';
 import JobSwipe from '../components/JobSwipe';
@@ -17,12 +18,22 @@ export default function FindJobs() {
   const isCand = me?.role === 'candidate';
   const [view, setView] = useState<'all' | 'saved' | 'swipe'>(() => { const v = new URLSearchParams(location.search).get('view'); return v === 'saved' || v === 'swipe' ? v : 'all'; });
   const [q, setQ] = useState('');
-  const [roleId, setRoleId] = useState('');
-  const [city, setCity] = useState('');
-  const [availability, setAvailability] = useState('');
+  const [f, setF] = useState<FilterValues>(() => {
+    const u = new URLSearchParams(location.search);
+    return Object.fromEntries(['role_id', 'city', 'availability', 'category_id', 'quick'].map((k) => [k, u.get(k) || '']));
+  });
+  const [sheet, setSheet] = useState(false);
   const [jobs, setJobs] = useState<Job[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [alertBusy, setAlertBusy] = useState(false);
-  const cities = useMemo(() => [...new Set((catalog?.areas || []).map((a) => a.city))].sort(), [catalog]);
+  const setOne = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const quick = useMemo(() => new Set((f.quick || '').split(',').filter(Boolean)), [f.quick]);
+  const toggleQuick = (k: string) => {
+    const next = new Set(quick);
+    if (next.has(k)) next.delete(k); else next.add(k);
+    setOne('quick', [...next].join(','));
+  };
+  const key = JSON.stringify(f);
 
   useEffect(() => {
     setJobs(null);
@@ -30,22 +41,21 @@ export default function FindJobs() {
       api<{ jobs: Job[] }>('/candidate/saved').then((o) => setJobs(o.jobs)).catch(() => setJobs([]));
       return;
     }
-    const params = new URLSearchParams();
+    const params = toParams(f);
     if (q.trim()) params.set('q', q.trim());
-    if (roleId) params.set('role_id', roleId);
-    if (city) params.set('city', city);
-    if (availability) params.set('availability', availability);
     // Wait a moment while typing before searching
     const timer = setTimeout(() => {
-      api<{ jobs: Job[] }>('/public/jobs?' + params.toString()).then((o) => setJobs(o.jobs)).catch(() => setJobs([]));
+      api<{ jobs: Job[]; total: number }>('/public/jobs?' + params.toString())
+        .then((o) => { setJobs(o.jobs); setTotal(o.total); }).catch(() => setJobs([]));
     }, q ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [q, roleId, city, availability, me?.role, view]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, key, me?.role, view]);
 
   const makeAlert = async () => {
     setAlertBusy(true);
     try {
-      await api('/candidate/alerts', { q: q.trim(), role_id: roleId || null, city: city || null, availability: availability || null });
+      await api('/candidate/alerts', { q: q.trim(), role_id: f.role_id || null, city: f.city || null, availability: f.availability || null });
       toast(t('alert_created'));
     } catch (e: any) {
       toast(e.message, 'bad');
@@ -75,20 +85,20 @@ export default function FindJobs() {
             <Search size={18} />
             <input className="search" type="search" placeholder={t('search_jobs')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="filters">
-            <select value={roleId} onChange={(e) => setRoleId(e.target.value)} aria-label={t('all_roles')}>
-              <option value="">{t('all_roles')}</option>
-              {catalog?.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-            <select value={city} onChange={(e) => setCity(e.target.value)} aria-label={t('all_cities')}>
-              <option value="">{t('all_cities')}</option>
-              {cities.map((c) => <option key={c} value={c}>{catalog?.areas.find((a) => a.city === c)?.city_name || c}</option>)}
-            </select>
-            <select value={availability} onChange={(e) => setAvailability(e.target.value)} aria-label={t('availability')}>
-              <option value="">{t('any_job_type')}</option>
-              {catalog?.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
-            </select>
+          <div className="quick-row">
+            <button className={'chip filter-btn' + (activeCount(f, ['quick']) ? ' on' : '')} onClick={() => setSheet(true)}>
+              <SlidersHorizontal size={14} /> {t('filters')}{activeCount(f, ['quick']) ? ` (${activeCount(f, ['quick'])})` : ''}
+            </button>
+            {(['today', 'remote', 'few', ...(isCand ? ['near'] : [])] as string[]).map((k) => (
+              <button key={k} className={'chip' + (quick.has(k) ? ' on' : '')} onClick={() => toggleQuick(k)}>{t(('quick_' + k) as Key)}</button>
+            ))}
           </div>
+          {catalog && (
+            <Sheet open={sheet} title={t('filters')} count={jobs ? total : undefined} onClose={() => setSheet(false)}
+              onReset={() => setF({ quick: f.quick })}>
+              <JobFilterFields f={f} set={setOne} catalog={catalog} />
+            </Sheet>
+          )}
           {isCand && (
             <button className="btn soft small-btn alert-btn" onClick={makeAlert} disabled={alertBusy}>
               <BellPlus size={16} /> {t('alert_me')}
@@ -104,7 +114,7 @@ export default function FindJobs() {
         ) : (
           <EmptyState icon={<SearchX size={34} />} title={t('no_jobs_found')} />
         ))}
-      {view === 'swipe' && jobs && jobs.length > 0 && <JobSwipe key={[q, roleId, city, availability].join('|')} jobs={jobs} />}
+      {view === 'swipe' && jobs && jobs.length > 0 && <JobSwipe key={q + key} jobs={jobs} />}
       <div className="grid" hidden={view === 'swipe'}>
         {jobs?.map((j) => (
           <JobItem key={j.id} job={j} onSaved={(s) => view === 'saved' && !s && setJobs((xs) => xs && xs.filter((x) => x.id !== j.id))} />

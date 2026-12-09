@@ -1,6 +1,6 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api, track, type Job } from '../../api';
 import { useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
@@ -56,6 +56,7 @@ export default function JobChat() {
     try {
       await api(`/employer/jobs/${job.id}/publish`, {});
       nav(`/employer/jobs/${job.id}`);
+      return;
     } catch (e: any) {
       setError(e.message);
     }
@@ -82,6 +83,7 @@ export default function JobChat() {
           <button className="btn primary" disabled={busy || !text.trim()}>{t('send')}</button>
         </form>
         <ErrorNote error={error} />
+        {/verif/i.test(error) && <Link className="btn small-btn" to="/employer/company#verify">{t('verify_company')}</Link>}
       </div>
       <aside>
         {job ? <JobCardView job={job} /> : <div className="card muted">{tr('card_appears')}</div>}

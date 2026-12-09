@@ -67,7 +67,14 @@ export function reportError(message: string, stack?: string) {
 export type Level = 'basic' | 'conversational' | 'fluent' | 'native';
 
 export interface Catalog {
-  roles: { id: number; name: string; is_casting: boolean; vesume_prompt: string; skill_ids: number[] }[];
+  roles: { id: number; name: string; is_casting: boolean; vesume_prompt: string; skill_ids: number[]; category_id?: number | null }[];
+  categories: { id: number; name: string }[];
+  countries: { id: number; name: string; code: string }[];
+  career_levels: string[];
+  workplaces: string[];
+  education_levels: string[];
+  job_statuses: string[];
+  military_statuses: string[];
   skills: { id: number; name: string }[];
   languages: { id: number; name: string; code: string }[];
   areas: { id: number; name: string; city: string; city_name?: string }[];
@@ -118,7 +125,8 @@ export interface Hints {
 
 export interface Video {
   id: number;
-  kind: 'vesume' | 'reply';
+  kind: 'vesume' | 'reply' | 'clip' | 'job';
+  clip?: { type: 'language' | 'skill' | 'experience' | 'other'; label: string; language_id: number | null; language_code: string | null; skill_id: number | null } | null;
   state: 'draft' | 'uploaded' | 'published' | 'hidden' | 'deleted';
   role: { id: number; name: string } | null;
   question: string | false;
@@ -167,7 +175,40 @@ export interface Profile {
   main_vesume_id?: number | null;
   portfolio?: PortfolioItem[];
   completeness?: Completeness;
+  hide_pay?: boolean;
+  career_level?: string | null;
+  years_experience?: number | null;
+  job_titles?: string[];
+  category_ids?: number[];
+  job_types?: string[];
+  workplace?: string;
+  job_status?: 'active' | 'open' | 'not_looking';
+  education_level?: string | null;
+  experiences?: Experience[];
+  educations?: Education[];
+  birth_year?: number | null;
+  nationality_id?: number | null;
+  military_status?: string | null;
+  driving_licence?: boolean;
+  has_car?: boolean;
+  clips?: Video[];
 }
+
+export interface Experience {
+  id?: number;
+  title: string;
+  company: string;
+  category_id?: number | null;
+  category?: string | null;
+  date_start: string | null;
+  date_end: string | null;
+  is_current: boolean;
+  summary: string;
+  video?: Video | null;
+  video_id?: number | null;
+}
+
+export interface Education { id?: number; level: string; school: string; field: string; year: number | null }
 
 export interface Slot {
   id: number;
@@ -179,7 +220,7 @@ export interface Slot {
 }
 
 export type CandidateStatus =
-  | 'sent' | 'shortlisted' | 'answer_questions' | 'answers_sent' | 'round2' | 'hired' | 'not_selected';
+  | 'sent' | 'shortlisted' | 'answer_questions' | 'answers_sent' | 'round2' | 'hired' | 'not_selected' | 'withdrawn';
 
 export interface Application {
   id: number;
@@ -197,13 +238,32 @@ export interface Application {
   employer_photo?: string | null;
   employer_verified?: boolean;
   job_token?: string;
+  viewed?: string | null;
+  not_selected_reason?: string | null;
+  can_withdraw?: boolean;
 }
 
 export interface Job {
   id: number;
   title: string;
-  state: 'draft' | 'published' | 'closed';
-  employer: string;
+  state: 'draft' | 'pending' | 'published' | 'closed';
+  employer: string | null;
+  confidential?: boolean;
+  category?: { id: number; name: string } | null;
+  career_level?: string | null;
+  education_level?: string | null;
+  workplace?: string;
+  years_min?: number | null;
+  years_max?: number | null;
+  benefits?: string[];
+  requirements?: string[];
+  hide_pay?: boolean;
+  close_date?: string | null;
+  posted?: string | null;
+  job_video?: Video | null;
+  applicants?: number;
+  label?: 'first' | 'few' | null;
+  description?: string;
   role: { id: number; name: string; is_casting: boolean } | null;
   skills: { id: number; name: string }[];
   languages: { id: number; name: string; code: string; min_level: Level }[];
@@ -234,6 +294,7 @@ export interface Job {
   employer_verified?: boolean;
   employer_top?: boolean;
   employer_photo?: string | null;
+  employer_slug?: string;
 }
 
 export interface TimelineStep { key: string; date: string | null; state: 'done' | 'current' | 'todo' | 'stopped'; hint?: string | null }
@@ -251,8 +312,25 @@ export interface CandidateCard {
   availability: string | false;
   start_date: string | null;
   experience: string | false;
-  pay: { min: number; max: number; period: string; currency: string };
+  pay: { min: number; max: number; period: string; currency: string } | null;
   vesume: Video | null;
+  career_level?: string | null;
+  years_experience?: number | null;
+  job_titles?: string[];
+  categories?: string[];
+  workplace?: string;
+  job_status?: string;
+  education_level?: string | null;
+  experiences?: Experience[];
+  educations?: Education[];
+  age?: number | null;
+  nationality?: string | null;
+  military_status?: string | null;
+  driving_licence?: boolean;
+  has_car?: boolean;
+  clips?: Video[];
+  headline?: string;
+  featured?: boolean;
   match?: { score: number; reasons: string[] };
   casting?: Record<string, any>;
   applied?: boolean;
@@ -271,7 +349,16 @@ export interface EmployerApplicant {
   replies: Video[];
   slot: Slot | null;
   contact?: { phone: string; name: string };
+  scorecards?: Scorecard[];
+  score_summary?: { count: number; average: number | null; hire: number; maybe: number; no: number };
+  labels?: Label[];
+  withdrawn?: boolean;
+  not_selected_reason?: string | null;
 }
+
+export interface Scorecard { id: number; user: string; user_id: number; overall: number; communication: number | null; skills: number | null; fit: number | null; recommend: 'yes' | 'maybe' | 'no' | null; note: string; date: string }
+export interface Label { id: number; name: string; color: number }
+export interface Verification { required: boolean; verified: boolean; state: 'none' | 'pending' | 'rejected' | 'verified'; cr_number: string; email: string; note: string; has_document: boolean }
 
 // ---------------------------------------------------------------- helpers
 export async function uploadVideo(

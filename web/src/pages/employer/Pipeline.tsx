@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRightLeft, ChevronLeft, Layers, MessageCircle, Star } from 'lucide-react';
-import { api, ApiError, serverUrl } from '../../api';
+import { ArrowRightLeft, ChevronLeft, Layers, MessageCircle, SlidersHorizontal, Star } from 'lucide-react';
+import { api, ApiError, serverUrl, type Label as JLabel } from '../../api';
+import { useAuth } from '../../auth';
+import { activeCount, CandidateFilterFields, Sheet, toParams, type FilterValues } from '../../components/Filters';
+import { ReasonSheet } from '../../components/ApplicantTools';
 import { useI18n, type Key } from '../../i18n';
 import { Avatar, PageSkeleton, useToast } from '../../components/ui';
 
-interface Card { id: number; name: string; photo: string | null; headline: string; status: string; match_score: number; rating: number; has_answers: boolean }
+interface Card { id: number; name: string; photo: string | null; headline: string; status: string; match_score: number; rating: number; has_answers: boolean; withdrawn?: boolean; labels?: JLabel[]; score?: number | null }
 interface Board { job: { id: number; title: string; state: string; has_questions: boolean; free_slots: number }; columns: { key: string; cards: Card[] }[] }
 
 // Where a card may go from each column (the same steps as the rest of the app).
@@ -27,13 +30,26 @@ export default function Pipeline() {
   const [drag, setDrag] = useState<Card | null>(null);
   const [over, setOver] = useState('');
   const [col, setCol] = useState('sent');
-  const load = () => api<Board>(`/employer/jobs/${id}/pipeline`).then(setB);
-  useEffect(() => { load(); }, [id]);
+  const { catalog } = useAuth();
+  const [f, setF] = useState<FilterValues>({});
+  const [sheet, setSheet] = useState(false);
+  const [labels, setLabels] = useState<JLabel[]>([]);
+  const [rejecting, setRejecting] = useState<Card | null>(null);
+  const fKey = JSON.stringify(f);
+  const load = () => {
+    const params = toParams(f);
+    if (f.lang) { params.set('lang_code', f.lang); params.delete('lang'); }
+    return api<Board>(`/employer/jobs/${id}/pipeline?` + params.toString()).then(setB);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [id, fKey]);
+  useEffect(() => { api<{ labels: JLabel[] }>('/employer/labels').then((o) => setLabels(o.labels)).catch(() => undefined); }, []);
 
-  const move = async (card: Card, to: string) => {
+  const move = async (card: Card, to: string, reason?: string) => {
     if (!NEXT[card.status]?.includes(to)) return;
+    if (to === 'not_selected' && !reason) { setRejecting(card); return; }
     try {
-      await api(`/employer/applicants/${card.id}/move`, { to });
+      await api(`/employer/applicants/${card.id}/move`, { to, reason });
       toast(t('moved_to').replace('{col}', t(('col_' + to) as Key)), 'good');
       load();
     } catch (e) {
@@ -52,8 +68,18 @@ export default function Pipeline() {
           <h1 className="page-title">{t('pipeline')}</h1>
           <div className="muted small">{b.job.title}</div>
         </div>
+        <button className={'btn small-btn' + (activeCount(f) ? ' soft' : '')} onClick={() => setSheet(true)}>
+          <SlidersHorizontal size={15} /> {activeCount(f) || ''}
+        </button>
         <Link className="btn small-btn" to={`/employer/jobs/${b.job.id}/deck`}><Layers size={15} /> {t('review')}</Link>
       </div>
+      {catalog && (
+        <Sheet open={sheet} title={t('filters')} onClose={() => setSheet(false)} onReset={() => setF({})}>
+          <CandidateFilterFields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} catalog={catalog} labels={labels} applicants />
+        </Sheet>
+      )}
+      <ReasonSheet open={!!rejecting} name={rejecting?.name || ''} onClose={() => setRejecting(null)}
+        onPick={(reason) => { const c = rejecting!; setRejecting(null); move(c, 'not_selected', reason); }} />
       {/* Phones: one column at a time, picked from these chips */}
       <div className="pipe-tabs">
         {b.columns.map((c) => (
@@ -84,6 +110,9 @@ export default function Pipeline() {
                   {card.match_score > 0 && <span className="match-pill high">{card.match_score}%</span>}
                   {card.rating > 0 && <span className="stars-mini"><Star size={13} fill="currentColor" /> {card.rating}</span>}
                   {card.has_answers && <span className="tag good">{t('answers_in')}</span>}
+                  {!!card.score && <span className="stars-mini"><Star size={13} /> {card.score}</span>}
+                  {card.withdrawn && <span className="tag warn">{t('withdrew')}</span>}
+                  {(card.labels || []).map((l) => <span key={l.id} className={'chip label-chip on c' + (l.color % 6)}>{l.name}</span>)}
                 </div>
                 <div className="board-card-actions">
                   {NEXT[card.status]?.length > 0 && (

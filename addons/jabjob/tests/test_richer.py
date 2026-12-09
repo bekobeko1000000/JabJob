@@ -59,6 +59,12 @@ class TestRicherModels(TransactionCase):
         total, pool = self.env['jabjob.talent.mark'].search_pool(self.org, filters={'career_level': 'entry'})
         self.assertIn(self.lina, pool)
         self.assertNotIn(self.sara, pool)
+        # 'lang' is accepted as well as 'lang_code' (deck and applicant filters send it)
+        self.assertEqual(talent_filter_domain({'lang': 'en', 'lang_level': 'fluent'}),
+                         talent_filter_domain({'lang_code': 'en', 'lang_level': 'fluent'}))
+        job = _job(self.env, self.emp_user, self.org)
+        _total, rows = self.env['jabjob.swipe'].deck(job, filters={'extra': {'career_level': 'experienced'}})
+        self.assertNotIn(self.lina, [r[0] for r in rows])
         self.lina.job_status = 'not_looking'
         _t, pool = self.env['jabjob.talent.mark'].search_pool(self.org)
         self.assertNotIn(self.lina, pool)

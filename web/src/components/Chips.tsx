@@ -34,6 +34,6 @@ export function Chips({
   );
 }
 
-export function Tag({ children, tone }: { children: React.ReactNode; tone?: 'good' | 'warn' | 'muted' }) {
+export function Tag({ children, tone }: { children: React.ReactNode; tone?: 'good' | 'warn' | 'muted' | 'info' }) {
   return <span className={'tag' + (tone ? ' ' + tone : '')}>{children}</span>;
 }

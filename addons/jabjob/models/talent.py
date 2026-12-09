@@ -96,9 +96,10 @@ def talent_filter_domain(f):
         d.append(('education_level', 'in', ok))
     if num('pay_max'):
         d += ['|', ('pay_min', '=', 0), ('pay_min', '<=', num('pay_max'))]
-    if f.get('lang_code') and f.get('lang_level') in LEVEL_RANK:
+    lang_code = f.get('lang_code') or f.get('lang')
+    if lang_code and f.get('lang_level') in LEVEL_RANK:
         ok = [k for k, r in LEVEL_RANK.items() if r >= LEVEL_RANK[f['lang_level']]]
-        d += [('language_line_ids.language_id.code', '=', f['lang_code']), ('language_line_ids.level', 'in', ok)]
+        d += [('language_line_ids.language_id.code', '=', lang_code), ('language_line_ids.level', 'in', ok)]
     if f.get('city'):
         d.append(('area_id.city', '=', f['city']))
     if f.get('job_status') in ('active', 'open'):

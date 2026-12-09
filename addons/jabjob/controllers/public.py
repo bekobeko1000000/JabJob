@@ -39,6 +39,9 @@ def _public_job(job):
         data.pop('pay', None)
     if job.confidential:
         data['employer'] = None
+    else:
+        job.employer_id.jabjob_ensure_slug()
+        data['employer_slug'] = job.employer_id.jabjob_slug
     count = job.applicant_count_public()
     data['applicants'] = count
     data['label'] = 'first' if count == 0 else 'few' if count < 10 else None
