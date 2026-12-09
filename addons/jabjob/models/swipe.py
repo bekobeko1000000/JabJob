@@ -81,9 +81,14 @@ class JabjobSwipe(models.Model):
         applied = self.env['hr.applicant'].search([
             ('job_id', '=', job.id), ('jabjob_candidate_id', 'not in', swiped.ids),
         ]).jabjob_candidate_id
+        from .talent import talent_filter_domain
+        extra = talent_filter_domain((filters or {}).get('extra') or {})
+        people = pool | applied
+        if extra:
+            people = Candidate.with_context(active_test=False).search(extra + [('id', 'in', people.ids)])
         filters = matching.normalise_filters(job, filters or {})
         rows = []
-        for cand in (pool | applied):
+        for cand in people:
             if not matching.passes_filters(cand, job, filters):
                 continue
             score, reasons = matching.score(cand, job)

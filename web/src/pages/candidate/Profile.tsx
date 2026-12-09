@@ -6,6 +6,7 @@ import { Chips } from '../../components/Chips';
 import { label, useI18n, tr } from '../../i18n';
 import { Avatar, PageSkeleton, ProgressRing, useToast } from '../../components/ui';
 import PortfolioEditor from '../../components/PortfolioEditor';
+import { CareerSection, ClipsSection, EducationEditor, ExperienceEditor, PersonalSection, PrefillCard } from '../../components/ProfileExtras';
 import { Camera, ChevronRight, IdCard, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { resizeImage, serverUrl } from '../../api';
@@ -52,6 +53,14 @@ export default function Profile() {
         experience: p.experience, pay_min: p.pay_min, pay_max: p.pay_max, pay_period: p.pay_period,
         start_date: p.start_date, languages: p.languages.map((l) => ({ language_id: l.language_id, level: l.level })),
         casting: isCasting ? p.casting : undefined, consent: true, headline: p.headline || '',
+        career_level: p.career_level || null, years_experience: p.years_experience ?? null, job_titles: p.job_titles || [],
+        category_ids: p.category_ids || [], job_types: p.job_types || [], workplace: p.workplace || 'any',
+        job_status: p.job_status || 'active', education_level: p.education_level || null,
+        experiences: (p.experiences || []).map((e) => ({ id: e.id, title: e.title, company: e.company, category_id: e.category_id,
+          date_start: e.date_start, date_end: e.date_end, is_current: e.is_current, summary: e.summary, video_id: e.video?.id || e.video_id })),
+        educations: (p.educations || []).map((e) => ({ id: e.id, level: e.level, school: e.school, field: e.field, year: e.year })),
+        birth_year: p.birth_year ?? null, nationality_id: p.nationality_id ?? null, military_status: p.military_status || null,
+        driving_licence: !!p.driving_licence, has_car: !!p.has_car, hide_pay: !!p.hide_pay,
       }, 'PUT');
       setP(out);
       setSaved(true);
@@ -104,6 +113,7 @@ export default function Profile() {
               <ChevronRight size={18} className="chev" />
             </Link>
           </div>
+          <PrefillCard p={p} set={set} />
         </>
       )}
       <section>
@@ -130,6 +140,7 @@ export default function Profile() {
           </div>
         ))}
       </section>
+      <CareerSection p={p} set={set} catalog={catalog} />
       <section className="two-col">
         <label>
           {t('area')}
@@ -146,13 +157,6 @@ export default function Profile() {
           </select>
         </label>
         <label>
-          {t('experience')}
-          <select value={p.experience || ''} onChange={(e) => set({ experience: e.target.value || null })}>
-            <option value="">—</option>
-            {catalog.experience.map((a) => <option key={a} value={a}>{label(a)}</option>)}
-          </select>
-        </label>
-        <label>
           {tr('start_date')}
           <input type="date" value={p.start_date || ''} onChange={(e) => set({ start_date: e.target.value || null })} />
         </label>
@@ -166,7 +170,12 @@ export default function Profile() {
             {catalog.pay_periods.map((x) => <option key={x} value={x}>{label(x)}</option>)}
           </select>
         </div>
+        <label className="check"><input type="checkbox" checked={!!p.hide_pay} onChange={(e) => set({ hide_pay: e.target.checked })} /> {t('hide_pay')}</label>
       </section>
+      <ExperienceEditor items={p.experiences || []} onChange={(x) => set({ experiences: x })} />
+      <EducationEditor items={p.educations || []} onChange={(x) => set({ educations: x })} catalog={catalog} />
+      {!welcome && <ClipsSection p={p} catalog={catalog} />}
+      {!welcome && <PersonalSection p={p} set={set} catalog={catalog} />}
       {!welcome && (
         <section id="portfolio">
           <h4>{t('portfolio')} <span className="muted small">{t('portfolio_note')}</span></h4>

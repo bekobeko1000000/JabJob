@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  BadgeCheck, CalendarCheck, CalendarPlus, Check, CircleX, Eye, MessageCircle, PartyPopper, Send, Star, Video,
+  BadgeCheck, CalendarCheck, CalendarPlus, Check, CircleX, Eye, LogOut, MessageCircle, PartyPopper, Send, Star, Video,
 } from 'lucide-react';
 import { api, serverUrl, type Application } from '../../api';
 import { useI18n, type Key } from '../../i18n';
-import { Avatar, localTime, PageSkeleton } from '../../components/ui';
+import { Avatar, localTime, PageSkeleton, useToast } from '../../components/ui';
 import RateEmployer from '../../components/RateEmployer';
 import { SlotPicker } from './Applications';
 
 const ICON: Record<string, typeof Send> = {
   applied: Send, viewed: Eye, shortlisted: Star, questions: Video, answers: Check, interview: CalendarCheck,
-  hired: PartyPopper, not_selected: CircleX,
+  hired: PartyPopper, not_selected: CircleX, withdrawn: LogOut,
 };
 
 /** One application: where it stands (timeline) and what to do next. */
@@ -19,6 +19,8 @@ export default function ApplicationDetail() {
   const { id } = useParams();
   const { t, lang } = useI18n();
   const [a, setA] = useState<Application | null>(null);
+  const [confirmW, setConfirmW] = useState(false);
+  const toast = useToast();
   const load = () => api<{ application: Application }>(`/candidate/applications/${id}`).then((o) => setA(o.application));
   useEffect(() => {
     load();
@@ -39,8 +41,17 @@ export default function ApplicationDetail() {
       </div>
       <div className="row">
         <span className={`status s-${a.status}`}>{t(`status_${a.status}` as any)}</span>
+        {a.viewed && a.status !== 'withdrawn' && <span className="tag info"><Eye size={13} /> {t('seen_by_employer')} · {localTime(a.viewed, lang, { day: 'numeric', month: 'short' })}</span>}
         {a.job_token && <Link className="link small" to={`/j/${a.job_token}`}>{t('view_job')}</Link>}
       </div>
+      {a.status === 'not_selected' && (
+        <div className="card soft-card">
+          <strong>{t('not_this_time')}</strong>
+          {a.not_selected_reason && <p className="small">{t(('cand_why_' + a.not_selected_reason) as Key) || ''}</p>}
+          <p className="small muted">{t('not_this_time_tip')}</p>
+          <Link className="btn small-btn soft" to="/jobs">{t('find_jobs')}</Link>
+        </div>
+      )}
 
       {a.status === 'answer_questions' && (
         <Link className="btn primary block" to={`/me/applications/${a.id}/answer`}>
@@ -80,6 +91,19 @@ export default function ApplicationDetail() {
           );
         })}
       </ol>
+      {a.can_withdraw && (confirmW ? (
+        <div className="card warn-card">
+          <p className="small">{t('withdraw_q')}</p>
+          <div className="row">
+            <button className="btn ghost" onClick={() => setConfirmW(false)}>{t('cancel')}</button>
+            <button className="btn danger" onClick={async () => {
+              try { await api(`/candidate/applications/${a.id}/withdraw`, {}); toast(t('withdrawn_done')); setConfirmW(false); load(); } catch (e: any) { toast(e.message, 'bad'); }
+            }}>{t('withdraw')}</button>
+          </div>
+        </div>
+      ) : (
+        <button className="link danger small" onClick={() => setConfirmW(true)}><LogOut size={14} /> {t('withdraw_application')}</button>
+      ))}
     </div>
   );
 }

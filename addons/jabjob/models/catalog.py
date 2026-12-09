@@ -13,6 +13,46 @@ AVAILABILITY = [
     ('part_time', 'Part time'),
     ('shifts', 'Shifts'),
     ('event_days', 'Event days'),
+    ('internship', 'Internship'),
+    ('freelance', 'Freelance'),
+]
+
+CAREER_LEVEL = [
+    ('student', 'Student'),
+    ('entry', 'Entry level'),
+    ('experienced', 'Experienced (non-manager)'),
+    ('manager', 'Manager'),
+    ('senior', 'Senior management'),
+]
+CAREER_RANK = {'student': 0, 'entry': 1, 'experienced': 2, 'manager': 3, 'senior': 4}
+
+WORKPLACE = [
+    ('onsite', 'On-site'),
+    ('hybrid', 'Hybrid'),
+    ('remote', 'Remote'),
+]
+
+EDUCATION_LEVEL = [
+    ('none', 'No formal education'),
+    ('secondary', 'Secondary school'),
+    ('diploma', 'Diploma / technical'),
+    ('bachelor', "Bachelor's degree"),
+    ('master', "Master's degree"),
+    ('phd', 'Doctorate'),
+]
+EDUCATION_RANK = {k: i for i, (k, _l) in enumerate(EDUCATION_LEVEL)}
+
+JOB_STATUS = [
+    ('active', 'Actively looking'),
+    ('open', 'Open to offers'),
+    ('not_looking', 'Not looking'),
+]
+
+MILITARY_STATUS = [
+    ('completed', 'Completed'),
+    ('exempted', 'Exempted'),
+    ('postponed', 'Postponed'),
+    ('not_required', 'Not required'),
 ]
 
 EXPERIENCE = [
@@ -53,6 +93,7 @@ class JabjobRole(models.Model):
         translate=True,
         help='Shown to candidates when they write their Vesume script.')
     default_question_ids = fields.One2many('jabjob.role.question', 'role_id', string='Default questions')
+    category_id = fields.Many2one('jabjob.category', string='Category', index=True)
     is_casting = fields.Boolean(
         help='Casting and modelling roles may filter on gender, playing age and look. '
              'JabJob staff must approve each casting job.')
@@ -102,6 +143,30 @@ class JabjobSkill(models.Model):
         if self.keywords:
             words += [w.strip().lower() for w in self.keywords.split(',') if w.strip()]
         return words
+
+
+class JabjobCategory(models.Model):
+    """Job category / industry (all industries, beyond the role templates)."""
+    _name = 'jabjob.category'
+    _description = 'Job category'
+    _order = 'sequence, name'
+
+    name = fields.Char(required=True, translate=True)
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+    role_ids = fields.One2many('jabjob.role', 'category_id', string='Role templates')
+
+    _name_uniq = models.Constraint('unique(name)', 'A category with this name already exists.')
+
+    @api.model
+    def _jabjob_link_roles(self):
+        """Put each built-in role template in its category (roles without one only)."""
+        from ..services.arabic_catalog import ROLE_CATEGORY
+        for role_xmlid, cat_xmlid in ROLE_CATEGORY.items():
+            role = self.env.ref(f'jabjob.{role_xmlid}', raise_if_not_found=False)
+            cat = self.env.ref(f'jabjob.{cat_xmlid}', raise_if_not_found=False)
+            if role and cat and not role.category_id:
+                role.sudo().category_id = cat
 
 
 class JabjobLanguage(models.Model):

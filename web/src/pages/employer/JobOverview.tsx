@@ -1,13 +1,15 @@
-import { Columns3, Layers, Star } from 'lucide-react';
+import { Columns3, Copy, Layers, PencilLine, Star } from 'lucide-react';
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { api, type Job } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
 import Recommended from './Recommended';
 import { PageSkeleton } from '../../components/ui';
+import { useAuth } from '../../auth';
+import { JobDetailsForm, JobVideoCard, PendingBanner } from './JobDetails';
 
 const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -15,6 +17,9 @@ const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(do
 export default function JobOverview() {
   const { id } = useParams();
   const { t } = useI18n();
+  const { catalog } = useAuth();
+  const nav = useNavigate();
+  const [details, setDetails] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -40,6 +45,14 @@ export default function JobOverview() {
 
   if (!job) return <PageSkeleton />;
   const c = job.counts || {};
+  const duplicate = async () => {
+    try {
+      const out = await api<{ job: Job }>(`/employer/jobs/${job.id}/duplicate`, {});
+      nav(`/employer/jobs/${out.job.id}/chat`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
 
   const save = async () => {
     try {
@@ -78,7 +91,7 @@ export default function JobOverview() {
     g.font = 'bold 84px system-ui';
     g.fillText(job.title, 80, 280, 920);
     g.font = '44px system-ui';
-    g.fillText(`${job.employer}${job.area ? ' · ' + job.area.name : ''}`, 80, 360, 920);
+    g.fillText(`${job.employer || ''}${job.area ? ' · ' + job.area.name : ''}`, 80, 360, 920);
     g.fillText(tr('poster_apply'), 80, 440, 920);
     g.drawImage(qrRef.current!, 330, 560, 420, 420);
     g.font = '36px system-ui';
@@ -125,7 +138,7 @@ export default function JobOverview() {
     let y = wrap((job.headcount > 1 ? `${job.headcount} × ` : '') + job.title, 90, 560, 900, 118);
     g.font = '52px system-ui';
     g.fillStyle = '#cbd5e1';
-    y = wrap(`${job.employer}${job.area ? ' · ' + job.area.name : ''}`, 90, y + 20, 900, 64);
+    y = wrap(`${job.employer || ''}${job.area ? ' · ' + job.area.name : ''}`, 90, y + 20, 900, 64);
     g.fillStyle = '#ffffff';
     g.font = '46px system-ui';
     wrap(tr('story_no_cv'), 90, y + 40, 900, 60);
@@ -155,8 +168,10 @@ export default function JobOverview() {
           <Link className="btn primary" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
           <Link className="btn" to={`/employer/jobs/${job.id}/shortlist`}><Star size={15} className="ico" /> {t('shortlist')}</Link>
           <Link className="btn" to={`/employer/jobs/${job.id}/pipeline`}><Columns3 size={16} /> {t('pipeline')}</Link>
+          <button className="btn ghost" onClick={duplicate}><Copy size={15} /> {t('duplicate')}</button>
         </div>
       </div>
+      {job.state === 'pending' && <PendingBanner />}
       <div className="pipeline">
         <div><b>{c.sent || 0}</b>{tr('cnt_applied')}</div>
         <div><b>{c.shortlisted || 0}</b>{tr('cnt_shortlisted')}</div>
@@ -167,7 +182,9 @@ export default function JobOverview() {
       </div>
       <div className="two-col top">
         <div>
-          {editing ? (
+          {details && catalog ? (
+            <JobDetailsForm job={job} catalog={catalog} onCancel={() => setDetails(false)} onSaved={(j) => { setJob(j); setDetails(false); }} />
+          ) : editing ? (
             <div className="card">
               <label>{t('vesume_prompt')}<textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} /></label>
               <div className="small"><b>{t('questions')}</b></div>
@@ -187,6 +204,7 @@ export default function JobOverview() {
             <>
               <JobCardView job={job} />
               <div className="row">
+                <button className="link" onClick={() => setDetails(true)}><PencilLine size={14} /> {t('edit_details')}</button>
                 <button className="link" onClick={() => setEditing(true)}>{tr('edit_prompt')}</button>
                 <Link className="link" to={`/employer/jobs/${job.id}/chat`}>{tr('change_by_chat')}</Link>
               </div>
@@ -211,6 +229,7 @@ export default function JobOverview() {
               </div>
             </div>
           </div>
+          <JobVideoCard job={job} onChange={setJob} />
           {job.state === 'published' && <Recommended jobId={job.id} />}
           <div className="card">
             <h3>{tr('round2_slots')}</h3>

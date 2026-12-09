@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, BadgeCheck, Banknote, Check, Clock, Heart, MapPin } from 'lucide-react';
+import { Award, BadgeCheck, Banknote, Building, Check, Clock, Flame, Heart, MapPin, Sparkle } from 'lucide-react';
 import { api, serverUrl, type Job } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n } from '../i18n';
 import { haptic } from '../theme';
-import { Avatar, useToast } from './ui';
+import { ago, Avatar, useToast } from './ui';
 
 export const payText = (j: Job) =>
-  j.pay && (j.pay.min || j.pay.max)
+  !j.hide_pay && j.pay && (j.pay.min || j.pay.max)
     ? `${[j.pay.min, j.pay.max].filter(Boolean).map((n) => n.toLocaleString()).join('–')} ${j.pay.currency} ${label(j.pay.period)}`
     : '';
 
 /** A job in a list: logo, title, employer, facts, match and a heart to save it. */
 export default function JobItem({ job, compact, onSaved }: { job: Job; compact?: boolean; onSaved?: (saved: boolean) => void }) {
   const { me } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const toast = useToast();
   const [saved, setSaved] = useState(!!job.saved);
   const toggle = async (e: React.MouseEvent) => {
@@ -36,11 +36,11 @@ export default function JobItem({ job, compact, onSaved }: { job: Job; compact?:
   return (
     <Link to={`/j/${job.share_token}`} className={'card job-item job-card' + (compact ? ' compact' : '')}>
       <div className="job-item-head">
-        <Avatar name={job.employer} src={serverUrl(job.employer_photo || null)} size={compact ? 40 : 46} />
+        <Avatar name={job.employer || '?'} src={serverUrl(job.employer_photo || null)} size={compact ? 40 : 46} />
         <div className="job-item-title">
           <strong>{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</strong>
           <span className="muted small">
-            {job.employer} {job.employer_verified && <BadgeCheck size={14} className="verified" />}
+            {job.employer || t('confidential_company')} {job.employer_verified && <BadgeCheck size={14} className="verified" />}
             {job.employer_top && <span className="top-pill"><Award size={11} /> {t('top_employer')}</span>}
           </span>
         </div>
@@ -53,17 +53,19 @@ export default function JobItem({ job, compact, onSaved }: { job: Job; compact?:
       <div className="job-facts">
         {job.area && <span><MapPin size={14} /> {job.area.name}</span>}
         {job.availability && <span><Clock size={14} /> {label(job.availability)}</span>}
+        {job.workplace && job.workplace !== 'onsite' && <span><Building size={14} /> {label('wp_' + job.workplace)}</span>}
         {payText(job) && <span><Banknote size={14} /> {payText(job)}</span>}
       </div>
-      {(job.applied || score !== null) && (
-        <div className="job-item-foot">
-          {job.applied ? (
-            <span className="tag good"><Check size={13} /> {t('applied_tag')}</span>
-          ) : score !== null ? (
-            <span className={'match-pill' + (score >= 70 ? ' high' : score >= 45 ? ' mid' : '')}>{score}% {t('match_word')}</span>
-          ) : null}
-        </div>
-      )}
+      <div className="job-item-foot">
+        {job.applied ? (
+          <span className="tag good"><Check size={13} /> {t('applied_tag')}</span>
+        ) : score !== null ? (
+          <span className={'match-pill' + (score >= 70 ? ' high' : score >= 45 ? ' mid' : '')}>{score}% {t('match_word')}</span>
+        ) : null}
+        {job.label === 'first' && <span className="tag info"><Sparkle size={12} /> {t('be_the_first')}</span>}
+        {job.label === 'few' && <span className="tag warn"><Flame size={12} /> {t('few_applicants')}</span>}
+        {job.posted && <span className="muted small push-end">{ago(job.posted, lang)}</span>}
+      </div>
     </Link>
   );
 }

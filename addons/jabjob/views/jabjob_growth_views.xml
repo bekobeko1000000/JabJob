@@ -13,6 +13,8 @@
                             confirm="Mark this company as verified and tell its team on WhatsApp?"/>
                     <button name="action_jabjob_unverify" type="object" string="Remove verification"
                             invisible="not jabjob_verified"/>
+                    <button name="action_jabjob_reject_verification" type="object" string="Reject verification"
+                            invisible="jabjob_verified or jabjob_verify_state != 'pending'"/>
                 </header>
             </xpath>
             <xpath expr="//notebook" position="inside">
@@ -30,6 +32,16 @@
                             <field name="jabjob_slug"/>
                             <field name="jabjob_industry"/>
                             <field name="jabjob_size"/>
+                            <field name="jabjob_founded"/>
+                            <field name="jabjob_locations"/>
+                        </group>
+                        <group string="Verification" invisible="not is_company">
+                            <field name="jabjob_verify_state"/>
+                            <field name="jabjob_cr_number"/>
+                            <field name="jabjob_verify_email"/>
+                            <field name="jabjob_verify_doc"/>
+                            <field name="jabjob_verify_date"/>
+                            <field name="jabjob_verify_note"/>
                         </group>
                     </group>
                     <field name="jabjob_about" invisible="not is_company" placeholder="About the company"/>

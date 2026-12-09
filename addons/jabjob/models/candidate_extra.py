@@ -114,16 +114,20 @@ class JabjobCandidate(models.Model):
         """How complete the profile is, and what to add next (in order of impact)."""
         self.ensure_one()
         checks = [
-            ('vesume', 30, bool(self.best_vesume_id)),
-            ('roles', 15, bool(self.role_ids)),
-            ('languages', 10, bool(self.language_line_ids)),
-            ('photo', 10, bool(self.partner_id.image_128)),
-            ('area', 8, bool(self.area_id)),
-            ('availability', 7, bool(self.availability)),
-            ('headline', 7, bool(self.headline)),
-            ('skills', 5, bool(self.skill_ids)),
-            ('pay', 4, bool(self.pay_min or self.pay_max)),
-            ('portfolio', 4, bool(self.portfolio_ids)),
+            ('vesume', 25, bool(self.best_vesume_id)),
+            ('roles', 8, bool(self.role_ids or self.job_titles)),
+            ('career', 8, bool(self.career_level)),
+            ('experience', 8, bool(self.experience_ids)),
+            ('education', 6, bool(self.education_ids or self.education_level)),
+            ('languages', 7, bool(self.language_line_ids)),
+            ('clips', 6, bool(self.video_ids.filtered(lambda v: v.kind == 'clip' and v.state == 'published'))),
+            ('photo', 7, bool(self.partner_id.image_128)),
+            ('area', 6, bool(self.area_id)),
+            ('availability', 5, bool(self.availability)),
+            ('headline', 5, bool(self.headline)),
+            ('skills', 4, bool(self.skill_ids)),
+            ('pay', 3, bool(self.pay_min or self.pay_max)),
+            ('portfolio', 2, bool(self.portfolio_ids)),
         ]
         score = sum(w for _k, w, ok in checks if ok)
         return {'score': score, 'missing': [k for k, _w, ok in checks if not ok]}

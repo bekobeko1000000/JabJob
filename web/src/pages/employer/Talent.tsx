@@ -5,11 +5,12 @@ import { api, ApiError, serverUrl, type CandidateCard, type Job } from '../../ap
 import { useAuth } from '../../auth';
 import { Tag } from '../../components/Chips';
 import VideoPlayer from '../../components/VideoPlayer';
+import CandidateFacts from '../../components/CandidateFacts';
 import { label, useI18n } from '../../i18n';
 import { Avatar, EmptyState, PageSkeleton, useToast } from '../../components/ui';
+import { activeCount, CandidateFilterFields, Sheet, type FilterValues } from '../../components/Filters';
 
 type Card = CandidateCard & { featured?: boolean; headline?: string; job?: string | null; job_id?: number | null; applicant_id?: number | null };
-interface F { role_id: string; area_id: string; lang: string; availability: string }
 
 // Candidate database search as a swipe deck of Vesume videos: right = keep (or shortlist for a job and
 // send the video questions at once), left = skip.
@@ -18,7 +19,7 @@ export default function Talent() {
   const { t } = useI18n();
   const toast = useToast();
   const [view, setView] = useState<'swipe' | 'saved'>('swipe');
-  const [f, setF] = useState<F>({ role_id: '', area_id: '', lang: '', availability: '' });
+  const [f, setF] = useState<FilterValues>({ role_id: '' });
   const [showFilters, setShowFilters] = useState(false);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [jobId, setJobId] = useState('');
@@ -95,8 +96,8 @@ export default function Talent() {
   const offset = leaving === 'right' ? 600 : leaving === 'left' ? -600 : drag;
 
   if (!catalog) return <PageSkeleton />;
-  const set = (k: keyof F, v: string) => setF({ ...f, [k]: v });
-  const nFilters = Object.values(f).filter(Boolean).length;
+  const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const nFilters = activeCount(f, ['role_id']);
 
   return (
     <div className="page deck-page talent-page">
@@ -134,32 +135,18 @@ export default function Talent() {
               <option value="">{t('all_roles')}</option>
               {catalog.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
-            <button className={'btn small-btn' + (nFilters > 1 ? ' soft' : '')} onClick={() => setShowFilters((s) => !s)}>
-              <SlidersHorizontal size={15} /> {t('filters')}{nFilters > 1 ? ` · ${nFilters - (f.role_id ? 1 : 0)}` : ''}
+            <button className={'btn small-btn' + (nFilters ? ' soft' : '')} onClick={() => setShowFilters(true)}>
+              <SlidersHorizontal size={15} /> {t('filters')}{nFilters ? ` · ${nFilters}` : ''}
             </button>
           </div>
-          {showFilters && (
-            <div className="card filters talent-filters">
-              <label>{t('area')}
-                <select value={f.area_id} onChange={(e) => set('area_id', e.target.value)}>
-                  <option value="">{t('anywhere')}</option>
-                  {catalog.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-              </label>
-              <label>{t('language')}
-                <select value={f.lang} onChange={(e) => set('lang', e.target.value)}>
-                  <option value="">{t('any')}</option>
-                  {catalog.languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
-                </select>
-              </label>
-              <label>{t('availability')}
-                <select value={f.availability} onChange={(e) => set('availability', e.target.value)}>
-                  <option value="">{t('any')}</option>
-                  {catalog.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
-                </select>
-              </label>
-            </div>
-          )}
+          <Sheet open={showFilters} title={t('filters')} count={total} onClose={() => setShowFilters(false)} onReset={() => setF({ role_id: f.role_id })}>
+            <label className="field-label">{t('job_types')}</label>
+            <select value={f.availability || ''} onChange={(e) => set('availability', e.target.value)}>
+              <option value="">{t('any')}</option>
+              {catalog.availability.map((a) => <option key={a} value={a}>{label(a)}</option>)}
+            </select>
+            <CandidateFilterFields f={f} set={set} catalog={catalog} />
+          </Sheet>
           <div className="card screening-card">
             <label className="screen-job">{t('swipe_right_for')}
               <select value={jobId} onChange={(e) => setJobId(e.target.value)}>
@@ -210,6 +197,7 @@ export default function Talent() {
                       <div className="more">
                         {c.skills.length > 0 && <div className="tags">{c.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
                         <div className="small">{label(c.availability)} · {label(c.experience)}</div>
+                        <CandidateFacts c={c} />
                         {c.vesume?.transcript && <p className="small transcript">{c.vesume.transcript}</p>}
                       </div>
                     )}

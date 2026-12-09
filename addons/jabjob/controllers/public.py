@@ -15,11 +15,15 @@ def _can_view_video(video):
     user = request.env.user
     if role == 'staff':
         return True
+    if video.kind == 'job':
+        job = video.job_id
+        return job.jabjob_state == 'published' or (
+            role == 'employer' and job.employer_id == user.partner_id.commercial_partner_id)
     if video.candidate_id.user_id == user:
         return True
     if role == 'employer':
         org = user.partner_id.commercial_partner_id
-        if video.kind == 'vesume' and video.state == 'published':
+        if video.kind in ('vesume', 'clip') and video.state == 'published':
             return True
         if video.kind == 'reply' and video.applicant_id.job_id.employer_id == org and video.sent_date:
             return True
@@ -31,8 +35,16 @@ def _can_view_video(video):
 def _public_job(job):
     data = job.to_api()
     data['open'] = job.jabjob_state == 'published'
-    if not (job.pay_min or job.pay_max):
+    if not (job.pay_min or job.pay_max) or job.hide_pay:
         data.pop('pay', None)
+    if job.confidential:
+        data['employer'] = None
+    else:
+        job.employer_id.jabjob_ensure_slug()
+        data['employer_slug'] = job.employer_id.jabjob_slug
+    count = job.applicant_count_public()
+    data['applicants'] = count
+    data['label'] = 'first' if count == 0 else 'few' if count < 10 else None
     return data
 
 
@@ -62,15 +74,17 @@ class JabjobPublicApi(http.Controller):
 
     @route('/public/jobs', auth='public')
     @api
-    def jobs(self, q='', role_id=None, area_id=None, city=None, availability=None, limit=30, offset=0, **_kw):
+    def jobs(self, q='', role_id=None, area_id=None, city=None, availability=None, limit=30, offset=0,
+             category_id=None, career_level=None, workplace=None, years=None, posted_within=None, quick=None,
+             education_level=None, pay_min=None, sort=None, employer_id=None, **_kw):
         """Open jobs to browse and search. For a signed-in candidate, jobs for their roles and
         area come first and say whether they already applied."""
         domain = [('is_jabjob', '=', True), ('jabjob_state', '=', 'published')]
         q = (q or '').strip()
         if q:
-            domain += ['|', '|', '|', '|', ('name', 'ilike', q), ('jabjob_role_id.name', 'ilike', q),
-                       ('employer_id.name', 'ilike', q), ('area_id.name', 'ilike', q),
-                       ('area_id.city', 'ilike', q)]
+            domain += ['|', '|', '|', '|', '|', ('name', 'ilike', q), ('jabjob_role_id.name', 'ilike', q),
+                       '&', ('employer_id.name', 'ilike', q), ('confidential', '=', False),
+                       ('area_id.name', 'ilike', q), ('area_id.city', 'ilike', q), ('category_id.name', 'ilike', q)]
         if role_id:
             domain.append(('jabjob_role_id', '=', int(role_id)))
         if area_id:
@@ -78,8 +92,36 @@ class JabjobPublicApi(http.Controller):
         if city:
             domain.append(('area_id.city', '=', city))
         if availability:
-            domain.append(('availability', '=', availability))
-        jobs = request.env['hr.job'].sudo().search(domain, order='create_date desc, id desc', limit=500)
+            domain.append(('availability', 'in', availability.split(',')))
+        if category_id:
+            domain.append(('category_id', 'in', [int(c) for c in str(category_id).split(',') if c.isdigit()]))
+        if career_level:
+            domain.append(('career_level', 'in', career_level.split(',') + [False]))
+        if workplace:
+            domain.append(('workplace', 'in', workplace.split(',')))
+        if education_level:
+            domain.append(('education_level', 'in', education_level.split(',') + [False]))
+        if years not in (None, ''):
+            domain += ['|', ('years_min', '=', 0), ('years_min', '<=', int(years))]
+        if pay_min:
+            domain.append(('pay_max', '>=', float(pay_min)))
+            domain.append(('hide_pay', '=', False))
+        if employer_id:
+            domain += [('employer_id', '=', int(employer_id)), ('confidential', '=', False)]
+        quick = set((quick or '').split(','))
+        days = {'today': 1, '3d': 3, 'week': 7, 'month': 30}.get(posted_within or ('today' if 'today' in quick else ''))
+        if days:
+            from datetime import timedelta
+            domain.append(('jabjob_published_date', '>=', fields.Datetime.now() - timedelta(days=days)))
+        if 'remote' in quick:
+            domain.append(('workplace', 'in', ['remote', 'hybrid']))
+        jobs = request.env['hr.job'].sudo().search(domain, order='jabjob_published_date desc, id desc', limit=500)
+        if 'few' in quick:
+            jobs = jobs.filtered(lambda j: j.applicant_count_public() < 10)
+        if 'near' in quick and current_role() == 'candidate':
+            me = request.env['jabjob.candidate'].sudo().search([('user_id', '=', request.env.user.id)], limit=1)
+            if me.area_id:
+                jobs = jobs.filtered(lambda j: j.area_id.city == me.area_id.city or j.workplace == 'remote')
         cand = None
         if current_role() == 'candidate':
             cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', request.env.user.id)], limit=1)
@@ -93,7 +135,7 @@ class JabjobPublicApi(http.Controller):
         saved = set(cand.saved_job_ids.job_id.ids) if cand else set()
 
         # best matches first in steps of 10 points, newest first within a step
-        ranked = sorted(jobs, key=lambda j: -(scores.get(j.id, 0) // 10))
+        ranked = list(jobs) if sort == 'newest' else sorted(jobs, key=lambda j: -(scores.get(j.id, 0) // 10))
         limit, offset = min(int(limit or 30), 100), int(offset or 0)
         out = []
         for job in ranked[offset:offset + limit]:
@@ -104,7 +146,8 @@ class JabjobPublicApi(http.Controller):
             data['saved'] = job.id in saved
             data['employer_verified'] = bool(job.employer_id.jabjob_verified)
             data['employer_top'] = bool(job.employer_id.jabjob_top_employer)
-            data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None
+            data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' \
+                if job.employer_id.image_128 and not job.confidential else None
             out.append(data)
         return {'jobs': out, 'total': len(jobs)}
 
@@ -191,7 +234,11 @@ class JabjobPublicApi(http.Controller):
     @api
     def upload(self, video_id, **kw):
         video = request.env['jabjob.video'].sudo().browse(video_id).exists()
-        if not video or video.candidate_id.user_id != request.env.user or video.state == 'deleted':
+        if video and video.kind == 'job':
+            owner_ok = video.job_id.employer_id == request.env.user.partner_id.commercial_partner_id
+        else:
+            owner_ok = bool(video) and video.candidate_id.user_id == request.env.user
+        if not video or not owner_ok or video.state == 'deleted':
             raise NotFound()
         if video.storage_backend != 'local':
             raise ApiError('Upload this video to object storage.')

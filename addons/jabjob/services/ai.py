@@ -307,8 +307,10 @@ def analyze_video(video):
     skills = suggest_skills(video.env, text, video.role_id)
     vals['suggested_skill_ids'] = [(6, 0, skills.ids)]
     # Record the heard level next to the claimed level (spoken answers count most).
-    if hints.get('language_level') and source == 'stt':
-        line = video.candidate_id.language_line_ids.filtered(lambda l: l.language_id.code == lang)
+    # A language proof clip counts even from the script it was read from
+    if hints.get('language_level') and (source == 'stt' or (video.kind == 'clip' and video.clip_type == 'language')):
+        line = video.candidate_id.language_line_ids.filtered(lambda l: l.language_id.code == lang) \
+            if video.candidate_id else video.env['jabjob.candidate.language']
         if line:
             line.sudo().ai_level = hints['language_level']
     return vals
@@ -336,7 +338,8 @@ JOB_SCHEMA = {
                     'required': ['code', 'min_level'], 'additionalProperties': False}},
                 'area': {'type': 'string'},
                 'availability': {'type': 'string',
-                                 'enum': ['', 'full_time', 'part_time', 'shifts', 'event_days']},
+                                 'enum': ['', 'full_time', 'part_time', 'shifts', 'event_days', 'internship',
+                                          'freelance']},
                 'headcount': {'type': 'integer'},
                 'start_by': {'type': 'string', 'description': 'YYYY-MM-DD or empty'},
                 'pay_min': {'type': 'number'},
@@ -345,10 +348,18 @@ JOB_SCHEMA = {
                 'shift_notes': {'type': 'string'},
                 'vesume_prompt': {'type': 'string'},
                 'questions': {'type': 'array', 'items': {'type': 'string'}},
+                'category': {'type': 'string'},
+                'career_level': {'type': 'string',
+                                 'enum': ['', 'student', 'entry', 'experienced', 'manager', 'senior']},
+                'education_level': {'type': 'string',
+                                    'enum': ['', 'none', 'secondary', 'diploma', 'bachelor', 'master', 'phd']},
+                'workplace': {'type': 'string', 'enum': ['', 'onsite', 'hybrid', 'remote']},
+                'benefits': {'type': 'array', 'items': {'type': 'string'}},
             },
             'required': ['title', 'role', 'skills', 'languages', 'area', 'availability', 'headcount',
                          'start_by', 'pay_min', 'pay_max', 'pay_period', 'shift_notes',
-                         'vesume_prompt', 'questions'],
+                         'vesume_prompt', 'questions', 'category', 'career_level', 'education_level',
+                         'workplace', 'benefits'],
             'additionalProperties': False,
         },
     },
@@ -361,7 +372,9 @@ SYSTEM_PROMPT = """You are the JabJob hiring assistant. An employer describes a 
 Rules:
 - Ask at most 2 or 3 short follow-up questions in total, one message at a time, only for what is missing and matters most: shifts or availability, pay range, start date, area. Keep each reply under 40 words.
 - Set ready to true once role, area and pay are known, or once you have asked 3 follow-up questions.
-- Use only role, skill, language and area names from the catalogue below. Leave a field empty ("" or 0) when unknown.
+- Use only role, category, skill, language and area names from the catalogue below. Leave a field empty ("" or 0) when unknown.
+- Any job can be posted: when no role template fits, leave role empty, pick the closest category and write a clear title.
+- Fill career level, minimum education, workplace (onsite, hybrid, remote) and benefits only when the employer states them.
 - Write the Vesume prompt as one instruction to the candidate (what to say on video, 30 to 60 seconds), and 2 or 3 video reply questions about the actual job.
 - Never filter on gender, age or looks unless the role is a casting role. Do not invent requirements the employer did not state.
 - Reply in the employer's language (English or Arabic).
@@ -377,6 +390,7 @@ def _catalogue(env):
         'roles': [{'name': r.name, 'is_casting': r.is_casting, 'skills': r.skill_ids.mapped('name'),
                    'vesume_prompt': r.vesume_prompt or ''} for r in roles],
         'languages': [{'code': l.code, 'name': l.name} for l in env['jabjob.language'].search([])],
+        'categories': env['jabjob.category'].search([]).mapped('name'),
         'areas': [a.display_name for a in env['jabjob.area'].search([])],
     }, ensure_ascii=False)
 
@@ -578,6 +592,17 @@ def apply_job_card(env, job, card):
             vals['area_id'] = area.id
     if card.get('availability'):
         vals['availability'] = card['availability']
+    if card.get('category'):
+        cat = env['jabjob.category'].search([('name', '=ilike', card['category'])], limit=1)
+        if cat:
+            vals['category_id'] = cat.id
+    elif role and role.category_id and not job.category_id:
+        vals['category_id'] = role.category_id.id
+    for key in ('career_level', 'education_level', 'workplace'):
+        if card.get(key):
+            vals[key] = card[key]
+    if card.get('benefits'):
+        vals['benefits'] = '\n'.join(b.strip() for b in card['benefits'] if b and b.strip())[:3000] or False
     vals['headcount'] = max(1, int(card.get('headcount') or 1))
     vals['no_of_recruitment'] = vals['headcount']
     if card.get('start_by'):
@@ -648,3 +673,123 @@ def tidy_script(env, script, role=None):
         except Exception:
             _logger.exception('Claude script tidy failed; using basic tidy')
     return _basic_tidy(script)
+
+
+# ----------------------------------------------------------------------
+# Vesume -> profile pre-fill (suggestions the candidate confirms; never saved on its own)
+# ----------------------------------------------------------------------
+PROFILE_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'headline': {'type': 'string'},
+        'job_titles': {'type': 'array', 'items': {'type': 'string'}},
+        'years_experience': {'type': 'integer'},
+        'career_level': {'type': 'string', 'enum': ['', 'student', 'entry', 'experienced', 'manager', 'senior']},
+        'education_level': {'type': 'string',
+                            'enum': ['', 'none', 'secondary', 'diploma', 'bachelor', 'master', 'phd']},
+        'languages': {'type': 'array', 'items': {
+            'type': 'object',
+            'properties': {'code': {'type': 'string'},
+                           'level': {'type': 'string', 'enum': ['basic', 'conversational', 'fluent', 'native']}},
+            'required': ['code', 'level'], 'additionalProperties': False}},
+        'skills': {'type': 'array', 'items': {'type': 'string'}},
+        'experiences': {'type': 'array', 'items': {
+            'type': 'object',
+            'properties': {'title': {'type': 'string'}, 'company': {'type': 'string'},
+                           'is_current': {'type': 'boolean'}},
+            'required': ['title', 'company', 'is_current'], 'additionalProperties': False}},
+    },
+    'required': ['headline', 'job_titles', 'years_experience', 'career_level', 'education_level', 'languages',
+                 'skills', 'experiences'],
+    'additionalProperties': False,
+}
+
+PROFILE_PROMPT = """You read the transcript of a job candidate's short video resume and pull out profile facts they actually said.
+Only use facts stated in the transcript. Never guess or add anything. Leave a field empty ("", 0 or []) when it was not said.
+- job_titles: the jobs they do or want (at most 3), in the transcript's language.
+- years_experience: total years of work they mention (0 if not said).
+- career_level: student, entry (0-3 years), experienced (3-8 years, not a manager), manager, senior; "" if unclear.
+- languages: ISO 639-1 codes they say they speak, with the level they claim (native for their mother tongue).
+- skills: names from this skill list only: {skills}
+- experiences: past or current jobs they name (title and company, company "" if not named).
+- headline: one line under 80 characters, e.g. "Hotel receptionist, 3 years, English and Arabic"."""
+
+LANG_WORDS = {
+    'en': ('english', 'انجليزي', 'إنجليزي', 'انجليزى', 'إنجليزى', 'الانجليزي', 'الإنجليزي'),
+    'ar': ('arabic', 'عربي', 'العربي', 'عربى'),
+    'fr': ('french', 'فرنساوي', 'فرنسي', 'الفرنساوي'),
+    'de': ('german', 'ألماني', 'الماني', 'الألماني'),
+    'it': ('italian', 'إيطالي', 'ايطالي'),
+    'es': ('spanish', 'إسباني', 'اسباني'),
+    'ru': ('russian', 'روسي'),
+    'tr': ('turkish', 'تركي'),
+}
+EDU_WORDS = [('phd', ('phd', 'doctorate', 'دكتوراه')), ('master', ('master', 'mba', 'ماجستير')),
+             ('bachelor', ('bachelor', 'university', 'faculty', 'degree', 'graduated', 'كلية', 'جامعة', 'بكالوريوس',
+                           'ليسانس', 'اتخرجت')),
+             ('diploma', ('diploma', 'institute', 'دبلوم', 'معهد')), ('secondary', ('high school', 'ثانوي', 'ثانوية'))]
+ARABIC_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
+
+
+def _rule_profile(env, text):
+    low = (text or '').lower().translate(ARABIC_DIGITS)
+    out = {'headline': '', 'job_titles': [], 'years_experience': 0, 'career_level': '', 'education_level': '',
+           'languages': [], 'skills': [], 'experiences': []}
+    m = re.search(r'(\d{1,2})\s*(\+\s*)?(years|year|yrs|سنين|سنوات|سنة|سنه)', low)
+    if m:
+        years = int(m.group(1))
+        out['years_experience'] = years
+        out['career_level'] = 'entry' if years <= 3 else 'experienced'
+    if any(w in low for w in ('student', 'طالب', 'طالبة')):
+        out['career_level'] = 'student'
+    for code, words in LANG_WORDS.items():
+        if any(w in low for w in words):
+            level = 'fluent' if re.search(r'(fluent|excellent|بطلاقة|ممتاز)[^.]{0,30}' + re.escape(words[0]), low) \
+                else 'conversational'
+            out['languages'].append({'code': code, 'level': level})
+    for level, words in EDU_WORDS:
+        if any(w in low for w in words):
+            out['education_level'] = level
+            break
+    out['skills'] = suggest_skills(env, text).mapped('name')
+    for role in env['jabjob.role'].search([]):
+        words = [role.name.lower()] + [w.strip().lower() for w in (role.keywords or '').split(',') if w.strip()]
+        if any(w and w in low for w in words):
+            out['job_titles'].append(role.name)
+    out['job_titles'] = out['job_titles'][:3]
+    for m in re.finditer(r'\b(?:worked|work|working)\s+(?:as\s+(?:an?\s+)?)?([a-z ]{3,30}?)\s+(?:at|in|for)\s+([A-Z][\w&\']*(?:\s+[A-Z][\w&\']*){0,3})',
+                         text or ''):
+        out['experiences'].append({'title': m.group(1).strip().title(), 'company': m.group(2).strip(),
+                                   'is_current': m.group(0).lower().startswith(('work ', 'working'))})
+    out['experiences'] = out['experiences'][:3]
+    if out['job_titles']:
+        bits = [out['job_titles'][0]]
+        if out['years_experience']:
+            bits.append(f"{out['years_experience']} years")
+        out['headline'] = ', '.join(bits)
+    return out
+
+
+def profile_from_transcript(env, text):
+    """Profile facts heard in a Vesume transcript. Claude when a key is set, else rules."""
+    text = (text or '').strip()
+    if not text:
+        return _rule_profile(env, '')
+    if _claude_key(env):
+        try:
+            import anthropic
+            client = anthropic.Anthropic(api_key=_claude_key(env))
+            response = client.beta.messages.create(
+                model=os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL,
+                max_tokens=2000,
+                betas=['server-side-fallback-2026-07-01'],
+                fallbacks='default',
+                system=PROFILE_PROMPT.format(skills=', '.join(env['jabjob.skill'].search([]).mapped('name'))),
+                messages=[{'role': 'user', 'content': text[:6000]}],
+                output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': PROFILE_SCHEMA}},
+            )
+            if response.stop_reason != 'refusal':
+                return json.loads(next(b.text for b in response.content if b.type == 'text'))
+        except Exception:
+            _logger.exception('Claude profile pre-fill failed; using rules')
+    return _rule_profile(env, text)

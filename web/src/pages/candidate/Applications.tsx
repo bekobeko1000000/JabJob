@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, CalendarCheck, ChevronRight, ClipboardList, MessageCircle, Video } from 'lucide-react';
+import { BadgeCheck, CalendarCheck, ChevronRight, ClipboardList, MessageCircle, Video, Eye } from 'lucide-react';
 import { api, serverUrl, type Application } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
 import { Avatar, EmptyState, localTime, PageSkeleton, useToast } from '../../components/ui';
@@ -49,7 +49,7 @@ export default function Applications() {
     load();
   }, []);
   if (!apps) return <PageSkeleton />;
-  const closed = (a: Application) => a.status === 'not_selected';
+  const closed = (a: Application) => a.status === 'not_selected' || a.status === 'withdrawn';
   const shown = apps.filter((a) => (tab === 'closed') === closed(a));
   return (
     <div className="page narrow-page">
@@ -74,11 +74,12 @@ export default function Applications() {
                   {a.job.employer} {a.employer_verified && <BadgeCheck size={13} className="verified" />}
                   {a.job.area ? ` · ${a.job.area}` : ''}
                 </span>
+                {a.viewed && !closed(a) && <span className="small seen"><Eye size={12} /> {t('seen_by_employer')}</span>}
               </div>
               <span className={`status s-${a.status}`}>{t(`status_${a.status}` as any)}</span>
               <ChevronRight size={18} className="chev" />
             </Link>
-            {a.status !== 'not_selected' && (
+            {!closed(a) && (
               <div className="progress-steps" aria-hidden>
                 {ORDER.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}
               </div>

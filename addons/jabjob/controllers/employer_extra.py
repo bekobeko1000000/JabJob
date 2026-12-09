@@ -43,6 +43,9 @@ def _pipeline_card(app):
         'date': fields.Datetime.to_string(app.write_date),
         'has_answers': bool(app.answers_date),
         'slot': app._jj_slot_api(),
+        'withdrawn': bool(app.withdrawn_date),
+        'labels': app.jabjob_label_ids.to_api(),
+        'score': request.env['jabjob.scorecard'].sudo().summary(app.scorecard_ids)['average'],
     }
 
 
@@ -65,7 +68,13 @@ def company_api(org, public=False):
         'verified': bool(org.jabjob_verified),
         'top': bool(org.jabjob_top_employer),
         'photos': org.jabjob_photo_ids.to_api(),
-        'jobs': [_public_job(j) for j in jobs],
+        'jobs': [_public_job(j) for j in jobs if not j.confidential],
+        'benefits': [b.strip() for b in (org.jabjob_benefits or '').splitlines() if b.strip()],
+        'founded': org.jabjob_founded or None,
+        'locations': org.jabjob_locations or '',
+        'social': {'linkedin': org.jabjob_linkedin or '', 'facebook': org.jabjob_facebook or '',
+                   'instagram': org.jabjob_instagram or ''},
+
         'hires': len(_apps(org, [('hired_date', '!=', False)])),
     }
     if hasattr(org, 'jabjob_rating_summary'):
@@ -140,9 +149,12 @@ class JabjobEmployerExtraApi(http.Controller):
         job = employer_job(job_id)
         apps = request.env['hr.applicant'].sudo().with_context(active_test=False).search(
             [('job_id', '=', job.id)], order='employer_rating desc, match_score desc, id')
+        from .employer import filter_applicants
+        apps = filter_applicants(apps, request.httprequest.args)
         cols = {k: [] for k in PIPELINE}
         for app in apps:
-            cols.setdefault(app.jabjob_status, []).append(_pipeline_card(app))
+            key = 'not_selected' if app.jabjob_status == 'withdrawn' else app.jabjob_status
+            cols.setdefault(key, []).append(_pipeline_card(app))
         return {
             'job': {'id': job.id, 'title': job.name, 'state': job.jabjob_state,
                     'has_questions': bool(job.question_ids),
@@ -182,7 +194,7 @@ class JabjobEmployerExtraApi(http.Controller):
                 app.jabjob_decide(True)
             elif to == 'not_selected':
                 if app.swipe != 'left':
-                    app.jabjob_reject()
+                    app.jabjob_reject(reason=body().get('reason'))
             else:
                 raise ApiError('This move is not possible.')
         except UserError as exc:
@@ -196,7 +208,38 @@ class JabjobEmployerExtraApi(http.Controller):
         org = employer_org()
         data = company_api(org)
         data['public_url'] = f'/c/{org.jabjob_slug}'
+        data['verification'] = org.jabjob_verification_api()
         return data
+
+    @route('/employer/verification', methods=['POST'])
+    @api
+    def verification_request(self):
+        """Send the company's commercial register number (and optionally a document photo and a
+        company email) for JabJob staff to check. Jobs wait until the company is verified."""
+        org = employer_org(min_role='owner').sudo()
+        data = body()
+        number = str(data.get('cr_number') or '').strip()[:40]
+        if not number:
+            raise ApiError('Enter the commercial register number.')
+        vals = {'jabjob_cr_number': number, 'jabjob_verify_state': 'pending',
+                'jabjob_verify_email': str(data.get('email') or '').strip()[:120] or False,
+                'jabjob_verify_note': False, 'jabjob_verify_date': fields.Datetime.now()}
+        doc = data.get('document') or ''
+        if doc:
+            if not isinstance(doc, str) or not doc.startswith('data:') or ',' not in doc:
+                raise ApiError('Send the document as a photo or PDF.')
+            raw = doc.split(',', 1)[1]
+            if len(raw) > 8 * 1024 * 1024 * 4 // 3:
+                raise ApiError('The document is too large (8 MB at most).')
+            try:
+                base64.b64decode(raw, validate=True)
+            except ValueError as exc:
+                raise ApiError('The document could not be read.') from exc
+            vals['jabjob_verify_doc'] = raw
+        if org.jabjob_verified:
+            vals.pop('jabjob_verify_state')
+        org.write(vals)
+        return {'verification': org.jabjob_verification_api()}
 
     @route('/employer/company', methods=['POST'])
     @api
@@ -207,9 +250,17 @@ class JabjobEmployerExtraApi(http.Controller):
         if 'name' in data and (data['name'] or '').strip():
             vals['name'] = data['name'].strip()[:120]
         for key, field in (('about', 'jabjob_about'), ('industry', 'jabjob_industry'),
-                           ('website', 'website'), ('city', 'city')):
+                           ('website', 'website'), ('city', 'city'), ('locations', 'jabjob_locations'),
+                           ('linkedin', 'jabjob_linkedin'), ('facebook', 'jabjob_facebook'),
+                           ('instagram', 'jabjob_instagram')):
             if key in data:
                 vals[field] = (data[key] or '').strip()[:3000] or False
+        if 'benefits' in data:
+            items = data['benefits'] if isinstance(data['benefits'], list) else str(data['benefits'] or '').splitlines()
+            vals['jabjob_benefits'] = '\n'.join(str(i).strip()[:120] for i in items if str(i).strip())[:3000] or False
+        if 'founded' in data:
+            year = int(data['founded'] or 0)
+            vals['jabjob_founded'] = year if 1800 <= year <= fields.Date.today().year else False
         if 'size' in data:
             vals['jabjob_size'] = data['size'] if data['size'] in dict(
                 org._fields['jabjob_size'].selection) else False
@@ -252,7 +303,13 @@ class JabjobEmployerExtraApi(http.Controller):
             [('jabjob_slug', '=', slug), ('is_company', '=', True)], limit=1)
         if not org:
             raise NotFound()
-        return company_api(org, public=True)
+        data = company_api(org, public=True)
+        from .common import current_role
+        data['followers'] = request.env['jabjob.follow'].sudo().search_count([('org_id', '=', org.id)])
+        if current_role() == 'candidate':
+            data['following'] = bool(request.env['jabjob.follow'].sudo().search_count(
+                [('org_id', '=', org.id), ('candidate_id.user_id', '=', request.env.user.id)]))
+        return data
 
     @route('/public/company-photo/<int:photo_id>', auth='public')
     def company_photo(self, photo_id, **_kw):

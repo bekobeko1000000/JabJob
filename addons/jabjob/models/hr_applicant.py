@@ -23,6 +23,7 @@ CANDIDATE_STATUS = [
     ('round2', 'Round 2'),
     ('hired', 'Hired'),
     ('not_selected', 'Not this time'),
+    ('withdrawn', 'Withdrawn'),
 ]
 
 
@@ -44,6 +45,20 @@ class HrApplicant(models.Model):
     answers_date = fields.Datetime()
     employer_rating = fields.Integer('Employer rating (1-5)')
     employer_notes = fields.Text()
+    scorecard_ids = fields.One2many('jabjob.scorecard', 'applicant_id', string='Team scorecards')
+    jabjob_label_ids = fields.Many2many('jabjob.label', 'hr_applicant_jabjob_label_rel', string='Labels')
+    withdrawn_date = fields.Datetime(help='The candidate withdrew this application.')
+    not_selected_reason = fields.Selection([
+        ('position_filled', 'Position filled'),
+        ('experience', 'Needs more experience'),
+        ('language', 'Language level'),
+        ('location', 'Too far from the workplace'),
+        ('availability', 'Availability or shifts'),
+        ('pay', 'Pay expectations'),
+        ('communication', 'Communication in the videos'),
+        ('no_answer', 'Did not answer the questions in time'),
+        ('other', 'Other'),
+    ], help='Shown to the candidate with "Not this time".')
     round2_invited_date = fields.Datetime()
     hired_date = fields.Datetime(index=True)
     viewed_date = fields.Datetime('First seen by the employer')
@@ -57,11 +72,14 @@ class HrApplicant(models.Model):
     def _jj_stage(self, key):
         return self.env.ref(STAGE_XMLIDS[key])
 
-    @api.depends('stage_id', 'active', 'refuse_reason_id', 'swipe', 'answers_date')
+    @api.depends('stage_id', 'active', 'refuse_reason_id', 'swipe', 'answers_date', 'withdrawn_date')
     def _compute_jabjob_status(self):
         refs = {key: self.env.ref(xmlid, raise_if_not_found=False) for key, xmlid in STAGE_XMLIDS.items()}
         by_stage = {stage.id: key for key, stage in refs.items() if stage}
         for app in self:
+            if app.withdrawn_date:
+                app.jabjob_status = 'withdrawn'
+                continue
             if app.refuse_reason_id or not app.active:
                 app.jabjob_status = 'not_selected'
                 continue
@@ -78,13 +96,16 @@ class HrApplicant(models.Model):
     # Hiring flow. Each step is a plain Odoo stage move, so bulk actions
     # (mass hiring) are just these methods on a larger recordset.
     # ------------------------------------------------------------------
-    def _jj_refuse(self, reason_xmlid='hr_recruitment.refuse_reason_1'):
+    def _jj_refuse(self, reason_xmlid='hr_recruitment.refuse_reason_1', reason_key=None):
         reason = self.env.ref(reason_xmlid, raise_if_not_found=False)
-        self.write({
+        vals = {
             'refuse_reason_id': reason.id if reason else False,
             'refuse_date': fields.Datetime.now(),
             'active': False,
-        })
+        }
+        if reason_key in dict(self._fields['not_selected_reason'].selection):
+            vals['not_selected_reason'] = reason_key
+        self.write(vals)
         for app in self:
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'not_selected',
@@ -105,9 +126,9 @@ class HrApplicant(models.Model):
                                employer=app.job_id.employer_id.name or texts.text('employer_fallback_cap', lang)),
                     applicant=app)
 
-    def jabjob_reject(self):
+    def jabjob_reject(self, reason=None):
         self.write({'swipe': 'left', 'swipe_date': fields.Datetime.now()})
-        self._jj_refuse()
+        self._jj_refuse(reason_key=reason)
 
     def jabjob_send_questions(self, hours=None):
         """Send the job's video questions. ``hours``: how long the candidate has to answer
@@ -185,7 +206,19 @@ class HrApplicant(models.Model):
         slot.book(self)
         return slot
 
-    def jabjob_decide(self, hired):
+    def jabjob_withdraw(self):
+        """The candidate pulls out: the employer team is told, a booked interview slot is freed."""
+        for app in self:
+            if app.jabjob_status in ('hired', 'not_selected', 'withdrawn'):
+                raise UserError('This application is already closed.')
+            self.env['jabjob.slot'].sudo().search([('applicant_id', '=', app.id)]).write({'applicant_id': False})
+            app.write({'withdrawn_date': fields.Datetime.now(), 'active': False})
+            if app.job_id.employer_id:
+                self.env['jabjob.inbox'].post_employer(
+                    app.job_id.employer_id, 'withdrawn', link=f'/employer/jobs/{app.job_id.id}/pipeline',
+                    applicant=app, values={'name': app.partner_name or '', 'job': app.job_id.name})
+
+    def jabjob_decide(self, hired, reason=None):
         for app in self:
             if hired:
                 app.write({'stage_id': self._jj_stage('hired').id, 'hired_date': fields.Datetime.now()})
@@ -194,7 +227,7 @@ class HrApplicant(models.Model):
                     texts.text('hired', texts.lang_of(app.partner_id), job=app.job_id.name),
                     applicant=app)
             else:
-                app._jj_refuse()
+                app._jj_refuse(reason_key=reason)
 
     # ------------------------------------------------------------------
     def to_api_employer(self):
@@ -213,6 +246,11 @@ class HrApplicant(models.Model):
             'replies': [v.to_api() for v in self.reply_video_ids.filtered(
                 lambda v: v.sent_date and v.state != 'deleted').sorted(lambda v: v.question_id.sequence)],
             'slot': self._jj_slot_api(),
+            'scorecards': self.scorecard_ids.to_api(),
+            'score_summary': self.env['jabjob.scorecard'].summary(self.scorecard_ids),
+            'labels': self.jabjob_label_ids.to_api(),
+            'withdrawn': bool(self.withdrawn_date),
+            'not_selected_reason': self.not_selected_reason or None,
         }
 
     def to_api_candidate(self):
@@ -235,6 +273,9 @@ class HrApplicant(models.Model):
                     'area': job.area_id.display_name or None},
             'status': self.jabjob_status,
             'applied': fields.Datetime.to_string(self.create_date),
+            'viewed': fields.Datetime.to_string(self.viewed_date) if self.viewed_date else None,
+            'not_selected_reason': self.not_selected_reason or None,
+            'can_withdraw': self.jabjob_status not in ('hired', 'not_selected', 'withdrawn'),
             'questions_deadline': fields.Datetime.to_string(self.questions_deadline) if self.questions_deadline else None,
             'questions': questions,
             'slots': slots,
@@ -278,13 +319,14 @@ class HrApplicant(models.Model):
         for key, date, done in steps:
             state = 'done' if done else 'todo'
             item = {'key': key, 'date': ts(date), 'state': state}
-            if not done and not current_set and status != 'not_selected':
+            if not done and not current_set and status not in ('not_selected', 'withdrawn'):
                 item.update(state='current', hint=hint)
                 current_set = True
             out.append(item)
-        if status == 'not_selected':
+        if status in ('not_selected', 'withdrawn'):
             out = [st for st in out if st['state'] == 'done']
-            out.append({'key': 'not_selected', 'date': ts(self.refuse_date), 'state': 'stopped'})
+            out.append({'key': status, 'date': ts(self.withdrawn_date or self.refuse_date), 'state': 'stopped',
+                        'reason': self.not_selected_reason or None})
         return out
 
     def _jj_slot_api(self):
