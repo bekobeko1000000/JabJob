@@ -185,6 +185,9 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
             MARKETING_VERSION="${{ inputs.version || '1.0.0' }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}.${{ github.run_attempt }}" \
             "${AUTH[@]}" archive
+          BIN="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/App"
+          otool -L "$BIN" | grep -E 'SwiftUI' || true
+          if otool -L "$BIN" | grep SwiftUICore | grep -vq 'weak)'; then echo "::error::SwiftUICore is strongly linked; the app would not open on iOS 16/17. Not uploading."; exit 1; fi
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
