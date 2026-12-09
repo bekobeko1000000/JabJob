@@ -50,7 +50,7 @@ jobs:
         run: |
           BIN="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app/App"
           otool -L "$BIN"
-          if otool -L "$BIN" | grep SwiftUICore | grep -vq '(weak)'; then echo "::error::SwiftUICore is strongly linked; the app will not open on iOS 16/17"; exit 1; fi
+          if otool -L "$BIN" | grep SwiftUICore | grep -vq 'weak)'; then echo "::error::SwiftUICore is strongly linked; the app will not open on iOS 16/17"; exit 1; fi
           echo "::notice::$(otool -L "$BIN" | grep -E 'SwiftUI' | tr -s ' ' | tr '\n' ';')"
       - name: Launch on iOS 16 and the newest iOS
         working-directory: web/ios/App
