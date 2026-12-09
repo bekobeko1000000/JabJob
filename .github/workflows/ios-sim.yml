@@ -1,0 +1,75 @@
+name: iOS launch check
+# Builds the iOS app for the simulator and launches it on the oldest supported iOS (16)
+# and on the newest, to catch a crash at launch. Results show as annotations on the run.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['web/ios/**', 'web/package*.json', 'web/capacitor.config.*', '.github/workflows/ios-sim.yml']
+
+jobs:
+  launch:
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_APP_SERVER_URL: https://app.jabjobs.com
+          VITE_PUSH: '1'
+      - run: npx cap sync ios
+      - name: Xcode and simulator runtimes
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          echo "::notice::$(xcodebuild -version | head -1); runtimes: $(xcrun simctl list runtimes | grep -o 'iOS [0-9.]*' | tr '\n' ' ')"
+      - name: Get an iOS 16 runtime
+        run: |
+          if ! xcrun simctl list runtimes | grep -q 'iOS 16'; then
+            sudo xcodes runtimes install "iOS 16.4" 2>&1 | tail -5 || xcodebuild -downloadPlatform iOS -buildVersion 16.4 2>&1 | tail -5 || true
+          fi
+          xcrun simctl list runtimes | grep -q 'iOS 16' && echo "::notice::iOS 16 runtime ready" || echo "::warning::No iOS 16 simulator runtime available"
+      - name: Build for simulator
+        working-directory: web/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build | tail -20
+          ls "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/"
+      - name: Launch on iOS 16 and the newest iOS
+        working-directory: web/ios/App
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
+          for RT in $(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; ids=[x['identifier'] for x in r]; old=[x['identifier'] for x in r if x['version'].startswith('16')]; print(' '.join(dict.fromkeys(old[:1]+ids[-1:])))"); do
+            V=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([x['version'] for x in json.load(sys.stdin)['runtimes'] if x['identifier']=='$RT'][0])")
+            DEV=$(xcrun simctl create "check-$V" "iPhone SE (3rd generation)" "$RT" 2>/dev/null || xcrun simctl create "check-$V" "com.apple.CoreSimulator.SimDeviceType.iPhone-14" "$RT")
+            xcrun simctl boot "$DEV"
+            xcrun simctl bootstatus "$DEV" -b >/dev/null
+            xcrun simctl install "$DEV" "$APP"
+            rm -rf ~/Library/Logs/DiagnosticReports/App* 2>/dev/null || true
+            OUT=$(xcrun simctl launch --console-pty --terminate-running-process "$DEV" com.jabjob.app 2>&1 & sleep 25; kill $! 2>/dev/null)
+            sleep 2
+            if xcrun simctl spawn "$DEV" launchctl list | grep -q com.jabjob.app; then
+              echo "::notice::iOS $V: app launched and is still running after 25 s"
+            else
+              CRASH=$(ls -t ~/Library/Logs/DiagnosticReports/App* ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+              echo "::error::iOS $V: app is not running after launch"
+              if [ -n "$CRASH" ]; then
+                echo "== crash report $CRASH"; head -c 20000 "$CRASH"
+                grep -E '"exception"|termination|EXC_|dyld|Symbol not found|Library not loaded|Referenced from|reason' "$CRASH" | head -15 | while read -r l; do echo "::error::iOS $V: ${l:0:900}"; done
+              fi
+              echo "$OUT" | tail -40 | while read -r l; do [ -n "$l" ] && echo "::warning::iOS $V console: ${l:0:500}"; done
+              xcrun simctl spawn "$DEV" log show --last 2m --predicate 'process == "App" OR eventMessage CONTAINS "com.jabjob.app"' --style compact 2>/dev/null \
+                | grep -iE 'dyld|crash|symbol|terminat|abort|fatal' | head -15 | while read -r l; do echo "::error::iOS $V log: ${l:0:800}"; done
+            fi
+            xcrun simctl shutdown "$DEV" || true
+          done
