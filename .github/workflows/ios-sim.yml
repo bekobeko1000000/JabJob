@@ -47,13 +47,18 @@ jobs:
           ls "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/"
       - name: Launch on iOS 16 and the newest iOS
         working-directory: web/ios/App
+        shell: bash {0}
         run: |
+          set -x
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep -i iphone | head -20
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
           for RT in $(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; ids=[x['identifier'] for x in r]; old=[x['identifier'] for x in r if x['version'].startswith('16')]; print(' '.join(dict.fromkeys(old[:1]+ids[-1:])))"); do
             V=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([x['version'] for x in json.load(sys.stdin)['runtimes'] if x['identifier']=='$RT'][0])")
             DEV=$(xcrun simctl create "check-$V" "iPhone SE (3rd generation)" "$RT" 2>/dev/null || xcrun simctl create "check-$V" "com.apple.CoreSimulator.SimDeviceType.iPhone-14" "$RT")
+            echo "device: $DEV runtime $RT"
             xcrun simctl boot "$DEV"
-            xcrun simctl bootstatus "$DEV" -b >/dev/null
+            timeout 300 xcrun simctl bootstatus "$DEV" -b | tail -3
             xcrun simctl install "$DEV" "$APP"
             rm -rf ~/Library/Logs/DiagnosticReports/App* 2>/dev/null || true
             OUT=$(xcrun simctl launch --console-pty --terminate-running-process "$DEV" com.jabjob.app 2>&1 & sleep 25; kill $! 2>/dev/null)
