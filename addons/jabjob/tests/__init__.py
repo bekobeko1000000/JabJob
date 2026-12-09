@@ -1,3 +1,9 @@
+import os
+
+# Employer verification is on in production; the older tests publish jobs for unverified
+# companies, so it is off by default here (test_richer turns it on where it is tested).
+os.environ.setdefault('JABJOB_VERIFY_EMPLOYERS', '0')
+
 from . import test_storage
 from . import test_flow
 from . import test_api
@@ -8,3 +14,4 @@ from . import test_push
 from . import test_report
 from . import test_analytics
 from . import test_fullapp
+from . import test_richer

@@ -69,6 +69,17 @@ TEXTS = {
     'ttl_team': {'en': 'Team update', 'ar': 'تحديث للفريق'},
     'ttl_broadcast': {'en': 'News from JabJob', 'ar': 'أخبار من JabJob'},
     'ttl_verified': {'en': 'Company verified', 'ar': 'الشركة اتوثقت'},
+    'ttl_withdrawn': {'en': 'Application withdrawn', 'ar': 'متقدم سحب طلبه'},
+    'ttl_followed_job': {'en': 'New job from a company you follow', 'ar': 'وظيفة جديدة من شركة بتتابعها'},
+    'ttl_verify': {'en': 'Verification request', 'ar': 'طلب توثيق'},
+    'withdrawn': {
+        'en': '{name} withdrew from {job}.',
+        'ar': '{name} سحب طلبه من {job}.',
+    },
+    'followed_job': {
+        'en': '{company} posted {job}.',
+        'ar': '{company} نزّلت وظيفة {job}.',
+    },
     # Messages for the new features
     'new_applicant': {
         'en': '{name} applied to {job}.',

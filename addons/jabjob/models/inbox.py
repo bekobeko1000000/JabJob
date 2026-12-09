@@ -30,6 +30,8 @@ KINDS = {
     'team': ('users', 'ttl_team'),
     'broadcast': ('megaphone', 'ttl_broadcast'),
     'verified': ('check', 'ttl_verified'),
+    'withdrawn': ('info', 'ttl_withdrawn'),
+    'followed_job': ('building', 'ttl_followed_job'),
 }
 
 KEEP_DAYS = 180

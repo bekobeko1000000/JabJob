@@ -123,7 +123,7 @@ def require_candidate():
 
 
 # POST endpoints a team "viewer" may still call: they only read.
-VIEWER_POSTS = ('/deck',)
+VIEWER_POSTS = ('/deck', '/scorecard')
 
 
 def employer_org(min_role=None):

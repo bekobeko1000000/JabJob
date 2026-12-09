@@ -19,3 +19,5 @@ from . import candidate_extra
 from . import team
 from . import growth
 from . import talent
+from . import scorecard
+from . import follow

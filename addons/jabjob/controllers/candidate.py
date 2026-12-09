@@ -3,6 +3,7 @@ import base64
 from werkzeug.exceptions import NotFound
 
 from odoo import fields, http
+from odoo.exceptions import UserError
 from odoo.http import request
 
 from .common import (ApiError, api, body, candidate_applicant, require_candidate, route, to_ids)
@@ -243,7 +244,7 @@ class JabjobCandidateApi(http.Controller):
         video = vids.filtered(lambda v: v.id == int(video_id)) if video_id else vids.sorted('create_date', reverse=True)[:1]
         if not video or not video.transcript:
             return {'video_id': video.id or None, 'suggestions': {}}
-        heard = ai.profile_from_transcript(request.env, video.transcript)
+        heard = ai.profile_from_transcript(request.env(su=True), video.transcript)
         env = request.env
         sug = {}
         if heard.get('headline') and not cand.headline:
@@ -440,6 +441,48 @@ class JabjobCandidateApi(http.Controller):
     def application(self, app_id):
         _cand, app = candidate_applicant(app_id)
         return {'application': app.to_api_candidate()}
+
+    @route('/candidate/applications/<int:app_id>/withdraw', methods=['POST'])
+    @api
+    def withdraw(self, app_id):
+        _cand, app = candidate_applicant(app_id)
+        try:
+            app.jabjob_withdraw()
+        except UserError as exc:
+            raise ApiError(str(exc)) from exc
+        return {'application': app.to_api_candidate()}
+
+    # -- follow companies -------------------------------------------------
+    @route('/candidate/following')
+    @api
+    def following(self):
+        cand = require_candidate()
+        out = []
+        for f in cand.follow_ids:
+            org = f.org_id
+            org.jabjob_ensure_slug()
+            out.append({'id': org.id, 'name': org.name, 'slug': org.jabjob_slug,
+                        'logo': f'/api/jabjob/public/photo/{org.id}' if org.image_128 else None,
+                        'open_jobs': request.env['hr.job'].sudo().search_count(
+                            [('employer_id', '=', org.id), ('jabjob_state', '=', 'published'),
+                             ('confidential', '=', False)])})
+        return {'companies': out}
+
+    @route('/candidate/follow/<int:org_id>', methods=['POST'])
+    @api
+    def follow(self, org_id):
+        cand = require_candidate()
+        org = request.env['res.partner'].sudo().browse(org_id).exists()
+        if not org or not org.is_company or org.jabjob_role != 'employer':
+            raise NotFound()
+        Follow = request.env['jabjob.follow'].sudo()
+        existing = Follow.search([('candidate_id', '=', cand.id), ('org_id', '=', org.id)])
+        if body().get('follow', True):
+            if not existing:
+                Follow.create({'candidate_id': cand.id, 'org_id': org.id})
+        else:
+            existing.unlink()
+        return {'following': bool(body().get('follow', True))}
 
     @route('/candidate/applications/<int:app_id>/submit', methods=['POST'])
     @api

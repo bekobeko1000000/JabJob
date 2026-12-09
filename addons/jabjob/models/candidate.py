@@ -78,6 +78,7 @@ class JabjobCandidate(models.Model):
     portfolio_ids = fields.One2many('jabjob.portfolio.item', 'candidate_id', string='Portfolio')
     saved_job_ids = fields.One2many('jabjob.saved.job', 'candidate_id', string='Saved jobs')
     alert_ids = fields.One2many('jabjob.job.alert', 'candidate_id', string='Job alerts')
+    follow_ids = fields.One2many('jabjob.follow', 'candidate_id', string='Companies followed')
     consent_date = fields.Datetime(help='When the candidate accepted video processing and storage.')
 
     _partner_uniq = models.Constraint('unique(partner_id)', 'This contact already has a candidate profile.')

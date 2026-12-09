@@ -14,6 +14,16 @@
                             <field name="employer_id"/>
                             <field name="employer_user_id"/>
                             <field name="jabjob_role_id"/>
+                            <field name="category_id"/>
+                            <field name="career_level"/>
+                            <field name="education_level"/>
+                            <field name="workplace"/>
+                            <field name="years_min"/>
+                            <field name="years_max"/>
+                            <field name="confidential"/>
+                            <field name="hide_pay"/>
+                            <field name="close_date"/>
+                            <field name="job_video_id"/>
                             <field name="jabjob_skill_ids" widget="many2many_tags"/>
                             <field name="area_id"/>
                             <field name="radius_km"/>

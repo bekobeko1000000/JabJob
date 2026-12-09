@@ -12,6 +12,7 @@ class HrJob(models.Model):
 
     jabjob_state = fields.Selection([
         ('draft', 'Being described'),
+        ('pending', 'Waiting for company verification'),
         ('published', 'Open'),
         ('closed', 'Closed'),
     ], default='draft', index=True, string='JabJob status')
@@ -78,6 +79,15 @@ class HrJob(models.Model):
                 raise UserError('Pick a role or a category before publishing.')
             if not job.question_ids:
                 raise UserError('Add at least one video reply question.')
+            from .team import verification_required
+            org = job.employer_id
+            if org and not org.jabjob_verified and verification_required(self.env) \
+                    and not self.env.context.get('jabjob_skip_verify') and not job.jabjob_published_date:
+                if not org.jabjob_verify_state == 'pending':
+                    raise UserError('Verify your company first: send your commercial register number '
+                                    'from the Company tab. Your job goes live as soon as we check it.')
+                job.jabjob_state = 'pending'
+                continue
             vals = {'jabjob_state': 'published'}
             if 'is_published' in job._fields:
                 vals['is_published'] = True
@@ -85,7 +95,10 @@ class HrJob(models.Model):
                 # Opening a new job uses one of the plan's jobs (re-opening a closed one does not)
                 self.env['jabjob.subscription'].check_quota(job.employer_id, 'job')
                 vals['jabjob_published_date'] = fields.Datetime.now()
+            first = not job.jabjob_published_date
             job.write(vals)
+            if first:
+                self.env['jabjob.follow'].notify_new_job(job)
 
     def action_jabjob_close(self):
         self.write({'jabjob_state': 'closed'})

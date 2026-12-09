@@ -11,6 +11,12 @@ SIZES = [('1-10', '1-10'), ('11-50', '11-50'), ('51-200', '51-200'), ('201-1000'
          ('1000+', '1,000+')]
 
 
+def verification_required(env):
+    """Employers must be verified before a job goes live (JABJOB_VERIFY_EMPLOYERS=0 turns it off)."""
+    import os
+    return os.environ.get('JABJOB_VERIFY_EMPLOYERS', '1') != '0'
+
+
 def _slugify(name):
     base = re.sub(r'[^a-z0-9]+', '-', (name or '').lower()).strip('-')[:40]
     return base or 'company'
@@ -27,6 +33,20 @@ class ResPartnerCompany(models.Model):
     jabjob_industry = fields.Char('Industry')
     jabjob_size = fields.Selection(SIZES, string='Company size')
     jabjob_photo_ids = fields.One2many('jabjob.company.photo', 'org_id', string='Company photos')
+    jabjob_benefits = fields.Text('Benefits', help='One per line.')
+    jabjob_founded = fields.Integer('Founded in')
+    jabjob_locations = fields.Char('Locations')
+    jabjob_linkedin = fields.Char('LinkedIn')
+    jabjob_facebook = fields.Char('Facebook')
+    jabjob_instagram = fields.Char('Instagram')
+    # Employer verification (before the first job goes live)
+    jabjob_cr_number = fields.Char('Commercial register number')
+    jabjob_verify_email = fields.Char('Company email given for verification')
+    jabjob_verify_doc = fields.Binary('Register or licence document', attachment=True)
+    jabjob_verify_state = fields.Selection([('pending', 'Waiting for review'), ('rejected', 'Not accepted')],
+                                           string='Verification request', index=True)
+    jabjob_verify_note = fields.Char('Note to the employer')
+    jabjob_verify_date = fields.Datetime('Verification requested on')
 
     def jabjob_team_role_of(self):
         """owner / recruiter / viewer for this person (owner when nothing is set: older accounts)."""
@@ -61,8 +81,29 @@ class ResPartnerCompany(models.Model):
                     self.env['jabjob.notification'].notify(
                         member, 'verified', texts.text('verified', texts.lang_of(member), company=org.name))
 
+    def jabjob_verification_api(self):
+        self.ensure_one()
+        required = verification_required(self.env)
+        return {'required': required, 'verified': bool(self.jabjob_verified),
+                'state': 'verified' if self.jabjob_verified else (self.jabjob_verify_state or 'none'),
+                'cr_number': self.jabjob_cr_number or '', 'email': self.jabjob_verify_email or '',
+                'note': self.jabjob_verify_note or '', 'has_document': bool(self.jabjob_verify_doc)}
+
     def action_jabjob_verify(self):
         self.jabjob_set_verified(True)
+        self.sudo().write({'jabjob_verify_state': False, 'jabjob_verify_note': False})
+        # jobs that were waiting for the verification go live now
+        jobs = self.env['hr.job'].sudo().search([('employer_id', 'in', self.ids), ('jabjob_state', '=', 'pending')])
+        for job in jobs:
+            try:
+                job.with_context(jabjob_skip_verify=True).action_jabjob_publish()
+            except UserError:
+                job.jabjob_state = 'draft'
+
+    def action_jabjob_reject_verification(self):
+        self.sudo().write({'jabjob_verify_state': 'rejected'})
+        self.env['hr.job'].sudo().search([('employer_id', 'in', self.ids), ('jabjob_state', '=', 'pending')]).write(
+            {'jabjob_state': 'draft'})
 
     def action_jabjob_unverify(self):
         self.jabjob_set_verified(False)

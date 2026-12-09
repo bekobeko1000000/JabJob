@@ -757,7 +757,7 @@ def _rule_profile(env, text):
         if any(w and w in low for w in words):
             out['job_titles'].append(role.name)
     out['job_titles'] = out['job_titles'][:3]
-    for m in re.finditer(r'\b(?:worked|work|working)\s+(?:as\s+(?:an?\s+)?)?([a-z ]{3,30}?)\s+(?:at|in|for)\s+([A-Z][\w&\' ]{1,30})',
+    for m in re.finditer(r'\b(?:worked|work|working)\s+(?:as\s+(?:an?\s+)?)?([a-z ]{3,30}?)\s+(?:at|in|for)\s+([A-Z][\w&\']*(?:\s+[A-Z][\w&\']*){0,3})',
                          text or ''):
         out['experiences'].append({'title': m.group(1).strip().title(), 'company': m.group(2).strip(),
                                    'is_current': m.group(0).lower().startswith(('work ', 'working'))})

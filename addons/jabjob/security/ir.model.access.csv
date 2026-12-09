@@ -42,3 +42,6 @@ access_jabjob_category_recruiter,jabjob.category recruiter,model_jabjob_category
 access_jabjob_candidate_experience_recruiter,jabjob.candidate.experience recruiter,model_jabjob_candidate_experience,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_candidate_education_recruiter,jabjob.candidate.education recruiter,model_jabjob_candidate_education,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_category_user,jabjob.category user,model_jabjob_category,base.group_user,1,0,0,0
+access_jabjob_scorecard_recruiter,jabjob.scorecard recruiter,model_jabjob_scorecard,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_label_recruiter,jabjob.label recruiter,model_jabjob_label,hr_recruitment.group_hr_recruitment_user,1,1,1,1
+access_jabjob_follow_recruiter,jabjob.follow recruiter,model_jabjob_follow,hr_recruitment.group_hr_recruitment_user,1,1,1,1

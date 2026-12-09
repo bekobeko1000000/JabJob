@@ -71,15 +71,17 @@ class JabjobPublicApi(http.Controller):
 
     @route('/public/jobs', auth='public')
     @api
-    def jobs(self, q='', role_id=None, area_id=None, city=None, availability=None, limit=30, offset=0, **_kw):
+    def jobs(self, q='', role_id=None, area_id=None, city=None, availability=None, limit=30, offset=0,
+             category_id=None, career_level=None, workplace=None, years=None, posted_within=None, quick=None,
+             education_level=None, pay_min=None, sort=None, employer_id=None, **_kw):
         """Open jobs to browse and search. For a signed-in candidate, jobs for their roles and
         area come first and say whether they already applied."""
         domain = [('is_jabjob', '=', True), ('jabjob_state', '=', 'published')]
         q = (q or '').strip()
         if q:
-            domain += ['|', '|', '|', '|', ('name', 'ilike', q), ('jabjob_role_id.name', 'ilike', q),
-                       ('employer_id.name', 'ilike', q), ('area_id.name', 'ilike', q),
-                       ('area_id.city', 'ilike', q)]
+            domain += ['|', '|', '|', '|', '|', ('name', 'ilike', q), ('jabjob_role_id.name', 'ilike', q),
+                       '&', ('employer_id.name', 'ilike', q), ('confidential', '=', False),
+                       ('area_id.name', 'ilike', q), ('area_id.city', 'ilike', q), ('category_id.name', 'ilike', q)]
         if role_id:
             domain.append(('jabjob_role_id', '=', int(role_id)))
         if area_id:
@@ -87,8 +89,36 @@ class JabjobPublicApi(http.Controller):
         if city:
             domain.append(('area_id.city', '=', city))
         if availability:
-            domain.append(('availability', '=', availability))
-        jobs = request.env['hr.job'].sudo().search(domain, order='create_date desc, id desc', limit=500)
+            domain.append(('availability', 'in', availability.split(',')))
+        if category_id:
+            domain.append(('category_id', 'in', [int(c) for c in str(category_id).split(',') if c.isdigit()]))
+        if career_level:
+            domain.append(('career_level', 'in', career_level.split(',') + [False]))
+        if workplace:
+            domain.append(('workplace', 'in', workplace.split(',')))
+        if education_level:
+            domain.append(('education_level', 'in', education_level.split(',') + [False]))
+        if years not in (None, ''):
+            domain += ['|', ('years_min', '=', 0), ('years_min', '<=', int(years))]
+        if pay_min:
+            domain.append(('pay_max', '>=', float(pay_min)))
+            domain.append(('hide_pay', '=', False))
+        if employer_id:
+            domain += [('employer_id', '=', int(employer_id)), ('confidential', '=', False)]
+        quick = set((quick or '').split(','))
+        days = {'today': 1, '3d': 3, 'week': 7, 'month': 30}.get(posted_within or ('today' if 'today' in quick else ''))
+        if days:
+            from datetime import timedelta
+            domain.append(('jabjob_published_date', '>=', fields.Datetime.now() - timedelta(days=days)))
+        if 'remote' in quick:
+            domain.append(('workplace', 'in', ['remote', 'hybrid']))
+        jobs = request.env['hr.job'].sudo().search(domain, order='jabjob_published_date desc, id desc', limit=500)
+        if 'few' in quick:
+            jobs = jobs.filtered(lambda j: j.applicant_count_public() < 10)
+        if 'near' in quick and current_role() == 'candidate':
+            me = request.env['jabjob.candidate'].sudo().search([('user_id', '=', request.env.user.id)], limit=1)
+            if me.area_id:
+                jobs = jobs.filtered(lambda j: j.area_id.city == me.area_id.city or j.workplace == 'remote')
         cand = None
         if current_role() == 'candidate':
             cand = request.env['jabjob.candidate'].sudo().search([('user_id', '=', request.env.user.id)], limit=1)
@@ -102,7 +132,7 @@ class JabjobPublicApi(http.Controller):
         saved = set(cand.saved_job_ids.job_id.ids) if cand else set()
 
         # best matches first in steps of 10 points, newest first within a step
-        ranked = sorted(jobs, key=lambda j: -(scores.get(j.id, 0) // 10))
+        ranked = list(jobs) if sort == 'newest' else sorted(jobs, key=lambda j: -(scores.get(j.id, 0) // 10))
         limit, offset = min(int(limit or 30), 100), int(offset or 0)
         out = []
         for job in ranked[offset:offset + limit]:

@@ -46,7 +46,8 @@ class TalentMark(models.Model):
     _uniq = models.Constraint('unique(org_id, candidate_id)', 'One mark per candidate and company.')
 
     @api.model
-    def search_pool(self, org, role_id=None, area_id=None, lang_code=None, availability=None, limit=20):
+    def search_pool(self, org, role_id=None, area_id=None, lang_code=None, availability=None, limit=20,
+                    filters=None):
         """Candidates with a published Vesume that this company has not swiped yet.
         Featured first, then the newest Vesumes."""
         marked = self.search([('org_id', '=', org.id)]).candidate_id
@@ -60,6 +61,8 @@ class TalentMark(models.Model):
             domain.append(('language_line_ids.language_id.code', '=', lang_code))
         if availability:
             domain.append(('availability', '=', availability))
+        domain += talent_filter_domain(filters or {})
+        domain.append(('job_status', '!=', 'not_looking'))
         Candidate = self.env['jabjob.candidate']
         total = Candidate.search_count(domain)
         now = fields.Datetime.now()
@@ -67,3 +70,52 @@ class TalentMark(models.Model):
         rest = Candidate.search(domain + [('id', 'not in', featured.ids)], order='write_date desc',
                                 limit=max(0, limit - len(featured)))
         return total, featured | rest
+
+
+def talent_filter_domain(f):
+    """Extra talent search / applicant filters (all optional). Keys: category_id, career_level,
+    years_min, years_max, education_level (minimum), pay_max, lang_level (with lang_code), city,
+    job_status, licence, has_car, clips (has proof clips), workplace, age_min, age_max, nationality_id."""
+    from .catalog import CAREER_LEVEL, EDUCATION_LEVEL, EDUCATION_RANK, LEVEL_RANK
+    d = []
+    def num(key):
+        try:
+            return int(float(f.get(key))) if f.get(key) not in (None, '') else None
+        except (TypeError, ValueError):
+            return None
+    if num('category_id'):
+        d.append(('category_ids', 'in', [num('category_id')]))
+    if f.get('career_level') in dict(CAREER_LEVEL):
+        d.append(('career_level', '=', f['career_level']))
+    if num('years_min') is not None:
+        d.append(('years_experience', '>=', num('years_min')))
+    if num('years_max') is not None:
+        d.append(('years_experience', '<=', num('years_max')))
+    if f.get('education_level') in dict(EDUCATION_LEVEL):
+        ok = [k for k, r in EDUCATION_RANK.items() if r >= EDUCATION_RANK[f['education_level']]]
+        d.append(('education_level', 'in', ok))
+    if num('pay_max'):
+        d += ['|', ('pay_min', '=', 0), ('pay_min', '<=', num('pay_max'))]
+    if f.get('lang_code') and f.get('lang_level') in LEVEL_RANK:
+        ok = [k for k, r in LEVEL_RANK.items() if r >= LEVEL_RANK[f['lang_level']]]
+        d += [('language_line_ids.language_id.code', '=', f['lang_code']), ('language_line_ids.level', 'in', ok)]
+    if f.get('city'):
+        d.append(('area_id.city', '=', f['city']))
+    if f.get('job_status') in ('active', 'open'):
+        d.append(('job_status', '=', f['job_status']))
+    if f.get('licence'):
+        d.append(('driving_licence', '=', True))
+    if f.get('has_car'):
+        d.append(('has_car', '=', True))
+    if f.get('clips'):
+        d += [('video_ids.kind', '=', 'clip'), ('video_ids.state', '=', 'published')]
+    if f.get('workplace') in ('onsite', 'hybrid', 'remote'):
+        d.append(('workplace', 'in', [f['workplace'], 'any', False]))
+    this_year = fields.Date.today().year
+    if num('age_min'):
+        d.append(('birth_year', '<=', this_year - num('age_min')))
+    if num('age_max'):
+        d += [('birth_year', '!=', 0), ('birth_year', '>=', this_year - num('age_max'))]
+    if num('nationality_id'):
+        d.append(('nationality_id', '=', num('nationality_id')))
+    return d

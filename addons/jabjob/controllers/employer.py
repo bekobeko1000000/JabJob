@@ -37,6 +37,40 @@ def _with_contact(app, data):
     return data
 
 
+def filter_applicants(apps, args):
+    """Filters inside one job's applicants (same keys as talent search, plus answered, min_match,
+    min_score, label_id, sort)."""
+    from ..models.talent import talent_filter_domain
+    args = dict(args or {})
+    domain = talent_filter_domain(args)
+    if args.get('area_id'):
+        domain.append(('area_id', '=', int(args['area_id'])))
+    if args.get('availability'):
+        domain.append(('availability', '=', args['availability']))
+    if domain:
+        ok = request.env['jabjob.candidate'].sudo().with_context(active_test=False).search(
+            domain + [('id', 'in', apps.jabjob_candidate_id.ids)])
+        apps = apps.filtered(lambda a: a.jabjob_candidate_id in ok)
+    if args.get('answered'):
+        apps = apps.filtered('answers_date')
+    if args.get('min_match'):
+        apps = apps.filtered(lambda a: (a.match_score or 0) >= int(args['min_match']))
+    if args.get('label_id'):
+        apps = apps.filtered(lambda a: int(args['label_id']) in a.jabjob_label_ids.ids)
+    if args.get('min_score'):
+        Card = request.env['jabjob.scorecard'].sudo()
+        apps = apps.filtered(lambda a: (Card.summary(a.scorecard_ids)['average'] or 0) >= float(args['min_score']))
+    sort = args.get('sort')
+    if sort == 'newest':
+        apps = apps.sorted('create_date', reverse=True)
+    elif sort == 'match':
+        apps = apps.sorted(lambda a: a.match_score or 0, reverse=True)
+    elif sort == 'score':
+        apps = apps.sorted(lambda a: (sum(a.scorecard_ids.mapped('overall')) / len(a.scorecard_ids))
+                           if a.scorecard_ids else 0, reverse=True)
+    return apps
+
+
 class JabjobEmployerApi(http.Controller):
 
     # -- jobs and conversational creation (E1, E2) ---------------------
@@ -275,7 +309,72 @@ class JabjobEmployerApi(http.Controller):
         statuses = set((status or '').split(',')) - {''}
         if statuses:
             apps = apps.filtered(lambda a: a.jabjob_status in statuses)
-        return {'applicants': [_with_contact(a, a.to_api_employer()) for a in apps]}
+        apps = filter_applicants(apps, kw)
+        return {'applicants': [_with_contact(a, a.to_api_employer()) for a in apps], 'total': len(apps)}
+
+    # -- team scorecards and labels -------------------------------------
+    @route('/employer/applicants/<int:app_id>/scorecard', methods=['POST'])
+    @api
+    def scorecard(self, app_id):
+        """Each team member scores a candidate once (and can change it). Viewers can score too."""
+        app = employer_applicant(app_id)
+        data = body()
+
+        def score(key, required=False):
+            try:
+                val = int(data.get(key) or 0)
+            except (TypeError, ValueError):
+                val = 0
+            if required and not 1 <= val <= 5:
+                raise ApiError('Give an overall score from 1 to 5.')
+            return val if 1 <= val <= 5 else 0
+        vals = {'overall': score('overall', True), 'communication': score('communication'),
+                'skills': score('skills'), 'fit': score('fit'),
+                'recommend': data.get('recommend') if data.get('recommend') in ('yes', 'maybe', 'no') else False,
+                'note': str(data.get('note') or '').strip()[:2000] or False}
+        Card = request.env['jabjob.scorecard'].sudo()
+        card = Card.search([('applicant_id', '=', app.id), ('user_id', '=', request.env.user.id)], limit=1)
+        if card:
+            card.write(vals)
+        else:
+            Card.create(dict(vals, applicant_id=app.id, user_id=request.env.user.id))
+        return {'applicant': _with_contact(app, app.to_api_employer())}
+
+    @route('/employer/labels')
+    @api
+    def labels(self):
+        org = employer_org()
+        return {'labels': request.env['jabjob.label'].sudo().search([('org_id', '=', org.id)]).to_api()}
+
+    @route('/employer/labels', methods=['POST'])
+    @api
+    def label_create(self):
+        org = employer_org()
+        data = body()
+        name = str(data.get('name') or '').strip()[:30]
+        if not name:
+            raise ApiError('Name the label.')
+        Label = request.env['jabjob.label'].sudo()
+        label = Label.search([('org_id', '=', org.id), ('name', '=ilike', name)], limit=1) or Label.create(
+            {'org_id': org.id, 'name': name, 'color': int(data.get('color') or 0) % 12})
+        return {'label': label.to_api()[0]}
+
+    @route('/employer/labels/<int:label_id>/delete', methods=['POST'])
+    @api
+    def label_delete(self, label_id):
+        org = employer_org()
+        request.env['jabjob.label'].sudo().search([('id', '=', label_id), ('org_id', '=', org.id)]).unlink()
+        return {'ok': True}
+
+    @route('/employer/applicants/<int:app_id>/labels', methods=['POST'])
+    @api
+    def applicant_labels(self, app_id):
+        app = employer_applicant(app_id)
+        org = app.job_id.employer_id
+        labels = request.env['jabjob.label'].sudo().search(
+            [('id', 'in', to_ids(body().get('label_ids'))), ('org_id', '=', org.id)])
+        app.jabjob_label_ids = [(6, 0, labels.ids)]
+        return {'applicant': _with_contact(app, app.to_api_employer())}
 
     @route('/employer/jobs/<int:job_id>/questions/send', methods=['POST'])
     @api
@@ -344,7 +443,8 @@ class JabjobEmployerApi(http.Controller):
         app = employer_applicant(app_id)
         if not app.active:
             raise ApiError('This candidate is no longer in the running.')
-        app.jabjob_decide(bool(body().get('hired')))
+        data = body()
+        app.jabjob_decide(bool(data.get('hired')), reason=data.get('reason'))
         return {'applicant': _with_contact(app, app.to_api_employer())}
 
     @route('/employer/bulk/reject', methods=['POST'])
@@ -355,7 +455,7 @@ class JabjobEmployerApi(http.Controller):
         apps = request.env['hr.applicant'].sudo()
         for app_id in ids:
             apps |= employer_applicant(app_id)
-        apps.filtered('active').jabjob_reject()
+        apps.filtered('active').jabjob_reject(reason=body().get('reason'))
         return {'rejected': apps.ids}
 
     def _job_apps(self, job, ids):

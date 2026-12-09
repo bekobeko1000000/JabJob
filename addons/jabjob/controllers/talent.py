@@ -19,11 +19,13 @@ class JabjobTalentApi(http.Controller):
 
     @route('/employer/talent')
     @api
-    def search(self, role_id=None, area_id=None, lang=None, availability=None, job_id=None, **_kw):
+    def search(self, role_id=None, area_id=None, lang=None, availability=None, job_id=None, **kw):
         org = employer_org()
         job = employer_job(job_id) if job_id else None
+        filters = dict(kw, lang_code=lang)
         total, cands = request.env['jabjob.talent.mark'].sudo().search_pool(
-            org, role_id=role_id, area_id=area_id, lang_code=lang, availability=availability, limit=20)
+            org, role_id=role_id, area_id=area_id, lang_code=lang, availability=availability, limit=20,
+            filters=filters)
         return {'total': total, 'cards': _cards(cands, job)}
 
     @route('/employer/talent/swipe', methods=['POST'])

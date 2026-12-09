@@ -56,6 +56,18 @@
                             <field name="availability"/>
                             <field name="start_date"/>
                             <field name="experience"/>
+                            <field name="career_level"/>
+                            <field name="years_experience"/>
+                            <field name="job_titles"/>
+                            <field name="category_ids" widget="many2many_tags"/>
+                            <field name="workplace"/>
+                            <field name="job_status"/>
+                            <field name="education_level"/>
+                            <field name="birth_year"/>
+                            <field name="nationality_id"/>
+                            <field name="military_status"/>
+                            <field name="driving_licence"/>
+                            <field name="has_car"/>
                             <label for="pay_min" string="Expected pay"/>
                             <div class="o_row">
                                 <field name="pay_min"/> - <field name="pay_max"/>
@@ -71,6 +83,20 @@
                                     <field name="language_id"/>
                                     <field name="level"/>
                                     <field name="ai_level"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Work history" name="work_history">
+                            <field name="experience_ids">
+                                <list editable="bottom">
+                                    <field name="title"/><field name="company"/><field name="date_start"/>
+                                    <field name="date_end"/><field name="is_current"/><field name="video_id"/>
+                                </list>
+                            </field>
+                            <field name="education_ids">
+                                <list editable="bottom">
+                                    <field name="level"/><field name="school"/><field name="field_of_study"/>
+                                    <field name="year"/>
                                 </list>
                             </field>
                         </page>
