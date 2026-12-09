@@ -1,0 +1,67 @@
+name: iOS submit for review
+# Creates (or updates) an App Store version, attaches an uploaded build, sets "What's New"
+# and submits it to App Review with release on approval. Listing texts come from store/metadata.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'App Store version, e.g. 1.0.1'
+        required: true
+      build_number:
+        description: 'Build number already uploaded to App Store Connect, e.g. 14.1'
+        required: true
+      notes_en:
+        description: "What's New (English)"
+        required: true
+        default: 'Fixes the app closing at launch on iOS 16 and 17.'
+      notes_ar:
+        description: "What's New (Arabic)"
+        required: true
+        default: 'إصلاح إغلاق التطبيق عند الفتح على iOS 16 و17.'
+
+jobs:
+  submit:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: gem install fastlane --no-document
+      - name: Metadata with What's New
+        env:
+          NOTES_EN: ${{ inputs.notes_en }}
+          NOTES_AR: ${{ inputs.notes_ar }}
+        run: |
+          set -e
+          M=fl/ios/metadata
+          mkdir -p $M
+          cp -r store/metadata/apple/en-US store/metadata/apple/ar-SA $M/
+          printf '%s\n' "$NOTES_EN" > $M/en-US/release_notes.txt
+          printf '%s\n' "$NOTES_AR" > $M/ar-SA/release_notes.txt
+          echo "2026 Superior Business Solutions Middle East LLC" > $M/copyright.txt
+          echo "BUSINESS" > $M/primary_category.txt
+          echo "PRODUCTIVITY" > $M/secondary_category.txt
+      - name: Submit to App Review
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          json.dump({"key_id": os.environ["KEY_ID"], "issuer_id": os.environ["ISSUER_ID"],
+                     "key": os.environ["KEY_P8"], "in_house": False},
+                    open(os.path.join(os.environ["RUNNER_TEMP"], "asc.json"), "w"))
+          PY
+          touch Deliverfile
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" \
+            --app_identifier com.jabjob.app --platform ios \
+            --app_version "${{ inputs.version }}" --build_number "${{ inputs.build_number }}" \
+            --metadata_path fl/ios/metadata --skip_screenshots true \
+            --skip_binary_upload true --force true --ignore_language_directory_validation true \
+            --submit_for_review true --automatic_release true --run_precheck_before_submit false \
+            --precheck_include_in_app_purchases false \
+            --submission_information '{"add_id_info_uses_idfa": false}'
+          rm -f "$RUNNER_TEMP/asc.json"
