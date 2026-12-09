@@ -45,11 +45,19 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO build | tail -20
           ls "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/"
+      - name: SwiftUICore must be weak-linked (exists only on iOS 18+)
+        working-directory: web/ios/App
+        run: |
+          BIN="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app/App"
+          otool -L "$BIN"
+          if otool -L "$BIN" | grep SwiftUICore | grep -vq '(weak)'; then echo "::error::SwiftUICore is strongly linked; the app will not open on iOS 16/17"; exit 1; fi
+          echo "::notice::$(otool -L "$BIN" | grep -E 'SwiftUI' | tr -s ' ' | tr '\n' ';')"
       - name: Launch on iOS 16 and the newest iOS
         working-directory: web/ios/App
         shell: bash {0}
         run: |
           set -x
+          FAIL=0
           xcrun simctl list runtimes
           xcrun simctl list devicetypes | grep -i iphone | head -20
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
@@ -68,6 +76,7 @@ jobs:
             else
               CRASH=$(ls -t ~/Library/Logs/DiagnosticReports/App* ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
               echo "::error::iOS $V: app is not running after launch"
+              FAIL=1
               if [ -n "$CRASH" ]; then
                 echo "== crash report $CRASH"; head -c 20000 "$CRASH"
                 grep -E '"exception"|termination|EXC_|dyld|Symbol not found|Library not loaded|Referenced from|reason' "$CRASH" | head -15 | while read -r l; do echo "::error::iOS $V: ${l:0:900}"; done
@@ -78,3 +87,4 @@ jobs:
             fi
             xcrun simctl shutdown "$DEV" || true
           done
+          exit $FAIL
