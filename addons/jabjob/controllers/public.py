@@ -15,11 +15,15 @@ def _can_view_video(video):
     user = request.env.user
     if role == 'staff':
         return True
+    if video.kind == 'job':
+        job = video.job_id
+        return job.jabjob_state == 'published' or (
+            role == 'employer' and job.employer_id == user.partner_id.commercial_partner_id)
     if video.candidate_id.user_id == user:
         return True
     if role == 'employer':
         org = user.partner_id.commercial_partner_id
-        if video.kind == 'vesume' and video.state == 'published':
+        if video.kind in ('vesume', 'clip') and video.state == 'published':
             return True
         if video.kind == 'reply' and video.applicant_id.job_id.employer_id == org and video.sent_date:
             return True
@@ -31,8 +35,13 @@ def _can_view_video(video):
 def _public_job(job):
     data = job.to_api()
     data['open'] = job.jabjob_state == 'published'
-    if not (job.pay_min or job.pay_max):
+    if not (job.pay_min or job.pay_max) or job.hide_pay:
         data.pop('pay', None)
+    if job.confidential:
+        data['employer'] = None
+    count = job.applicant_count_public()
+    data['applicants'] = count
+    data['label'] = 'first' if count == 0 else 'few' if count < 10 else None
     return data
 
 
@@ -104,7 +113,8 @@ class JabjobPublicApi(http.Controller):
             data['saved'] = job.id in saved
             data['employer_verified'] = bool(job.employer_id.jabjob_verified)
             data['employer_top'] = bool(job.employer_id.jabjob_top_employer)
-            data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None
+            data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' \
+                if job.employer_id.image_128 and not job.confidential else None
             out.append(data)
         return {'jobs': out, 'total': len(jobs)}
 
@@ -191,7 +201,11 @@ class JabjobPublicApi(http.Controller):
     @api
     def upload(self, video_id, **kw):
         video = request.env['jabjob.video'].sudo().browse(video_id).exists()
-        if not video or video.candidate_id.user_id != request.env.user or video.state == 'deleted':
+        if video and video.kind == 'job':
+            owner_ok = video.job_id.employer_id == request.env.user.partner_id.commercial_partner_id
+        else:
+            owner_ok = bool(video) and video.candidate_id.user_id == request.env.user
+        if not video or not owner_ok or video.state == 'deleted':
             raise NotFound()
         if video.storage_backend != 'local':
             raise ApiError('Upload this video to object storage.')

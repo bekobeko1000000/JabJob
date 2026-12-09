@@ -31,7 +31,8 @@ class JabjobVideo(models.Model):
     _order = 'create_date desc'
 
     name = fields.Char(compute='_compute_name', store=True)
-    kind = fields.Selection([('vesume', 'Vesume'), ('reply', 'Video reply')], required=True, index=True)
+    kind = fields.Selection([('vesume', 'Vesume'), ('reply', 'Video reply'), ('clip', 'Proof clip'),
+                             ('job', 'Job video')], required=True, index=True)
     state = fields.Selection([
         ('draft', 'Waiting for upload'),
         ('uploaded', 'Ready to review'),
@@ -39,7 +40,16 @@ class JabjobVideo(models.Model):
         ('hidden', 'Hidden by moderation'),
         ('deleted', 'Deleted'),
     ], default='draft', required=True, index=True)
-    candidate_id = fields.Many2one('jabjob.candidate', required=True, ondelete='cascade', index=True)
+    candidate_id = fields.Many2one('jabjob.candidate', ondelete='cascade', index=True,
+                                   help='Owner of a Vesume, reply or clip (empty for a job video).')
+    # Proof clips: a short video that backs one claim on the profile
+    clip_type = fields.Selection([('language', 'Language'), ('skill', 'Skill'), ('experience', 'Past job'),
+                                  ('other', 'Other')])
+    clip_language_id = fields.Many2one('jabjob.language', ondelete='set null')
+    clip_skill_id = fields.Many2one('jabjob.skill', ondelete='set null')
+    clip_label = fields.Char(help='What the clip shows, e.g. "French" or "Latte art".')
+    # Job video: the hiring manager presents the job (kind = job)
+    job_id = fields.Many2one('hr.job', ondelete='cascade', index=True)
     role_id = fields.Many2one('jabjob.role', help='Role this Vesume was recorded for.')
     applicant_id = fields.Many2one('hr.applicant', ondelete='cascade', index=True,
                                    help='Application this reply answers.')
@@ -95,6 +105,10 @@ class JabjobVideo(models.Model):
         for v in self:
             if v.kind == 'vesume':
                 v.name = f"Vesume - {v.candidate_id.name or ''} - {v.role_id.name or ''}"
+            elif v.kind == 'clip':
+                v.name = f"Clip - {v.candidate_id.name or ''} - {v.clip_label or v.clip_type or ''}"
+            elif v.kind == 'job':
+                v.name = f"Job video - {v.job_id.name or ''}"
             else:
                 v.name = f"Reply - {v.candidate_id.name or ''} - {(v.question_text or '')[:40]}"
 
@@ -105,7 +119,8 @@ class JabjobVideo(models.Model):
         for v in self:
             if not v.storage_key:
                 ext = 'mp4' if (v.mime_type or '').endswith('mp4') else 'webm'
-                v.storage_key = f"{v.kind}/{v.candidate_id.id}/{uuid.uuid4().hex}.{ext}"
+                owner = v.candidate_id.id if v.candidate_id else f'job{v.job_id.id}'
+                v.storage_key = f"{v.kind}/{owner}/{uuid.uuid4().hex}.{ext}"
 
     def upload_instructions(self):
         """Where the browser should send the video bytes."""
@@ -269,7 +284,7 @@ class JabjobVideo(models.Model):
 
     def action_publish(self):
         for v in self:
-            if v.kind != 'vesume':
+            if v.kind == 'reply':
                 raise UserError('Only a Vesume is published. Video replies are sent with the application.')
             if v.state not in ('uploaded', 'published'):
                 raise UserError('Upload the video before publishing it.')
@@ -320,6 +335,10 @@ class JabjobVideo(models.Model):
             'role': self.role_id and {'id': self.role_id.id, 'name': self.role_id.name} or None,
             'question': self.question_text,
             'question_id': self.question_id.id or None,
+            'clip': self.kind == 'clip' and {
+                'type': self.clip_type, 'label': self.clip_label or '',
+                'language_id': self.clip_language_id.id or None, 'language_code': self.clip_language_id.code or None,
+                'skill_id': self.clip_skill_id.id or None} or None,
             'duration': self.duration,
             'play_url': self.play_url() if self.state in ('uploaded', 'published') else None,
             'thumb_url': self.thumb_url() if self.state in ('uploaded', 'published') else None,

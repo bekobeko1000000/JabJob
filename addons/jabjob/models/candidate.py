@@ -2,7 +2,8 @@ import secrets
 
 from odoo import api, fields, models
 
-from .catalog import AVAILABILITY, EXPERIENCE, GENDER, LANGUAGE_LEVELS, PAY_PERIOD
+from .catalog import (AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, GENDER, JOB_STATUS,
+                      LANGUAGE_LEVELS, MILITARY_STATUS, PAY_PERIOD, WORKPLACE)
 
 
 class JabjobCandidate(models.Model):
@@ -29,6 +30,27 @@ class JabjobCandidate(models.Model):
     pay_max = fields.Float('Expected pay to')
     pay_period = fields.Selection(PAY_PERIOD, default='month')
     currency_id = fields.Many2one('res.currency', default=lambda s: s.env.company.currency_id)
+    hide_pay = fields.Boolean('Hide expected pay from employers')
+
+    # Career interests (what Wuzzuf asks too; filled by hand or confirmed from the Vesume)
+    career_level = fields.Selection(CAREER_LEVEL)
+    years_experience = fields.Integer('Years of experience')
+    job_titles = fields.Char(help='Job titles the candidate wants, comma separated.')
+    category_ids = fields.Many2many('jabjob.category', string='Job categories')
+    job_type_ids = fields.Char('Job types', help='Comma-separated availability keys the candidate is open to.')
+    workplace = fields.Selection(WORKPLACE + [('any', 'Any')], default='any')
+    job_status = fields.Selection(JOB_STATUS, default='active', required=True,
+                                  help='Not looking hides the candidate from employer talent search.')
+    # Background
+    education_level = fields.Selection(EDUCATION_LEVEL)
+    experience_ids = fields.One2many('jabjob.candidate.experience', 'candidate_id', string='Work history')
+    education_ids = fields.One2many('jabjob.candidate.education', 'candidate_id', string='Education')
+    # Personal facts employers in Egypt commonly filter on (all optional)
+    birth_year = fields.Integer()
+    nationality_id = fields.Many2one('res.country', string='Nationality')
+    military_status = fields.Selection(MILITARY_STATUS, help='Egypt, men only.')
+    driving_licence = fields.Boolean()
+    has_car = fields.Boolean('Has a car')
 
     # Casting attributes: only used when a job's role is a casting role.
     gender = fields.Selection(GENDER)
@@ -124,9 +146,26 @@ class JabjobCandidate(models.Model):
             'availability': candidate.availability,
             'start_date': fields.Date.to_string(candidate.start_date) if candidate.start_date else None,
             'experience': candidate.experience,
-            'pay': {'min': candidate.pay_min, 'max': candidate.pay_max, 'period': candidate.pay_period,
-                    'currency': candidate.currency_id.name},
+            'pay': None if candidate.hide_pay else {
+                'min': candidate.pay_min, 'max': candidate.pay_max, 'period': candidate.pay_period,
+                'currency': candidate.currency_id.name},
             'vesume': vesume.to_api() if vesume else None,
+            'career_level': candidate.career_level or None,
+            'years_experience': candidate.years_experience or None,
+            'job_titles': [t.strip() for t in (candidate.job_titles or '').split(',') if t.strip()],
+            'categories': [c.name for c in candidate.category_ids],
+            'workplace': candidate.workplace or 'any',
+            'job_status': candidate.job_status,
+            'education_level': candidate.education_level or None,
+            'experiences': candidate.experience_ids.to_api(),
+            'educations': candidate.education_ids.to_api(),
+            'age': (fields.Date.today().year - candidate.birth_year) if candidate.birth_year else None,
+            'nationality': candidate.nationality_id.name or None,
+            'military_status': candidate.military_status or None,
+            'driving_licence': candidate.driving_licence,
+            'has_car': candidate.has_car,
+            'clips': [v.to_api() for v in candidate.video_ids.filtered(
+                lambda v: v.kind == 'clip' and v.state == 'published')],
             'featured': candidate.jabjob_is_featured(),
             'headline': candidate.headline or '',
         }
@@ -153,3 +192,45 @@ class JabjobCandidateLanguage(models.Model):
                                 help='Spoken level suggested by the communication check. A hint only.')
 
     _lang_uniq = models.Constraint('unique(candidate_id, language_id)', 'Each language once per candidate.')
+
+
+class JabjobCandidateExperience(models.Model):
+    """A past or current job. Can carry a short video ("what I did there")."""
+    _name = 'jabjob.candidate.experience'
+    _description = 'Candidate work history'
+    _order = 'is_current desc, date_start desc, id desc'
+
+    candidate_id = fields.Many2one('jabjob.candidate', required=True, ondelete='cascade', index=True)
+    title = fields.Char(required=True)
+    company = fields.Char()
+    category_id = fields.Many2one('jabjob.category')
+    date_start = fields.Date()
+    date_end = fields.Date()
+    is_current = fields.Boolean('I work here now')
+    summary = fields.Char(help='One line about what you did.')
+    video_id = fields.Many2one('jabjob.video', ondelete='set null', help='Proof clip about this job.')
+
+    def to_api(self):
+        return [{'id': e.id, 'title': e.title, 'company': e.company or '',
+                 'category_id': e.category_id.id or None, 'category': e.category_id.name or None,
+                 'date_start': fields.Date.to_string(e.date_start) if e.date_start else None,
+                 'date_end': fields.Date.to_string(e.date_end) if e.date_end else None,
+                 'is_current': e.is_current, 'summary': e.summary or '',
+                 'video': e.video_id.to_api() if e.video_id and e.video_id.state == 'published' else None}
+                for e in self]
+
+
+class JabjobCandidateEducation(models.Model):
+    _name = 'jabjob.candidate.education'
+    _description = 'Candidate education'
+    _order = 'year desc, id desc'
+
+    candidate_id = fields.Many2one('jabjob.candidate', required=True, ondelete='cascade', index=True)
+    level = fields.Selection(EDUCATION_LEVEL, required=True, default='bachelor')
+    school = fields.Char('School or university')
+    field_of_study = fields.Char()
+    year = fields.Integer('Graduation year')
+
+    def to_api(self):
+        return [{'id': e.id, 'level': e.level, 'school': e.school or '', 'field': e.field_of_study or '',
+                 'year': e.year or None} for e in self]

@@ -3,6 +3,30 @@ skills, languages, areas, plans). Loaded on every module update by
 jabjob.role._jabjob_load_arabic(); the app shows them when used in Arabic."""
 
 AR = {
+    # job categories
+    'cat_customer_service': {'name': 'خدمة العملاء / كول سنتر'},
+    'cat_hospitality': {'name': 'الفنادق والضيافة'},
+    'cat_food_beverage': {'name': 'المطاعم والكافيهات'},
+    'cat_retail': {'name': 'المحلات والتجزئة'},
+    'cat_sales': {'name': 'المبيعات وتطوير الأعمال'},
+    'cat_real_estate': {'name': 'العقارات'},
+    'cat_healthcare': {'name': 'الصحة والطب'},
+    'cat_admin': {'name': 'الإدارة والسكرتارية'},
+    'cat_accounting': {'name': 'الحسابات والمالية'},
+    'cat_marketing': {'name': 'التسويق والعلاقات العامة'},
+    'cat_media': {'name': 'الإعلام والفنون والترفيه'},
+    'cat_events': {'name': 'الإيفنتات والترويج'},
+    'cat_education': {'name': 'التعليم والتدريس'},
+    'cat_it': {'name': 'البرمجة وتكنولوجيا المعلومات'},
+    'cat_engineering': {'name': 'الهندسة والمقاولات'},
+    'cat_logistics': {'name': 'اللوجستيات والتوصيل والسواقين'},
+    'cat_manufacturing': {'name': 'التصنيع والإنتاج'},
+    'cat_hr': {'name': 'الموارد البشرية'},
+    'cat_design': {'name': 'التصميم والإبداع'},
+    'cat_beauty': {'name': 'التجميل واللياقة'},
+    'cat_security': {'name': 'الأمن وخدمات المنشآت'},
+    'cat_legal': {'name': 'القانون'},
+    'cat_other': {'name': 'أخرى'},
     # skills
     'skill_medical_front_desk': {'name': 'استقبال عيادات'},
     'skill_front_desk': {'name': 'استقبال'},
@@ -126,3 +150,6 @@ AR = {
     'plan_free': {'name': 'مجانية'}, 'plan_starter': {'name': 'البداية'}, 'plan_basic': {'name': 'الأساسية'},
     'plan_growth': {'name': 'النمو'}, 'plan_business': {'name': 'الأعمال'}, 'plan_enterprise': {'name': 'الشركات'},
 }
+
+# Role template -> job category (set on every module update)
+ROLE_CATEGORY = {'role_receptionist': 'cat_hospitality', 'role_guest_relations': 'cat_hospitality', 'role_medical_receptionist': 'cat_healthcare', 'role_call_centre': 'cat_customer_service', 'role_call_centre_euro': 'cat_customer_service', 'role_customer_service': 'cat_customer_service', 'role_telesales': 'cat_sales', 'role_real_estate': 'cat_real_estate', 'role_sales_associate': 'cat_retail', 'role_cashier': 'cat_retail', 'role_waiter': 'cat_food_beverage', 'role_barista': 'cat_food_beverage', 'role_promoter': 'cat_events', 'role_event_host': 'cat_events', 'role_actor': 'cat_media'}

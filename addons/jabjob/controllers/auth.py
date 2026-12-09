@@ -5,6 +5,13 @@ from odoo import fields, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
+from ..models.catalog import (AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, JOB_STATUS, MILITARY_STATUS,
+                              WORKPLACE)
+
+# Nationalities offered in the profile (MENA first; anything else is "Other")
+COUNTRY_CODES = ['EG', 'AE', 'SA', 'SD', 'SY', 'JO', 'LB', 'PS', 'IQ', 'YE', 'LY', 'TN', 'MA', 'DZ', 'KW',
+                 'QA', 'BH', 'OM', 'PH', 'IN', 'PK', 'GB', 'US', 'FR', 'DE', 'IT', 'ES', 'RU', 'UA', 'TR']
+
 from .common import ApiError, api, body, current_role, route
 from ..models.otp import normalise_phone, otp_channel
 
@@ -196,15 +203,23 @@ class JabjobAuth(http.Controller):
         roles = env['jabjob.role'].sudo().search([])
         return {
             'roles': [{'id': r.id, 'name': r.name, 'is_casting': r.is_casting,
-                       'vesume_prompt': r.vesume_prompt or '',
+                       'vesume_prompt': r.vesume_prompt or '', 'category_id': r.category_id.id or None,
                        'skill_ids': r.skill_ids.ids} for r in roles],
+            'categories': [{'id': c.id, 'name': c.name} for c in env['jabjob.category'].sudo().search([])],
+            'countries': [{'id': c.id, 'name': c.name, 'code': c.code} for c in env['res.country'].sudo().search(
+                [('code', 'in', COUNTRY_CODES)])],
             'skills': [{'id': s.id, 'name': s.name} for s in env['jabjob.skill'].sudo().search([])],
             'languages': [{'id': l.id, 'name': l.name, 'code': l.code}
                           for l in env['jabjob.language'].sudo().search([])],
             'areas': [{'id': a.id, 'name': a.display_name, 'city': a.city, 'city_name': a.city_label()}
                       for a in env['jabjob.area'].sudo().search([])],
             'levels': ['basic', 'conversational', 'fluent', 'native'],
-            'availability': ['full_time', 'part_time', 'shifts', 'event_days'],
+            'availability': [k for k, _l in AVAILABILITY],
+            'career_levels': [k for k, _l in CAREER_LEVEL],
+            'workplaces': [k for k, _l in WORKPLACE],
+            'education_levels': [k for k, _l in EDUCATION_LEVEL],
+            'job_statuses': [k for k, _l in JOB_STATUS],
+            'military_statuses': [k for k, _l in MILITARY_STATUS],
             'experience': ['none', 'lt1', '1to3', '3plus'],
             'pay_periods': ['month', 'day', 'event'],
         }

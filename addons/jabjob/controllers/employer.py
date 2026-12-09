@@ -7,6 +7,7 @@ from odoo.http import request
 
 from .common import (ApiError, api, body, employer_applicant, employer_job, employer_org, reader_lang, route,
                      to_ids)
+from ..models.catalog import AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, PAY_PERIOD, WORKPLACE
 from ..services import ai
 
 
@@ -88,7 +89,42 @@ class JabjobEmployerApi(http.Controller):
             if key in data:
                 vals[key] = data[key] or False
         if data.get('title'):
-            vals['name'] = data['title']
+            vals['name'] = str(data['title']).strip()[:120]
+        env = request.env
+        if 'category_id' in data:
+            vals['category_id'] = env['jabjob.category'].sudo().browse(int(data['category_id'] or 0)).exists().id or False
+        if 'role_id' in data:
+            vals['jabjob_role_id'] = env['jabjob.role'].sudo().browse(int(data['role_id'] or 0)).exists().id or False
+        if 'area_id' in data:
+            vals['area_id'] = env['jabjob.area'].sudo().browse(int(data['area_id'] or 0)).exists().id or False
+        for key, options in (('career_level', CAREER_LEVEL), ('education_level', EDUCATION_LEVEL),
+                             ('workplace', WORKPLACE), ('availability', AVAILABILITY), ('min_experience', EXPERIENCE),
+                             ('pay_period', PAY_PERIOD)):
+            if key in data:
+                vals[key] = data[key] if data[key] in dict(options) else False
+        for key in ('years_min', 'years_max'):
+            if key in data:
+                vals[key] = max(0, min(int(data[key] or 0), 40))
+        for key in ('pay_min', 'pay_max'):
+            if key in data:
+                vals[key] = max(0.0, float(data[key] or 0))
+        for key in ('benefits', 'requirements'):
+            if key in data:
+                items = data[key] if isinstance(data[key], list) else str(data[key] or '').splitlines()
+                vals[key] = '\n'.join(str(i).strip()[:120] for i in items if str(i).strip())[:3000] or False
+        if 'description' in data:
+            vals['description'] = str(data['description'] or '')[:6000] or False
+        for key in ('confidential', 'hide_pay'):
+            if key in data:
+                vals[key] = bool(data[key])
+        for key in ('close_date', 'start_by'):
+            if key in data:
+                try:
+                    vals[key] = fields.Date.to_date(data[key]) if data[key] else False
+                except ValueError as exc:
+                    raise ApiError('Use a date like 2027-01-31.') from exc
+        if 'skill_ids' in data:
+            vals['jabjob_skill_ids'] = [(6, 0, env['jabjob.skill'].sudo().browse(to_ids(data['skill_ids'])).exists().ids)]
         for key in ('headcount', 'radius_km', 'reply_deadline_hours'):
             if key in data:
                 vals[key] = max(1, int(data[key] or 1))
@@ -100,7 +136,16 @@ class JabjobEmployerApi(http.Controller):
                 vals['casting_age_min'] = int(casting['age_min'] or 0)
             if 'age_max' in casting:
                 vals['casting_age_max'] = int(casting['age_max'] or 0)
+        if 'headcount' in vals:
+            vals['no_of_recruitment'] = vals['headcount']
         job.write(vals)
+        if 'languages' in data:
+            job.language_req_ids.unlink()
+            for item in data['languages'] or []:
+                lang = env['jabjob.language'].sudo().browse(int(item.get('language_id') or 0)).exists()
+                if lang and item.get('min_level') in ('basic', 'conversational', 'fluent', 'native'):
+                    env['jabjob.job.language'].sudo().create(
+                        {'job_id': job.id, 'language_id': lang.id, 'min_level': item['min_level']})
         if 'questions' in data:
             texts = [q.strip() for q in data['questions'] or [] if isinstance(q, str) and q.strip()]
             if not texts:
@@ -108,6 +153,59 @@ class JabjobEmployerApi(http.Controller):
             job.question_ids.unlink()
             for i, text in enumerate(texts[:5]):
                 request.env['jabjob.job.question'].sudo().create({'job_id': job.id, 'sequence': i, 'text': text})
+        return {'job': _job_detail(job)}
+
+    @route('/employer/jobs/<int:job_id>/duplicate', methods=['POST'])
+    @api
+    def duplicate(self, job_id):
+        """Post the same job again: a new draft with the same card and questions."""
+        job = employer_job(job_id)
+        new = job.sudo().copy({'name': job.name, 'jabjob_state': 'draft', 'employer_user_id': request.env.user.id,
+                               'close_date': False, 'job_video_id': job.job_video_id.id})
+        for q in job.question_ids:
+            q.copy({'job_id': new.id})
+        for lang in job.language_req_ids:
+            lang.copy({'job_id': new.id})
+        return {'job': _job_detail(new)}
+
+    # -- job video (the hiring manager presents the job) ---------------
+    @route('/employer/jobs/<int:job_id>/video', methods=['POST'])
+    @api
+    def job_video_create(self, job_id):
+        job = employer_job(job_id)
+        data = body()
+        video = request.env['jabjob.video'].sudo().create({
+            'kind': 'job', 'job_id': job.id, 'language_code': (data.get('language_code') or 'en')[:5],
+            'mime_type': (data.get('mime_type') or 'video/webm').split(';')[0], 'script': data.get('script') or False})
+        return {'video': video.to_api(for_candidate=True), 'upload': video.upload_instructions()}
+
+    @route('/employer/jobs/<int:job_id>/video/<int:video_id>/complete', methods=['POST'])
+    @api
+    def job_video_complete(self, job_id, video_id):
+        job = employer_job(job_id)
+        video = request.env['jabjob.video'].sudo().browse(video_id).exists()
+        if not video or video.job_id != job or video.kind != 'job' or video.state == 'deleted':
+            raise NotFound()
+        duration = float(body().get('duration') or 0)
+        if duration > 95:
+            raise ApiError('Job videos can be up to 90 seconds.')
+        video.mark_uploaded(duration=duration)
+        video.action_publish()
+        old = job.job_video_id
+        job.job_video_id = video
+        if old and old != video and not request.env['hr.job'].sudo().search_count(
+                [('job_video_id', '=', old.id), ('id', '!=', job.id)]):
+            old.action_delete()
+        return {'job': _job_detail(job)}
+
+    @route('/employer/jobs/<int:job_id>/video/delete', methods=['POST'])
+    @api
+    def job_video_delete(self, job_id):
+        job = employer_job(job_id)
+        old = job.job_video_id
+        job.job_video_id = False
+        if old and not request.env['hr.job'].sudo().search_count([('job_video_id', '=', old.id)]):
+            old.action_delete()
         return {'job': _job_detail(job)}
 
     @route('/employer/jobs/<int:job_id>/publish', methods=['POST'])

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Job categories (all industries). Role templates are linked to them by jabjob.category._jabjob_link_roles(). -->
+<odoo>
+    <data noupdate="1">
+        <record id="cat_customer_service" model="jabjob.category"><field name="name">Customer Service / Call Centre</field><field name="sequence">10</field></record>
+        <record id="cat_hospitality" model="jabjob.category"><field name="name">Hospitality / Hotels</field><field name="sequence">20</field></record>
+        <record id="cat_food_beverage" model="jabjob.category"><field name="name">Food and Beverage</field><field name="sequence">30</field></record>
+        <record id="cat_retail" model="jabjob.category"><field name="name">Retail / Shops</field><field name="sequence">40</field></record>
+        <record id="cat_sales" model="jabjob.category"><field name="name">Sales / Business Development</field><field name="sequence">50</field></record>
+        <record id="cat_real_estate" model="jabjob.category"><field name="name">Real Estate</field><field name="sequence">60</field></record>
+        <record id="cat_healthcare" model="jabjob.category"><field name="name">Healthcare / Medical</field><field name="sequence">70</field></record>
+        <record id="cat_admin" model="jabjob.category"><field name="name">Administration / Office</field><field name="sequence">80</field></record>
+        <record id="cat_accounting" model="jabjob.category"><field name="name">Accounting / Finance</field><field name="sequence">90</field></record>
+        <record id="cat_marketing" model="jabjob.category"><field name="name">Marketing / PR / Advertising</field><field name="sequence">100</field></record>
+        <record id="cat_media" model="jabjob.category"><field name="name">Media / Arts / Entertainment</field><field name="sequence">110</field></record>
+        <record id="cat_events" model="jabjob.category"><field name="name">Events / Promotions</field><field name="sequence">120</field></record>
+        <record id="cat_education" model="jabjob.category"><field name="name">Education / Teaching</field><field name="sequence">130</field></record>
+        <record id="cat_it" model="jabjob.category"><field name="name">IT / Software Development</field><field name="sequence">140</field></record>
+        <record id="cat_engineering" model="jabjob.category"><field name="name">Engineering / Construction</field><field name="sequence">150</field></record>
+        <record id="cat_logistics" model="jabjob.category"><field name="name">Logistics / Supply Chain / Drivers</field><field name="sequence">160</field></record>
+        <record id="cat_manufacturing" model="jabjob.category"><field name="name">Manufacturing / Production</field><field name="sequence">170</field></record>
+        <record id="cat_hr" model="jabjob.category"><field name="name">Human Resources</field><field name="sequence">180</field></record>
+        <record id="cat_design" model="jabjob.category"><field name="name">Design / Creative</field><field name="sequence">190</field></record>
+        <record id="cat_beauty" model="jabjob.category"><field name="name">Beauty / Fitness / Wellness</field><field name="sequence">200</field></record>
+        <record id="cat_security" model="jabjob.category"><field name="name">Security / Facility Services</field><field name="sequence">210</field></record>
+        <record id="cat_legal" model="jabjob.category"><field name="name">Legal</field><field name="sequence">220</field></record>
+        <record id="cat_other" model="jabjob.category"><field name="name">Other</field><field name="sequence">230</field></record>
+    </data>
+    <function model="jabjob.category" name="_jabjob_link_roles"/>
+</odoo>

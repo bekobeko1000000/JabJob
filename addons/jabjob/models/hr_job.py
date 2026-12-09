@@ -3,7 +3,8 @@ import secrets
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .catalog import AVAILABILITY, EXPERIENCE, GENDER, LANGUAGE_LEVELS, PAY_PERIOD
+from .catalog import (AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, GENDER, LANGUAGE_LEVELS,
+                      PAY_PERIOD, WORKPLACE)
 
 
 class HrJob(models.Model):
@@ -36,6 +37,21 @@ class HrJob(models.Model):
     question_ids = fields.One2many('jabjob.job.question', 'job_id', string='Video reply questions')
     reply_deadline_hours = fields.Integer(default=72)
 
+    # Richer job card (Wuzzuf-level data), all optional
+    category_id = fields.Many2one('jabjob.category', string='Category', index=True)
+    career_level = fields.Selection(CAREER_LEVEL)
+    education_level = fields.Selection(EDUCATION_LEVEL, string='Minimum education')
+    workplace = fields.Selection(WORKPLACE, default='onsite')
+    years_min = fields.Integer('Years of experience from')
+    years_max = fields.Integer('Years of experience to')
+    benefits = fields.Text(help='One benefit per line, e.g. "Medical insurance".')
+    requirements = fields.Text(help='One requirement per line.')
+    hide_pay = fields.Boolean('Hide pay from candidates')
+    confidential = fields.Boolean(help='Hide the company name and logo on the job.')
+    close_date = fields.Date('Applications close on', help='The job closes by itself after this day.')
+    job_video_id = fields.Many2one('jabjob.video', string='Job video', ondelete='set null',
+                                   help='The hiring manager presents the job (30 to 60 seconds).')
+
     # Casting guardrail
     is_casting = fields.Boolean(related='jabjob_role_id.is_casting', store=True)
     casting_approved = fields.Boolean(
@@ -58,8 +74,8 @@ class HrJob(models.Model):
 
     def action_jabjob_publish(self):
         for job in self:
-            if not job.jabjob_role_id:
-                raise UserError('Pick a role before publishing.')
+            if not job.jabjob_role_id and not job.category_id:
+                raise UserError('Pick a role or a category before publishing.')
             if not job.question_ids:
                 raise UserError('Add at least one video reply question.')
             vals = {'jabjob_state': 'published'}
@@ -74,6 +90,19 @@ class HrJob(models.Model):
     def action_jabjob_close(self):
         self.write({'jabjob_state': 'closed'})
 
+    @api.model
+    def _cron_close_expired(self):
+        """Close open jobs whose closing date has passed."""
+        self.sudo().search([('is_jabjob', '=', True), ('jabjob_state', '=', 'published'),
+                            ('close_date', '!=', False),
+                            ('close_date', '<', fields.Date.context_today(self))]).action_jabjob_close()
+
+    def applicant_count_public(self):
+        """How many people applied (shown as "Be the first" / "Few applicants")."""
+        self.ensure_one()
+        return self.env['hr.applicant'].sudo().with_context(active_test=False).search_count(
+            [('job_id', '=', self.id), ('jabjob_origin', '=', 'applied')])
+
     def action_approve_casting(self):
         self.write({'casting_approved': True})
 
@@ -84,6 +113,20 @@ class HrJob(models.Model):
             'title': self.name,
             'state': self.jabjob_state,
             'employer': self.employer_id.name,
+            'confidential': self.confidential,
+            'category': self.category_id and {'id': self.category_id.id, 'name': self.category_id.name} or None,
+            'career_level': self.career_level or None,
+            'education_level': self.education_level or None,
+            'workplace': self.workplace or 'onsite',
+            'years_min': self.years_min or None,
+            'years_max': self.years_max or None,
+            'benefits': [b.strip() for b in (self.benefits or '').splitlines() if b.strip()],
+            'requirements': [b.strip() for b in (self.requirements or '').splitlines() if b.strip()],
+            'hide_pay': self.hide_pay,
+            'close_date': fields.Date.to_string(self.close_date) if self.close_date else None,
+            'posted': fields.Datetime.to_string(self.jabjob_published_date) if self.jabjob_published_date else None,
+            'job_video': self.job_video_id.to_api() if self.job_video_id and self.job_video_id.state in (
+                'uploaded', 'published') else None,
             'role': self.jabjob_role_id and {'id': self.jabjob_role_id.id, 'name': self.jabjob_role_id.name,
                                              'is_casting': self.jabjob_role_id.is_casting} or None,
             'skills': [{'id': s.id, 'name': s.name} for s in self.jabjob_skill_ids],
