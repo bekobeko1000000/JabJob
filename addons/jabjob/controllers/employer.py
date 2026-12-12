@@ -32,7 +32,7 @@ def _job_detail(job):
 
 def _with_contact(app, data):
     """Contact details only once the employer invites to round 2."""
-    if app.jabjob_status in ('round2', 'hired'):
+    if app.jabjob_status in ('round2', 'offer', 'hired'):
         data['contact'] = {'phone': app.partner_id.phone, 'name': app.partner_name}
     return data
 
@@ -267,9 +267,20 @@ class JabjobEmployerApi(http.Controller):
         lang_ctx = {'lang': reader_lang()} if reader_lang() else {}
         Candidate = request.env['jabjob.candidate'].sudo().with_context(**lang_ctx)
         cards = []
+        apps = request.env['hr.applicant'].sudo().with_context(active_test=False).search(
+            [('job_id', '=', job.id), ('jabjob_candidate_id', 'in', [r[0].id for r in rows])])
+        by_cand = {a.jabjob_candidate_id.id: a for a in apps}
+        invited = set(request.env['jabjob.job.invite'].sudo().search(
+            [('job_id', '=', job.id), ('candidate_id', 'in', [r[0].id for r in rows])]).candidate_id.ids)
         for cand, _score, _reasons, applied in rows:
             card = Candidate.card_for_employer(cand.with_context(**lang_ctx), job.with_context(**lang_ctx))
             card['applied'] = applied
+            app = by_cand.get(cand.id)
+            card['super'] = bool(app and app.jabjob_super)
+            card['invited'] = cand.id in invited
+            # past answers to this job's questions: one more story on the card
+            card['answers'] = [dict(v.to_api(), question=v.question_id.text or '') for v in (
+                app.reply_video_ids.filtered(lambda v: v.state == 'published') if app else [])]
             cards.append(card)
         # "Seen by the employer" on the candidate's application timeline (first look only)
         if cards:
@@ -288,7 +299,12 @@ class JabjobEmployerApi(http.Controller):
             raise NotFound()
         swipe, app = request.env['jabjob.swipe'].sudo().do_swipe(
             job, cand, data.get('direction'), request.env.user)
-        return {'swipe_id': swipe.id, 'applicant_id': app.id if app else None, 'direction': swipe.direction}
+        request.env['jabjob.vesume.view'].log(job.employer_id, cand, job=job, source='deck')
+        # "It's a match": the employer said yes to someone who had applied (or was invited and applied)
+        match = bool(swipe.direction == 'right' and app and not swipe.created_applicant
+                     and app.jabjob_origin == 'applied')
+        return {'swipe_id': swipe.id, 'applicant_id': app.id if app else None, 'direction': swipe.direction,
+                'match': match}
 
     @route('/employer/jobs/<int:job_id>/undo', methods=['POST'])
     @api

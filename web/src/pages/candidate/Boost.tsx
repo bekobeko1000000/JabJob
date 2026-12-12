@@ -7,13 +7,13 @@ import { hidePlanSales } from '../../native';
 import { PageSkeleton, localTime } from '../../components/ui';
 
 interface BoostInfo {
-  offer: { price: number; days: number; currency: string };
+  offer: { price: number; days: number; currency: string; free?: boolean };
   online_payment: boolean;
   featured_until: string | null;
   payment: { state: 'pending' | 'paid' | 'failed' | 'refunded'; error: string | null } | null;
 }
 
-// Candidates can pay to be shown first to employers (website only: app stores require their own billing).
+// Candidates are shown first to employers: free for now (one tap); when sold, paid on the website only.
 export default function Boost() {
   const { t, lang } = useI18n();
   const [params] = useSearchParams();
@@ -35,6 +35,10 @@ export default function Boost() {
       const out = await api<{ checkout_url: string }>('/candidate/boost/checkout', {});
       location.href = out.checkout_url;
     } catch (e) { setError((e as ApiError).message); setBusy(false); }
+  };
+  const activate = async () => {
+    setBusy(true); setError('');
+    try { await api('/candidate/boost/free', {}); await load(); } catch (e) { setError((e as ApiError).message); } finally { setBusy(false); }
   };
   const onSale = d.offer.price > 0 && d.online_payment && !hidePlanSales();
   return (
@@ -59,7 +63,13 @@ export default function Boost() {
         <div className="list-row"><span className="row-icon info"><Eye size={19} /></span><span className="row-main"><span className="row-title">{t('boost_b2')}</span></span></div>
         <div className="list-row"><span className="row-icon good"><CheckCircle2 size={19} /></span><span className="row-main"><span className="row-title">{t('boost_b3')}</span></span></div>
       </div>
-      {onSale ? (
+      {d.offer.free ? (
+        d.featured_until ? <p className="muted small center">{t('boost_free_note')}</p> : (
+          <button className="btn primary block boost-buy" disabled={busy} onClick={activate}>
+            {t('boost_free_btn').replace('{days}', String(d.offer.days))}
+          </button>
+        )
+      ) : onSale ? (
         <button className="btn primary block boost-buy" disabled={busy} onClick={buy}>
           {(d.featured_until ? t('boost_extend') : t('boost_buy'))
             .replace('{price}', `${d.offer.price} ${d.offer.currency}`).replace('{days}', String(d.offer.days))}

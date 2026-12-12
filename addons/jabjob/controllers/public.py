@@ -42,6 +42,8 @@ def _public_job(job):
     else:
         job.employer_id.jabjob_ensure_slug()
         data['employer_slug'] = job.employer_id.jabjob_slug
+        # workplace photos for the job card (swipe deck background, story taps)
+        data['covers'] = [p['url'] for p in job.employer_id.jabjob_photo_ids[:4].to_api()]
     count = job.applicant_count_public()
     data['applicants'] = count
     data['label'] = 'first' if count == 0 else 'few' if count < 10 else None

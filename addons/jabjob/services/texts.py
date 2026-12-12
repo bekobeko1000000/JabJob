@@ -172,3 +172,70 @@ def when(dt, lang='en', now=None):
     else:
         date = local.strftime('%a %-d %b')
     return text('on_at', lang, date=date, time=time)
+
+
+# Closing the hire, email and connector messages (Wuzzuf gaps, Dec 2026).
+TEXTS.update({
+    'offer': {
+        'en': '{employer} sent you a job offer for {job}: {pay}, starting {start}. Open JabJob to accept or decline.',
+        'ar': '{employer} بعتلك عرض شغل لوظيفة {job}: {pay}، البداية {start}. افتح JabJob واقبل أو اعتذر.',
+    },
+    'offer_accepted': {
+        'en': '{name} accepted your offer for {job}. They are now marked as hired.',
+        'ar': '{name} وافق على عرضك لوظيفة {job}. اتسجل إنه اتعيّن.',
+    },
+    'offer_declined': {
+        'en': '{name} declined your offer for {job}. {note}',
+        'ar': '{name} اعتذر عن عرضك لوظيفة {job}. {note}',
+    },
+    'reschedule_asked': {
+        'en': '{name} cannot make the {job} interview {when} and asked for another time. {note}',
+        'ar': '{name} مش هيقدر يحضر مقابلة {job} {when} وطلب ميعاد تاني. {note}',
+    },
+    'odoo_pushed': {
+        'en': '{name} was added as an employee in your Odoo.',
+        'ar': '{name} اتضاف كموظف في Odoo بتاعك.',
+    },
+    'odoo_failed': {
+        'en': 'Could not add {name} to your Odoo: {error}',
+        'ar': 'ماقدرناش نضيف {name} على Odoo بتاعك: {error}',
+    },
+    'email_code_subject': {'en': 'Your JabJob code', 'ar': 'كود JabJob بتاعك'},
+    'email_code': {
+        'en': 'Your JabJob code is {code}. It expires in {minutes} minutes. If you did not ask for it, ignore this email.',
+        'ar': 'كود JabJob بتاعك {code}. صالح لمدة {minutes} دقايق. لو ماطلبتوش تجاهل الإيميل ده.',
+    },
+    'email_receipt_subject': {'en': 'JabJob receipt {ref}', 'ar': 'إيصال JabJob {ref}'},
+    'email_receipt': {
+        'en': 'Thank you for your payment. Receipt {ref}: {item}, {amount} {currency}, paid on {date}. '
+              'Company: {company}.',
+        'ar': 'شكراً على الدفع. إيصال {ref}: {item}، {amount} {currency}، اتدفع يوم {date}. الشركة: {company}.',
+    },
+    'email_open_app': {'en': 'Open JabJob', 'ar': 'افتح JabJob'},
+    'boost_free': {
+        'en': 'Your profile is featured until {until}: employers see you first. It is free for candidates.',
+        'ar': 'البروفايل بتاعك مميّز لحد {until}: أصحاب الشغل هيشوفوك الأول. مجاناً للمرشحين.',
+    },
+    'ttl_offer': {'en': 'You have a job offer', 'ar': 'عندك عرض شغل'},
+    'ttl_offer_accepted': {'en': 'Offer accepted', 'ar': 'العرض اتقبل'},
+    'ttl_offer_declined': {'en': 'Offer declined', 'ar': 'العرض اترفض'},
+    'ttl_reschedule_asked': {'en': 'Interview time change asked', 'ar': 'طلب تغيير ميعاد مقابلة'},
+    'ttl_odoo': {'en': 'Odoo', 'ar': 'Odoo'},
+    'pay_tbd': {'en': 'pay to be agreed', 'ar': 'المرتب يتفق عليه'},
+    'start_tbd': {'en': 'soon (date to be agreed)', 'ar': 'قريب (الميعاد يتفق عليه)'},
+})
+
+
+# Swipe-app moments (Tinder layout gaps, Dec 2026).
+TEXTS.update({
+    'super_apply': {
+        'en': '{name} super applied to {job}. They starred this job as their top pick.',
+        'ar': '{name} قدّم Super على {job}. اختار الوظيفة دي كأول اختيار ليه.',
+    },
+    'invite_accepted': {
+        'en': '{name} accepted your invitation and applied to {job}. It is a match.',
+        'ar': '{name} قبل دعوتك وقدّم على {job}. ده ماتش.',
+    },
+    'ttl_super_apply': {'en': 'Super apply', 'ar': 'تقديم Super'},
+    'ttl_invite_accepted': {'en': 'It is a match', 'ar': 'ده ماتش'},
+})

@@ -5,6 +5,7 @@ import { api, ApiError, resizeImage, serverUrl, type Verification } from '../../
 import { useAuth } from '../../auth';
 import { useI18n } from '../../i18n';
 import { Avatar, PageSkeleton, useToast } from '../../components/ui';
+import OdooConnect from '../../components/OdooConnect';
 
 export interface Company {
   id: number; name: string; slug: string; logo: string | null; about: string; industry: string; size: string;
@@ -134,6 +135,8 @@ export default function CompanyEdit() {
         )}
       </div>
       <input ref={photoInput} type="file" accept="image/*" hidden onChange={(e) => addPhoto(e.target.files?.[0])} />
+
+      {me?.team_role === 'owner' && <OdooConnect />}
     </div>
   );
 }

@@ -140,7 +140,16 @@ async function record(page, seconds) {
   await emp.waitForSelector('.swipe-card.top');
   if (!PHONE) await emp.setViewportSize({ width: 480, height: 900 });
   await emp.waitForTimeout(800);
+  // first visit: a one-time card explains the gestures
+  await emp.waitForSelector('.deck-help');
+  await shot(emp, '08a-employer-deck-help');
+  await emp.click('.deck-help button:has-text("Got it")');
   await shot(emp, '08-employer-swipe-deck');
+  await emp.click('button[aria-label="Filters"]');
+  await emp.waitForSelector('.sheet .deck-filter-list');
+  await emp.waitForTimeout(400);
+  await shot(emp, '08b-employer-deck-filters');
+  await emp.click('.sheet-foot .btn.primary');
   const topName = await emp.textContent('.swipe-card.top .card-info strong');
   // swipe until Sara is on top: left on others, right on Sara
   for (let i = 0; i < 20; i++) {
@@ -150,11 +159,26 @@ async function record(page, seconds) {
     await emp.click('.round.no');
     await emp.waitForTimeout(400);
   }
+  // Sara applied and the employer said yes: it's a match
+  await emp.waitForSelector('.match-screen');
   await emp.waitForTimeout(500);
-  await emp.click('a[aria-label="Shortlist"]');
+  await shot(emp, '08c-employer-its-a-match');
+  await emp.click('.match-screen button:has-text("Send video questions")');
   await emp.waitForSelector('.applicant');
   await emp.click('button:has-text("Send video questions")');
   await emp.waitForSelector('text=Questions sent');
+
+  // Candidate sees the match once on Home, then "Interested in you"
+  await cand.goto(`${BASE}/me`);
+  await cand.waitForSelector('.match-screen');
+  await cand.waitForTimeout(500);
+  await shot(cand, '08d-candidate-its-a-match');
+  await cand.click('.match-screen button:has-text("Keep looking")');
+  await cand.click('.interested-tile');
+  await cand.waitForSelector('.interested .segmented');
+  await cand.click('.interested .segmented button:has-text("Matches")');
+  await cand.waitForSelector('.interested .list-row');
+  await shot(cand, '08e-candidate-interested');
 
   // Candidate answers 3 questions with retakes
   await cand.goto(`${BASE}/me/applications`);
@@ -228,8 +252,23 @@ async function record(page, seconds) {
   // Employer hires
   await emp.click('.tab:has-text("Round 2")');
   await emp.waitForSelector('.applicant:has-text("Hotel lobby")');
-  await emp.click(".applicant button.btn.primary:has-text(\"Hire\")");
-  await emp.waitForSelector('text=hired.');
+  // Employer sends a job offer; the candidate accepts it and is hired
+  await emp.click('.applicant button.btn.primary:has-text("Make offer")');
+  await emp.waitForSelector('.sheet:has-text("Offer to")');
+  await emp.waitForTimeout(400);
+  await emp.fill('.sheet input[type="number"]', '10500');
+  await emp.fill('.sheet input[type="date"]', '2027-01-10');
+  await emp.locator('.sheet label:has-text("Where") input').fill('Marina Hotel, staff entrance');
+  await shot(emp, '11b-employer-offer-sheet');
+  await emp.click('.sheet button:has-text("Send offer")');
+  await emp.waitForSelector('.applicant:has-text("Waiting for their answer")');
+  await shot(emp, '11c-employer-offer-sent');
+  await cand.goto(`${BASE}/me/applications`);
+  await cand.click('.app-card-head:has-text("Marina Hotel Test")');
+  await cand.waitForSelector('.offer-card');
+  await shot(cand, '11d-candidate-offer');
+  await cand.click('.offer-card button:has-text("Accept offer")');
+  await cand.waitForSelector('text=Congratulations');
   await cand.goto(`${BASE}/me/applications`);
   await cand.waitForSelector('.s-hired');
   await shot(cand, '12-candidate-hired');

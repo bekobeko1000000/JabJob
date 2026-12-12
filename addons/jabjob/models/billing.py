@@ -185,10 +185,33 @@ class JabjobPayment(models.Model):
 
     @api.model
     def boost_offer(self):
-        """Price and length of the featured-candidate boost (deploy/.env); price 0 = not sold."""
-        return {'price': float(os.environ.get('JABJOB_BOOST_PRICE') or 0),
+        """Price and length of the featured-candidate boost (deploy/.env).
+
+        Candidates use JabJob free for now (Adel, Dec 2026): unless JABJOB_CANDIDATES_FREE=0, the boost
+        is free and turned on with one tap. With JABJOB_CANDIDATES_FREE=0, JABJOB_BOOST_PRICE sets the
+        price (0 = not sold)."""
+        free = os.environ.get('JABJOB_CANDIDATES_FREE', '1').strip() != '0'
+        return {'price': 0.0 if free else float(os.environ.get('JABJOB_BOOST_PRICE') or 0),
+                'free': free,
                 'days': int(os.environ.get('JABJOB_BOOST_DAYS') or 30),
                 'currency': (os.environ.get('JABJOB_BOOST_CURRENCY') or 'EGP').strip()}
+
+    @api.model
+    def activate_free_boost(self, candidate, user):
+        """One tap, no payment: featured for the boost's days. Can be renewed once it has ended."""
+        offer = self.boost_offer()
+        if not offer['free']:
+            raise UserError('The featured boost is paid.')
+        if candidate.jabjob_is_featured():
+            raise UserError('Your profile is already featured.')
+        if not candidate.vesume_ids.filtered(lambda v: v.state == 'published'):
+            raise UserError('Publish a Vesume first, so employers have something to watch.')
+        candidate.featured_until = fields.Datetime.now() + timedelta(days=offer['days'])
+        self.env['jabjob.notification'].notify(
+            user.partner_id, 'payment',
+            texts.text('boost_free', texts.lang_of(user.partner_id),
+                       until=fields.Date.to_string(candidate.featured_until.date())), link='/me')
+        return candidate.featured_until
 
     @api.model
     def start_boost_checkout(self, candidate, user, base_url, app_url):
@@ -275,11 +298,39 @@ class JabjobPayment(models.Model):
                     pay.user_id.partner_id, 'payment',
                     texts.text('payment', texts.lang_of(pay.user_id.partner_id), plan=pay.plan_id.name,
                                until=fields.Date.to_string(sub.date_end.date())))
+            pay.email_receipt()
         elif not obj.get('pending'):
             reason = 'Amount does not match' if success else (
                 (obj.get('data') or {}).get('message') or 'Payment declined')
             pay.write({'state': 'failed', 'paymob_transaction_id': txn, 'error': str(reason)[:250]})
         return pay
+
+    def email_receipt(self, to=None):
+        """Email the receipt to the company: everyone on the team with a confirmed email (or ``to``)."""
+        from ..services import email as mailer
+        self.ensure_one()
+        if self.state != 'paid' or not self.employer_id:
+            return 0
+        org = self.employer_id
+        if to:
+            people = [(to, texts.lang_of(self.user_id.partner_id))]
+        else:
+            members = self.env['res.partner'].sudo().search([('id', 'child_of', org.id),
+                                                             ('jabjob_email_verified', '=', True)])
+            people = [(p.email, texts.lang_of(p)) for p in members if p.email]
+        sent = 0
+        for address, lang in people:
+            item = f'JabJob {self.plan_id.name or ""}, {self.months} month(s)'.replace(' ,', ',')
+            body = texts.text('email_receipt', lang, ref=self.reference, item=item,
+                              amount=f'{self.amount:,.2f}', currency=self.currency,
+                              date=fields.Date.to_string((self.paid_date or self.create_date).date()),
+                              company=org.name or '')
+            if self.vat_amount:
+                body += f' VAT: {self.vat_amount:,.2f} {self.currency}.'
+            sent += bool(mailer.send(self.env, address, texts.text('email_receipt_subject', lang, ref=self.reference),
+                                     body, link='/employer/plan',
+                                     button=texts.text('email_open_app', lang)))
+        return sent
 
     def to_api(self):
         self.ensure_one()

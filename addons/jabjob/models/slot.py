@@ -1,6 +1,9 @@
+import re
+import secrets
 from datetime import timedelta
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 from ..services import texts
 
@@ -16,7 +19,9 @@ class JabjobSlot(models.Model):
     start = fields.Datetime(required=True)
     duration_minutes = fields.Integer(default=30)
     mode = fields.Selection([('in_person', 'In person'), ('video', 'Video call')], default='in_person', required=True)
-    location = fields.Char(help='Address or video call link.')
+    location = fields.Char(help='Address, or for a video call the employer\'s own meeting link (optional).')
+    meeting_url = fields.Char('Video call link', help='Made automatically for video calls when the employer '
+                                                      'gives no link of their own (a free Jitsi Meet room).')
     applicant_id = fields.Many2one('hr.applicant', ondelete='set null', index=True)
     event_id = fields.Many2one('calendar.event', ondelete='set null')
     reminded_day = fields.Boolean(help='Reminder sent the day before.')
@@ -30,12 +35,27 @@ class JabjobSlot(models.Model):
             'duration_minutes': self.duration_minutes,
             'mode': self.mode,
             'location': self.location,
+            'meeting_url': self.meeting_url or None,
             'booked': bool(self.applicant_id),
         }
+
+    def _jj_meeting_url(self):
+        """The link both sides open for a video interview: the employer's own (Zoom, Meet, Teams) when the
+        location is a link, otherwise a private Jitsi Meet room that needs no account or app."""
+        self.ensure_one()
+        if self.mode != 'video':
+            return False
+        found = re.search(r'https?://\S+', self.location or '')
+        if found:
+            return found.group(0)
+        base = (__import__('os').environ.get('JABJOB_MEET_BASE') or 'https://meet.jit.si').rstrip('/')
+        return f'{base}/JabJob-{self.job_id.id}-{secrets.token_urlsafe(10).replace("_", "").replace("-", "")}'
 
     def book(self, applicant):
         self.ensure_one()
         job = self.job_id
+        if self.mode == 'video' and not self.meeting_url:
+            self.meeting_url = self._jj_meeting_url()
         partners = applicant.partner_id | (job.employer_user_id.partner_id if job.employer_user_id else self.env['res.partner'])
         event = self.env['calendar.event'].sudo().create({
             'name': f'Round 2: {applicant.partner_name} - {job.name}',
@@ -43,7 +63,8 @@ class JabjobSlot(models.Model):
             'stop': self.start + timedelta(minutes=self.duration_minutes or 30),
             'applicant_id': applicant.id,
             'partner_ids': [(6, 0, partners.ids)],
-            'location': self.location or '',
+            'location': self.meeting_url or self.location or '',
+            'videocall_location': self.meeting_url or False,
             'description': 'Video call' if self.mode == 'video' else 'In person interview',
         })
         self.write({'applicant_id': applicant.id, 'event_id': event.id})
@@ -51,7 +72,7 @@ class JabjobSlot(models.Model):
         self.env['jabjob.notification'].notify(
             applicant.partner_id, 'round2_booked',
             texts.text('round2_booked', lang, job=job.name,
-                       when=texts.when(self.start, lang), location=self.location or ''),
+                       when=texts.when(self.start, lang), location=self.meeting_url or self.location or ''),
             applicant=applicant)
         if job.employer_id:
             self.env['jabjob.inbox'].post_employer(
@@ -63,7 +84,23 @@ class JabjobSlot(models.Model):
         for slot in self:
             if slot.event_id:
                 slot.event_id.sudo().unlink()
-        self.write({'applicant_id': False, 'event_id': False})
+        self.write({'applicant_id': False, 'event_id': False, 'meeting_url': False,
+                    'reminded_day': False, 'reminded_soon': False})
+
+    def jabjob_ask_another_time(self, applicant, note=None):
+        """The candidate cannot make it: free the slot (they can pick another one or wait for new times)
+        and tell the employer team."""
+        self.ensure_one()
+        if self.applicant_id != applicant:
+            raise UserError('This interview is not booked by you.')
+        when = self.start
+        self.release()
+        org = self.job_id.employer_id
+        if org:
+            self.env['jabjob.inbox'].post_employer(
+                org, 'reschedule_asked', link='/employer/calendar', applicant=applicant, push=True,
+                values={'name': applicant.partner_name or '', 'job': self.job_id.name,
+                        'when': lambda lg: texts.when(when, lg), 'note': (note or '')[:300]})
 
     @api.model
     def _cron_reminders(self):
@@ -79,12 +116,13 @@ class JabjobSlot(models.Model):
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'interview_reminder',
                     texts.text('interview_reminder', lang, job=slot.job_id.name, when=texts.when(slot.start, lang),
-                               location=slot.location or ''), applicant=app)
+                               location=slot.meeting_url or slot.location or ''), applicant=app)
                 if slot.job_id.employer_id and flag == 'reminded_soon':
                     self.env['jabjob.inbox'].post_employer(
                         slot.job_id.employer_id, 'interview_reminder', link='/employer/calendar', applicant=app,
                         values={'job': f'{slot.job_id.name} ({app.partner_name})',
-                                'when': lambda lg, s=slot: texts.when(s.start, lg), 'location': slot.location or ''})
+                                'when': lambda lg, s=slot: texts.when(s.start, lg),
+                                'location': slot.meeting_url or slot.location or ''})
                 # the 2-hour reminder makes the day-before one pointless
                 slot.write({flag: True, 'reminded_day': True})
 
@@ -102,7 +140,7 @@ class JabjobSlot(models.Model):
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JabJob//Interviews//EN', 'METHOD:PUBLISH',
             'BEGIN:VEVENT', f'UID:jabjob-slot-{self.id}@jabjobs.com', f'DTSTAMP:{stamp(fields.Datetime.now())}',
             f'DTSTART:{stamp(self.start)}', f'DTEND:{stamp(end)}', f'SUMMARY:{esc(title)}',
-            f'LOCATION:{esc(self.location)}',
+            f'LOCATION:{esc(self.meeting_url or self.location)}',
             f'DESCRIPTION:{esc("Video call" if self.mode == "video" else "In person interview")} - JabJob',
             'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Interview in 1 hour', 'END:VALARM',
             'END:VEVENT', 'END:VCALENDAR',

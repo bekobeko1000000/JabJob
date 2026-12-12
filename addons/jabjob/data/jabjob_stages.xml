@@ -20,9 +20,13 @@
         <field name="name">Round 2 interview</field>
         <field name="sequence">105</field>
     </record>
+    <record id="stage_offer" model="hr.recruitment.stage">
+        <field name="name">Offer sent</field>
+        <field name="sequence">106</field>
+    </record>
     <record id="stage_hired" model="hr.recruitment.stage">
         <field name="name">Hired (JabJob)</field>
-        <field name="sequence">106</field>
+        <field name="sequence">107</field>
         <field name="hired_stage" eval="True"/>
         <field name="fold" eval="True"/>
     </record>

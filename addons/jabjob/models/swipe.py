@@ -15,7 +15,9 @@ class JabjobSwipe(models.Model):
     candidate_id = fields.Many2one('jabjob.candidate', required=True, ondelete='cascade', index=True)
     applicant_id = fields.Many2one('hr.applicant', ondelete='set null')
     user_id = fields.Many2one('res.users', required=True, default=lambda s: s.env.user)
-    direction = fields.Selection([('right', 'Right: shortlist'), ('left', 'Left: reject')], required=True)
+    direction = fields.Selection([('right', 'Right: shortlist'), ('left', 'Left: reject'),
+                                  ('invite', 'Star: invited to apply')], required=True)
+    invite_id = fields.Many2one('jabjob.job.invite', ondelete='set null')
     prev_stage_id = fields.Many2one('hr.recruitment.stage')
     prev_active = fields.Boolean()
     created_applicant = fields.Boolean()
@@ -23,7 +25,7 @@ class JabjobSwipe(models.Model):
 
     @api.model
     def do_swipe(self, job, candidate, direction, user):
-        if direction not in ('right', 'left'):
+        if direction not in ('right', 'left', 'invite'):
             raise UserError('Swipe right or left.')
         if job.jabjob_state != 'published':
             raise UserError('Publish the job before reviewing candidates.')
@@ -33,7 +35,11 @@ class JabjobSwipe(models.Model):
         if applicant:
             vals.update(applicant_id=applicant.id, prev_stage_id=applicant.stage_id.id,
                         prev_active=applicant.active)
-        if direction == 'right':
+        if direction == 'invite' and applicant:
+            direction = vals['direction'] = 'right'  # already applied: a star is a shortlist
+        if direction == 'invite':
+            vals['invite_id'] = self.env['jabjob.job.invite'].star(job, candidate, user).id
+        elif direction == 'right':
             if not applicant:
                 # Shortlisting someone who did not apply uses one of the plan's shortlists
                 self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock')
@@ -53,6 +59,8 @@ class JabjobSwipe(models.Model):
         if not swipe:
             raise UserError('Nothing to undo.')
         app = swipe.applicant_id.with_context(active_test=False)
+        if swipe.invite_id:
+            swipe.invite_id.filtered(lambda i: i.state == 'open').unlink()
         if swipe.created_applicant and app:
             app.unlink()
         elif app:

@@ -60,7 +60,7 @@ class JabjobOtp(models.Model):
         return hmac.new(secret.encode(), f'{phone}:{code}'.encode(), hashlib.sha256).hexdigest()
 
     @api.model
-    def issue(self, phone, ip=None, send=True, lang='en'):
+    def issue(self, phone, ip=None, send=True, lang='en', email=None):
         """Create a code for this phone and text it (send=False: test numbers, shown on screen).
 
         Limits keep SMS costs and abuse down: 5 codes an hour per phone, 20 per address, and
@@ -76,7 +76,7 @@ class JabjobOtp(models.Model):
                 raise UserError('Too many codes requested. Please wait a while and try again.')
             if ip and self.sudo().search_count([('ip', '=', ip)] + sent) >= OTP_MAX_PER_IP_HOUR:
                 raise UserError('Too many codes requested. Please wait a while and try again.')
-            countries = [c.strip().lstrip('+') for c in
+            countries = [] if email else [c.strip().lstrip('+') for c in
                          os.environ.get('JABJOB_SMS_COUNTRIES', '20,971').split(',') if c.strip()]
             if countries and not any(phone.startswith('+' + c) for c in countries):
                 raise UserError('JabJob is not available for phone numbers from this country yet.')
@@ -88,7 +88,12 @@ class JabjobOtp(models.Model):
             'ip': ip,
             'sent': bool(send),
         })
-        if send:
+        if send and email:
+            # Email sign-in: the code is keyed to the account's phone login but sent to its email.
+            from ..services import email as mailer
+            mailer.send(self.env, email, texts.text('email_code_subject', lang),
+                        texts.text('email_code', lang, code=code, minutes=OTP_TTL_MINUTES))
+        elif send:
             self.env['jabjob.notification'].notify(
                 None, 'otp', texts.text('otp', lang, code=code, minutes=OTP_TTL_MINUTES),
                 phone=phone, channel=otp_channel(), secret=code)

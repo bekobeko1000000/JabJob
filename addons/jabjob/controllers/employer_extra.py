@@ -12,7 +12,7 @@ from odoo.http import request
 from .candidate import set_photo
 from .common import ApiError, api, body, employer_applicant, employer_job, employer_org, route
 
-PIPELINE = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'hired', 'not_selected']
+PIPELINE = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'offer', 'hired', 'not_selected']
 
 
 def _app_base():
@@ -129,11 +129,13 @@ class JabjobEmployerExtraApi(http.Controller):
                 'new_applicants': len(apps.filtered(lambda a: a.create_date >= week)),
                 'to_review': len(to_review),
                 'shortlisted': len(active.filtered(lambda a: a.jabjob_status in (
-                    'shortlisted', 'answer_questions', 'answers_sent', 'round2'))),
+                    'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'offer'))),
                 'interviews': len(slots),
                 'hired': len(apps.filtered(lambda a: a.hired_date and a.hired_date >= now - timedelta(days=30))),
             },
             'todo': todo[:6],
+            'review_faces': [{'name': a.partner_name, 'photo': _photo(a.partner_id)}
+                             for a in to_review.sorted('create_date', reverse=True)[:4]],
             'interviews': [dict(s.to_api(), job=s.job_id.name, candidate=s.applicant_id.partner_name,
                                 applicant_id=s.applicant_id.id) for s in slots],
             'recent': [dict(_pipeline_card(a), job=a.job_id.name, job_id=a.job_id.id) for a in recent],
@@ -153,7 +155,7 @@ class JabjobEmployerExtraApi(http.Controller):
         apps = filter_applicants(apps, request.httprequest.args)
         cols = {k: [] for k in PIPELINE}
         for app in apps:
-            key = 'not_selected' if app.jabjob_status == 'withdrawn' else app.jabjob_status
+            key = 'not_selected' if app.jabjob_status in ('withdrawn', 'offer_declined') else app.jabjob_status
             cols.setdefault(key, []).append(_pipeline_card(app))
         return {
             'job': {'id': job.id, 'title': job.name, 'state': job.jabjob_state,
@@ -172,7 +174,7 @@ class JabjobEmployerExtraApi(http.Controller):
         status = app.jabjob_status
         if to == status:
             return {'card': _pipeline_card(app)}
-        if status in ('hired', 'not_selected'):
+        if status in ('hired', 'not_selected', 'withdrawn', 'offer_declined'):
             raise ApiError('This candidate is no longer in the running.')
         if status == 'sent' and to not in ('shortlisted', 'not_selected'):
             raise ApiError('Shortlist new applicants first.')
@@ -190,6 +192,9 @@ class JabjobEmployerExtraApi(http.Controller):
                         lambda s: not s.applicant_id and s.start > fields.Datetime.now()):
                     raise ApiError('Add interview slots first, so candidates can pick a time.', 400, 'no_slots')
                 app.jabjob_invite_round2()
+            elif to == 'offer':
+                # The board sends an offer with the job's pay; details can be edited on the shortlist.
+                app.jabjob_make_offer(pay=app.job_id.pay_max or app.job_id.pay_min or 0)
             elif to == 'hired':
                 app.jabjob_decide(True)
             elif to == 'not_selected':

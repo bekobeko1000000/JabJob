@@ -22,7 +22,10 @@ export function SlotPicker({ app, onBooked }: { app: Application; onBooked: () =
   return (
     <div className="action">
       {app.booked_slot ? (
-        <p className="success booked-line"><CalendarCheck size={16} /> {t('booked')}: {localTime(app.booked_slot.start, lang)} · {label(app.booked_slot.mode)} {app.booked_slot.location || ''}</p>
+        <p className="success booked-line"><CalendarCheck size={16} /> {t('booked')}: {localTime(app.booked_slot.start, lang)} · {label(app.booked_slot.mode)}{' '}
+          {app.booked_slot.meeting_url
+            ? <a href={app.booked_slot.meeting_url} target="_blank" rel="noreferrer" className="link">{t('join_call')}</a>
+            : app.booked_slot.location || ''}</p>
       ) : (
         <>
           <div className="small"><b>{t('pick_slot')}</b></div>

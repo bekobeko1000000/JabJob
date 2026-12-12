@@ -14,6 +14,7 @@ interface Dash {
   recent: { id: number; name: string; photo: string | null; status: string; job: string; job_id: number; date: string; match_score: number }[];
   chart: { day: string; count: number }[];
   jobs: { id: number; title: string; state: string; applicants: number }[];
+  review_faces?: { name: string; photo: string | null }[];
 }
 
 export default function EmployerDashboard() {
@@ -42,6 +43,18 @@ export default function EmployerDashboard() {
         </div>
         <h1 className="studio-title">{greet}<br /><i>{first}</i></h1>
       </div>
+      {d.stats.to_review > 0 && (
+        <Link className="review-hero" to={reviewLink}>
+          <span className="faces">
+            {(d.review_faces || []).map((f, i) => <Avatar key={i} name={f.name} src={serverUrl(f.photo)} size={40} />)}
+          </span>
+          <span className="row-main">
+            <span className="review-hero-title">{t('review_n_new').replace('{n}', String(d.stats.to_review))}</span>
+            <span className="row-sub">{firstOf('review')?.job}{d.todo.filter((x) => x.kind === 'review').length > 1 ? ` +${d.todo.filter((x) => x.kind === 'review').length - 1}` : ''}</span>
+          </span>
+          <span className="review-hero-go"><ChevronRight size={22} className="flip-rtl" /></span>
+        </Link>
+      )}
       {!d.company.complete && (
         <Link to="/employer/company" className="todo-card book">
           <span className="todo-icon"><Sparkles size={22} /></span>

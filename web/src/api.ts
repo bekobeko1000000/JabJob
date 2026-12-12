@@ -216,11 +216,30 @@ export interface Slot {
   duration_minutes: number;
   mode: 'in_person' | 'video';
   location: string | false;
+  meeting_url?: string | null;
   booked: boolean;
 }
 
+export interface Offer {
+  date: string;
+  pay: number | null;
+  pay_period: string | null;
+  currency: string | null;
+  start_date: string | null;
+  place: string | null;
+  note: string | null;
+  answer: 'accepted' | 'declined' | null;
+  answer_date: string | null;
+  answer_note: string | null;
+}
+
+export interface QuestionSet { id: number; name: string; role_id: number | null; role: string | null; uses: number; questions: { text: string; max_seconds: number }[] }
+export interface Viewer { employer_id: number; name: string | null; verified: boolean; photo_url: string | null; slug: string | null; last: string; count: number; job: string | null; job_token: string | null }
+export interface OdooLink { url: string; db: string; login: string; has_key: boolean; auto: boolean; status: string; connected: boolean }
+
 export type CandidateStatus =
-  | 'sent' | 'shortlisted' | 'answer_questions' | 'answers_sent' | 'round2' | 'hired' | 'not_selected' | 'withdrawn';
+  | 'sent' | 'shortlisted' | 'answer_questions' | 'answers_sent' | 'round2' | 'offer' | 'hired' | 'not_selected'
+  | 'withdrawn' | 'offer_declined';
 
 export interface Application {
   id: number;
@@ -241,6 +260,7 @@ export interface Application {
   viewed?: string | null;
   not_selected_reason?: string | null;
   can_withdraw?: boolean;
+  offer?: Offer | null;
 }
 
 export interface Job {
@@ -261,6 +281,8 @@ export interface Job {
   close_date?: string | null;
   posted?: string | null;
   job_video?: Video | null;
+  /** Workplace photos of the employer (job card background and stories) */
+  covers?: string[];
   applicants?: number;
   label?: 'first' | 'few' | null;
   description?: string;
@@ -354,6 +376,8 @@ export interface EmployerApplicant {
   labels?: Label[];
   withdrawn?: boolean;
   not_selected_reason?: string | null;
+  offer?: Offer | null;
+  odoo?: { employee_ref: string | null; error: string | null } | null;
 }
 
 export interface Scorecard { id: number; user: string; user_id: number; overall: number; communication: number | null; skills: number | null; fit: number | null; recommend: 'yes' | 'maybe' | 'no' | null; note: string; date: string }

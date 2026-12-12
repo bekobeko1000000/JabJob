@@ -99,7 +99,7 @@ class TestBilling(TransactionCase):
         sent = json.loads(req.data)
         self.assertEqual(req.full_url, 'https://accept.paymob.com/v1/intention/')
         self.assertEqual(req.get_header('Authorization'), 'Token egy_sk_test_x')
-        self.assertEqual(sent['amount'], 912000)  # 8,000 EGP + 14% VAT, in piasters
+        self.assertEqual(sent['amount'], 1687200)  # 14,800 EGP + 14% VAT, in piasters
         self.assertEqual(sent['payment_methods'], [4345907, 4345908])
         self.assertEqual(sent['special_reference'], pay.reference)
         self.assertEqual(sent['notification_url'], 'https://api.jabjobs.com/api/jabjob/paymob/callback')
@@ -136,7 +136,8 @@ class TestBilling(TransactionCase):
         with self.assertRaises(Exception):
             Payment.start_boost_checkout(cand, cand.user_id, 'https://api.jabjobs.com', 'https://app.jabjobs.com')
         intention = {'id': 'pi_test_2', 'client_secret': 'egy_csk_test_b', 'intention_order_id': 77}
-        with patch.dict(os.environ, {'JABJOB_BOOST_PRICE': '99', 'JABJOB_BOOST_DAYS': '30'}), \
+        with patch.dict(os.environ, {'JABJOB_BOOST_PRICE': '99', 'JABJOB_BOOST_DAYS': '30',
+                                     'JABJOB_CANDIDATES_FREE': '0'}), \
                 patch.object(paymob.urllib.request, 'urlopen', return_value=FakeResponse(intention)) as op:
             pay, _url = Payment.start_boost_checkout(cand, cand.user_id, 'https://api.jabjobs.com',
                                                      'https://app.jabjobs.com')

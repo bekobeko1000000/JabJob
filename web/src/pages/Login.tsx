@@ -6,7 +6,7 @@ import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { changeServerUrl } from '../native';
 
-// Phone number + one-time code. No email, no password (screen C2).
+// Phone number + one-time code, or a confirmed email + code. No passwords (screen C2).
 export default function Login() {
   const [params] = useSearchParams();
   useEffect(() => { track('login_start'); }, []);
@@ -15,7 +15,8 @@ export default function Login() {
   const { refresh } = useAuth();
   const { t, lang } = useI18n();
   const nav = useNavigate();
-  const [step, setStep] = useState<'phone' | 'code' | 'signup'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'signup' | 'email' | 'email_code'>('phone');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [channel, setChannel] = useState<'whatsapp' | 'sms'>('sms');
@@ -68,6 +69,20 @@ export default function Login() {
 
   const verify = () => run(() => check(phone, code));
 
+  // Sign in with a confirmed email (added in Account). New accounts still start with a phone.
+  const requestEmail = () =>
+    run(async () => {
+      const out = await api<{ debug_code?: string }>('/auth/email/request', { email, lang: localStorage.getItem('jj_lang') || 'en' });
+      setDevCode(out.debug_code || '');
+      setCode(out.debug_code || '');
+      setStep('email_code');
+    });
+  const verifyEmail = () =>
+    run(async () => {
+      await api('/auth/email/verify', { email, code });
+      await done();
+    });
+
   const signup = () =>
     run(async () => {
       await api('/auth/otp/verify', {
@@ -96,6 +111,7 @@ export default function Login() {
             />
           </label>
           <button className="btn whatsapp block" disabled={busy}>{t('send_code')}</button>
+          <button type="button" className="link email-login" onClick={() => { setError(''); setCode(''); setStep('email'); }}>{t('login_with_email')}</button>
           <p className="muted small login-terms">
             {t('agree_prefix')} <Link to="/terms">{t('terms')}</Link> {t('agree_and')} <Link to="/privacy">{t('privacy')}</Link>.
           </p>
@@ -116,6 +132,30 @@ export default function Login() {
           {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
           <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
           <button type="button" className="link" onClick={() => setStep('phone')}>{t('back')}</button>
+        </form>
+      )}
+      {step === 'email' && (
+        <form onSubmit={(e) => (e.preventDefault(), requestEmail())}>
+          <label>
+            {t('email')}
+            <input type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          </label>
+          <p className="muted small">{t('login_email_help')}</p>
+          <button className="btn primary block" disabled={busy}>{t('send_code')}</button>
+          <button type="button" className="link" onClick={() => setStep('phone')}>{t('login_with_phone')}</button>
+        </form>
+      )}
+      {step === 'email_code' && (
+        <form onSubmit={(e) => (e.preventDefault(), verifyEmail())}>
+          <p className="muted">{t('code_sent_email')} <bdi dir="ltr">{email}</bdi></p>
+          <label>
+            {t('code')}
+            <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
+          </label>
+          {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
+          <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
+          <button type="button" className="link" onClick={() => setStep('email')}>{t('back')}</button>
         </form>
       )}
       {step === 'signup' && (

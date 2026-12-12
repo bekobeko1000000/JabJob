@@ -38,6 +38,7 @@ import ApplicationDetail from './pages/candidate/ApplicationDetail';
 import Alerts from './pages/candidate/Alerts';
 import ClipNew from './pages/candidate/ClipNew';
 import RecordHub from './pages/candidate/RecordHub';
+import Interested from './pages/candidate/Interested';
 import { PageSkeleton } from './components/ui';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
@@ -85,6 +86,8 @@ export default function App() {
         <Route path="/me/alerts" element={<Guard role="candidate"><Alerts /></Guard>} />
         <Route path="/me/record" element={<Guard role="candidate"><RecordHub /></Guard>} />
         <Route path="/me/clip" element={<Guard role="candidate"><ClipNew /></Guard>} />
+        <Route path="/me/interested" element={<Guard role="candidate"><Interested /></Guard>} />
+        <Route path="/me/viewers" element={<Navigate to="/me/interested?tab=viewed" replace />} />
         <Route path="/me/boost" element={<Guard role="candidate"><Boost /></Guard>} />
         <Route path="/me/applications/:id" element={<Guard role="candidate"><ApplicationDetail /></Guard>} />
         <Route path="/me/applications/:id/answer" element={<Guard role="candidate"><ReplyQuestions /></Guard>} />
