@@ -6,6 +6,7 @@ import Recorder, { type Take } from '../../components/Recorder';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n } from '../../i18n';
 import { useToast } from '../../components/ui';
+import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
 /** All job fields in one form (the chat fills most of them; this is for checking and fixing). */
 export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; catalog: Catalog; onSaved: (j: Job) => void; onCancel: () => void }) {
@@ -45,8 +46,15 @@ export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; 
       <h3>{t('job_details')}</h3>
       <label>{t('job_title')}<input value={f.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} /></label>
       <div className="two-col">
-        <label>{t('categories')}{sel('category_id', catalog.categories)}</label>
-        <label>{t('pick_role')}{sel('role_id', catalog.roles.filter((r) => !f.category_id || String(r.category_id) === String(f.category_id)))}</label>
+        <div className="field-col"><span className="field-label">{t('pick_role')}</span>
+          <SearchPicker name="role" title={t('pick_role')} options={titleOptions(catalog)} categories={catalog.categories}
+            value={f.role_id ? [f.role_id] : []} onChange={(v) => {
+              const r = catalog.roles.find((x) => String(x.id) === String(v[0]));
+              set({ role_id: (v[0] as number) || '', ...(r?.category_id && !f.category_id ? { category_id: r.category_id } : {}) });
+            }} /></div>
+        <div className="field-col"><span className="field-label">{t('categories')}</span>
+          <SearchPicker name="category" title={t('categories')} placeholder={t('search_categories')} options={catalog.categories}
+            value={f.category_id ? [f.category_id] : []} onChange={(v) => set({ category_id: (v[0] as number) || '' })} /></div>
         <label>{t('area')}{sel('area_id', catalog.areas)}</label>
         <label>{t('workplace')}{sel('workplace', catalog.workplaces.map((k) => ({ id: k, name: label('wp_' + k) })), false)}</label>
         <label>{t('job_types')}{sel('availability', catalog.availability.map((k) => ({ id: k, name: label(k) })))}</label>

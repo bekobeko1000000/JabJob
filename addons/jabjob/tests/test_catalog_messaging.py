@@ -30,7 +30,7 @@ class TestCairoRoles(TransactionCase):
         cls.emp_user, cls.org = make_employer(cls.env, '+201000000101')
 
     def test_fifteen_templates_with_prompts(self):
-        roles = self.env['jabjob.role'].search([])
+        roles = self.env['jabjob.role'].search([('is_title', '=', False)])
         self.assertEqual(len(roles), 15)
         for role in roles:
             self.assertTrue(role.vesume_prompt, role.name)

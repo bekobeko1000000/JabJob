@@ -5,6 +5,7 @@ import { api, type Catalog, type Education, type Experience, type Level, type Pr
 import { label, tr, useI18n } from '../i18n';
 import { Chips } from './Chips';
 import VideoPlayer from './VideoPlayer';
+import SearchPicker from './SearchPicker';
 
 type Set = (patch: Partial<Profile>) => void;
 
@@ -56,8 +57,8 @@ export function CareerSection({ p, set, catalog }: { p: Profile; set: Set; catal
       <label className="field-label">{t('job_titles')}</label>
       <TitlesInput value={p.job_titles || []} onChange={(v) => set({ job_titles: v })} suggestions={catalog.roles.map((r) => r.name)} />
       <label className="field-label">{t('categories')} <span className="muted small">{t('up_to_3')}</span></label>
-      <Chips options={catalog.categories} value={p.category_ids || []}
-        onChange={(v) => set({ category_ids: (v as number[]).slice(-3) })} />
+      <SearchPicker multiple name="categories" title={t('categories')} placeholder={t('search_categories')} options={catalog.categories}
+        value={p.category_ids || []} onChange={(v) => set({ category_ids: (v as number[]).slice(-3) })} />
       <label className="field-label">{t('job_types')}</label>
       <Chips options={catalog.availability.map((k) => ({ id: k, name: label(k) }))} value={p.job_types || []}
         onChange={(v) => set({ job_types: v as string[] })} />

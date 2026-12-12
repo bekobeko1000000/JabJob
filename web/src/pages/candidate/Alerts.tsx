@@ -4,6 +4,7 @@ import { api, type JobAlert } from '../../api';
 import { useAuth } from '../../auth';
 import { label, useI18n } from '../../i18n';
 import { EmptyState, PageSkeleton, useToast } from '../../components/ui';
+import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
 /** Job alerts: saved searches that send new jobs by WhatsApp and push, about once a day. */
 export default function Alerts() {
@@ -39,10 +40,8 @@ export default function Alerts() {
       <p className="muted">{t('alerts_intro')}</p>
       <div className="card">
         <div className="filters">
-          <select value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-            <option value="">{t('all_roles')}</option>
-            {catalog.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          <SearchPicker name="role" title={t('pick_role')} placeholder={t('all_roles')} options={titleOptions(catalog)} categories={catalog.categories}
+            value={roleId ? [+roleId] : []} onChange={(v) => setRoleId(v[0] ? String(v[0]) : '')} />
           <select value={city} onChange={(e) => setCity(e.target.value)}>
             <option value="">{t('all_cities')}</option>
             {cities.map((c) => <option key={c} value={c}>{catalog.areas.find((a) => a.city === c)?.city_name || c}</option>)}

@@ -67,7 +67,7 @@ export function reportError(message: string, stack?: string) {
 export type Level = 'basic' | 'conversational' | 'fluent' | 'native';
 
 export interface Catalog {
-  roles: { id: number; name: string; is_casting: boolean; vesume_prompt: string; skill_ids: number[]; category_id?: number | null }[];
+  roles: { id: number; name: string; alt?: string; is_title?: boolean; is_casting: boolean; vesume_prompt: string; skill_ids: number[]; category_id?: number | null }[];
   categories: { id: number; name: string }[];
   countries: { id: number; name: string; code: string }[];
   career_levels: string[];

@@ -49,6 +49,40 @@ def _pipeline_card(app):
     }
 
 
+FUNNEL = {'new': ('sent',), 'shortlisted': ('shortlisted', 'answer_questions', 'answers_sent'),
+          'interview': ('round2', 'offer'), 'hired': ('hired',)}
+
+
+def _dash_job(job, apps):
+    mine = apps.filtered(lambda a: a.job_id == job)
+    live = mine.filtered('active')
+    cover = None
+    if job.job_video_id and job.job_video_id.state in ('uploaded', 'published'):
+        cover = job.job_video_id.thumb_url()
+    elif job.employer_id.jabjob_photo_ids:
+        cover = job.employer_id.jabjob_photo_ids[:1].to_api()[0]['url']
+    return {
+        'id': job.id, 'title': job.name, 'state': job.jabjob_state, 'applicants': len(mine),
+        'cover': cover, 'area': job.area_id.display_name or '',
+        'funnel': {k: len(live.filtered(lambda a, v=v: a.jabjob_status in v)) for k, v in FUNNEL.items()},
+        'new_today': len(mine.filtered(lambda a: a.create_date >= fields.Datetime.now() - timedelta(days=1))),
+    }
+
+
+def _next_up(app):
+    cand = app.jabjob_candidate_id
+    video = cand and (cand.vesume_for_role(app.job_id.jabjob_role_id) or cand.best_vesume_id)
+    return {
+        'id': app.id, 'job_id': app.job_id.id, 'job': app.job_id.name,
+        'name': app.partner_name or (cand and cand.name) or '',
+        'photo': _photo(app.partner_id),
+        'thumb': video.thumb_url() if video and video.state in ('uploaded', 'published') else None,
+        'headline': (cand.headline or '') if cand else '',
+        'match_score': app.match_score, 'super': bool(app.jabjob_super),
+        'area': cand.area_id.display_name if cand and cand.area_id else '',
+    }
+
+
 def company_api(org, public=False):
     org.jabjob_ensure_slug()
     jobs = request.env['hr.job'].sudo().search(
@@ -140,8 +174,14 @@ class JabjobEmployerExtraApi(http.Controller):
                                 applicant_id=s.applicant_id.id) for s in slots],
             'recent': [dict(_pipeline_card(a), job=a.job_id.name, job_id=a.job_id.id) for a in recent],
             'chart': days,
-            'jobs': [{'id': j.id, 'title': j.name, 'state': j.jabjob_state,
-                      'applicants': len(apps.filtered(lambda a, j=j: a.job_id == j))} for j in jobs[:5]],
+            'jobs': [_dash_job(j, apps) for j in jobs[:8]],
+            # the next Vesumes to swipe, shown as a card stack on the home screen
+            'next_up': [_next_up(a) for a in to_review.sorted(
+                lambda a: (not a.jabjob_super, -(a.match_score or 0), -a.id))[:5]],
+            'week': {'views': request.env['jabjob.vesume.view'].sudo().search_count(
+                [('employer_id', '=', org.id), ('create_date', '>=', week)]),
+                     'shortlisted': len(apps.filtered(
+                         lambda a: a.swipe == 'right' and a.swipe_date and a.swipe_date >= week))},
         }
 
     # -- pipeline board -------------------------------------------------------------

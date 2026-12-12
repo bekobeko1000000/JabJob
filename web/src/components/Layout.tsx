@@ -56,6 +56,15 @@ export default function Layout({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // Moving between tabs slides the page in from the side of the tab you tapped (phone-app feel)
+  const tabIndex = tabs.findIndex((x) => (x.end ? pathname === x.to : pathname === x.to || pathname.startsWith(x.to + '/')));
+  const lastTab = useRef(tabIndex);
+  const slide = tabIndex >= 0 && lastTab.current >= 0 && tabIndex !== lastTab.current
+    ? (tabIndex > lastTab.current ? ' slide-next' : ' slide-prev') : '';
+  useEffect(() => {
+    if (tabIndex >= 0) lastTab.current = tabIndex;
+  }, [tabIndex]);
+
   return (
     <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '') + (focus ? ' focus-mode' : '')}>
       <header className="topbar">
@@ -104,14 +113,15 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
       <main key={refreshKey}>
-        <div className="page-anim" key={pathname}>{children}</div>
+        <div className={'page-anim' + slide} key={pathname}>{children}</div>
       </main>
       {tabs.length > 0 && !focus && (
-        <nav className="tabbar">
+        <nav className="tabbar icon-tabs" aria-label="JabJob">
           {tabs.map((x) => (
-            <NavLink key={x.to} to={x.to} end={x.end} className={x.center ? 'center' : undefined} onClick={() => haptic(x.center ? 14 : 8)}>
+            <NavLink key={x.to} to={x.to} end={x.end} className={x.center ? 'center' : undefined} aria-label={t(x.label)} title={t(x.label)}
+              onClick={() => haptic(x.center ? 14 : 8)}>
               <span className="tab-icon">
-                <x.icon size={22} strokeWidth={2} />
+                <x.icon size={x.center ? 24 : 26} strokeWidth={x.center ? 2.4 : 2} />
                 {!!x.badge && <span className="badge">{x.badge}</span>}
               </span>
               <span className="tab-label">{t(x.label)}</span>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CalendarCheck, CalendarClock, ChevronRight, Heart, Rocket, IdCard, Sparkles, Video,
+  Bell, CalendarCheck, CalendarClock, Check, ChevronRight, Heart, Rocket, IdCard, Sparkles, Star, Video, X,
 } from 'lucide-react';
 import { api, serverUrl, type Completeness, type Job, type Slot } from '../../api';
 import { useI18n, type Key } from '../../i18n';
@@ -53,30 +53,71 @@ export default function CandidateHome() {
   const first = d.name.split(' ')[0];
   const hour = new Date().getHours();
   const greet = t(hour < 12 ? 'good_morning' : hour < 18 ? 'good_afternoon' : 'good_evening');
+  const top = d.jobs[0];
+  const cover = (j: Job) => serverUrl(j.job_video?.thumb_url || j.covers?.[0] || null);
   const active = Object.entries(d.counts).filter(([k]) => !['hired', 'not_selected'].includes(k)).reduce((a, [, n]) => a + n, 0);
 
   return (
-    <div className="page home">
+    <div className="page home home-rich">
       <CandidateMatches name={d.name} photo={serverUrl(d.photo_url)} />
-      <div className="greet">
-        <div className="studio-kicker">
-          <span>{greet}</span>
-          <Avatar name={d.name} src={serverUrl(d.photo_url)} size={30} />
+      <div className="home-head">
+        <div>
+          <div className="home-kicker">{greet}</div>
+          <h1 className="home-hello">{t('hello_word')} <i>{first}</i></h1>
         </div>
-        <h1 className="studio-title">{t('hello_word')}<br /><i>{first}</i></h1>
+        <Link to="/me/profile" aria-label={t('tab_profile')}><Avatar name={d.name} src={serverUrl(d.photo_url)} size={44} /></Link>
       </div>
 
-      <div className="bento">
-        <Link to="/me/vesumes" className="tile ink">
-          <span className="tile-label">{t('my_vesumes')}</span>
-          <span className="tile-num">{d.vesumes}</span>
-          <span className="tile-sub"><Video size={14} /> {d.vesumes ? t('my_vesumes') : t('miss_vesume')}</span>
+      {/* Employers hiring for you, like a stories row */}
+      <div className="story-row">
+        <Link className="story story-add" to="/me/record">
+          <span className="story-ring"><span className="story-plus"><Video size={22} /></span></span>
+          <span className="story-name">{t('tab_record')}</span>
         </Link>
-        <Link to="/me/applications" className="tile cobalt">
-          <span className="tile-label">{t('active_applications')}</span>
-          <span className="tile-num">{String(active).padStart(2, '0')}</span>
-          <span className="tile-sub"><Sparkles size={14} /> {t('tab_applications')}</span>
-        </Link>
+        {d.jobs.filter((j, i, all) => all.findIndex((x) => (x.employer || x.title) === (j.employer || j.title)) === i).slice(0, 8).map((j) => (
+          <Link key={j.id} className={'story' + (j.applied ? '' : ' fresh')} to={`/j/${j.share_token}`}>
+            <span className="story-ring">
+              {j.covers?.[0] || j.job_video?.thumb_url
+                ? <span className="story-img" style={{ backgroundImage: `url(${serverUrl(j.job_video?.thumb_url || j.covers![0])})` }} />
+                : <Avatar name={j.employer || j.title} size={58} />}
+            </span>
+            <span className="story-name">{(j.employer || j.title).split(' ')[0]}</span>
+          </Link>
+        ))}
+      </div>
+
+      {top && (
+        <>
+          <div className="section-head"><h3>{t('jobs_for_you')}</h3><Link className="link" to="/jobs?view=swipe">{t('swipe')}</Link></div>
+          <div className="next-stack">
+            {d.jobs.slice(1, 3).reverse().map((j, i) => (
+              <div key={j.id} className={'next-card ghost g' + (d.jobs.slice(1, 3).length - i)} style={cover(j) ? { backgroundImage: `url(${cover(j)})` } : undefined} />
+            ))}
+            <Link to={`/j/${top.share_token}`} className="next-card front job" style={cover(top) ? { backgroundImage: `url(${cover(top)})` } : undefined}>
+              {!cover(top) && <span className="next-initials">{(top.employer || top.title).split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>}
+              {top.job_video && <span className="next-play"><Video size={16} /> {t('job_video')}</span>}
+              <span className="next-info">
+                <span className="next-name">{top.title}</span>
+                <span className="next-headline">{top.employer}</span>
+                <span className="next-job">
+                  {top.area?.name}{!top.hide_pay && top.pay.max ? ` · ${top.pay.min ? top.pay.min.toLocaleString() + '–' : ''}${top.pay.max.toLocaleString()} ${top.pay.currency}` : ''}
+                </span>
+              </span>
+            </Link>
+            <div className="next-actions">
+              <Link className="round-act pass" aria-label={t('reject')} to="/jobs?view=swipe"><X size={26} strokeWidth={2.6} /></Link>
+              <Link className="round-act star" aria-label={t('super_apply')} to="/jobs?view=swipe"><Star size={22} strokeWidth={2.4} /></Link>
+              <Link className="round-act like" aria-label={t('apply')} to="/jobs?view=swipe"><Check size={28} strokeWidth={2.6} /></Link>
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className="week-strip">
+        <Link className="week-tile" to="/me/vesumes"><Video size={18} /><b>{d.vesumes}</b><span>{t('my_vesumes')}</span></Link>
+        <Link className="week-tile" to="/me/applications"><Sparkles size={18} /><b>{active}</b><span>{t('active_applications')}</span></Link>
+        <Link className="week-tile" to="/jobs?view=saved"><Heart size={18} /><b>{d.saved}</b><span>{t('saved_jobs')}</span></Link>
+        <Link className="week-tile" to="/me/alerts"><Bell size={18} /><b>{d.alerts}</b><span>{t('job_alerts')}</span></Link>
       </div>
 
       {d.todo.map((x) => (
@@ -121,13 +162,6 @@ export default function CandidateHome() {
           </div>
         </div>
       )}
-
-      <div className="mini-stats">
-        <Link to="/jobs?view=saved"><b>{d.saved}</b><span>{t('saved_jobs')}</span></Link>
-        <Link to="/me/alerts"><b>{d.alerts}</b><span>{t('job_alerts')}</span></Link>
-        <Link to="/me/profile"><b>{d.completeness.score}</b><span>{t('profile_strength')}</span></Link>
-        <Link to="/me/vesume/new"><b><Video size={22} /></b><span>{t('record_vesume_short')}</span></Link>
-      </div>
 
       <div className="section-head">
         <h3>{t('jobs_for_you')}</h3>

@@ -36,7 +36,8 @@ export default function Chats() {
   usePoll(load, 15000);
   if (!threads) return <PageSkeleton />;
   const mine = me?.role === 'employer' ? 'employer' : 'candidate';
-  const shown = threads.filter((x) => !q || (x.other.name + ' ' + x.job.title).toLowerCase().includes(q.toLowerCase()));
+  const fresh = threads.filter((x) => !x.last && !x.blocked);
+  const shown = threads.filter((x) => (q || x.last || x.blocked) && (!q || (x.other.name + ' ' + x.job.title).toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="page narrow-page">
       <h1 className="page-title">{t('tab_messages')}</h1>
@@ -50,6 +51,22 @@ export default function Chats() {
           text={t(mine === 'employer' ? 'chats_empty_employer' : 'chats_empty_candidate')}
         />
       ) : (
+        <>
+        {fresh.length > 0 && !q && (
+          <>
+            <h4 className="section-label">{t('new_matches')} <span className="count-badge">{fresh.length}</span></h4>
+            <div className="story-row match-row">
+              {fresh.map((x) => (
+                <Link key={x.applicant_id} className="story fresh" to={`/messages/${x.applicant_id}`}>
+                  <span className="story-ring"><Avatar name={x.other.name} src={serverUrl(x.other.photo)} size={64} /></span>
+                  <span className="story-name">{x.other.name.split(' ')[0]}</span>
+                  <span className="story-job">{x.job.title}</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+        {shown.length > 0 && <h4 className="section-label">{t('messages_list')}</h4>}
         <div className="list-card">
           {shown.map((x) => (
             <Link key={x.applicant_id} to={`/messages/${x.applicant_id}`} className={'list-row chat-row' + (x.unread ? ' unread' : '')}>
@@ -71,6 +88,7 @@ export default function Chats() {
             </Link>
           ))}
         </div>
+        </>
       )}
     </div>
   );

@@ -107,6 +107,10 @@ class TestTinderApi(HttpCase):
         self.assertTrue(out['match'])
         _s, dash = self.call('/employer/dashboard')
         self.assertIn('review_faces', dash)
+        self.assertIn('next_up', dash)
+        mine = [j for j in dash['jobs'] if j['id'] == job.id][0]
+        self.assertEqual(mine['funnel']['shortlisted'], 1)
+        self.assertIn('views', dash['week'])
         # back to Sara: the match screen, once
         self.authenticate(None, None)
         self.login('+971500910010')

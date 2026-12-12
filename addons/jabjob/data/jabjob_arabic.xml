@@ -2,4 +2,6 @@
 <odoo>
     <!-- Arabic catalogue names; runs on every update so new entries in services/arabic_catalog.py load. -->
     <function model="jabjob.role" name="_jabjob_load_arabic"/>
+    <!-- All-industries categories and job titles (services/job_titles.py). -->
+    <function model="jabjob.category" name="_jabjob_load_titles"/>
 </odoo>

@@ -62,7 +62,17 @@ async function record(page, seconds) {
   const cand = await mk();
   await login(cand, 'candidate', '+97155' + sfx + '1', 'Sara Test');
   await cand.waitForURL(/\/me\/profile/);
-  await cand.click('.chip:text-is("Front desk receptionist")');
+  await cand.click('.picker-field[data-name="roles"]');
+  await cand.waitForSelector('.picker-search input');
+  await cand.waitForTimeout(400);
+  await shot(cand, '00a-title-picker');
+  await cand.fill('.picker-search input', 'recep');
+  await shot(cand, '00b-title-search');
+  await cand.click('.picker-row:has-text("Front desk receptionist")');
+  await cand.fill('.picker-search input', 'محاسب');
+  await shot(cand, '00c-title-search-arabic');
+  await cand.fill('.picker-search input', '');
+  await cand.click('.picker-foot button');
   await cand.click('.chip:text-is("Front desk")');
   await cand.locator('.lang-row', { hasText: 'English' }).locator('.chip:has-text("Fluent")').click();
   await cand.locator('label:has-text("Area") select').selectOption({ label: 'Dubai Marina, Dubai' });
@@ -93,7 +103,8 @@ async function record(page, seconds) {
   await cand.waitForSelector('.main-badge');
   await shot(cand, '05-candidate-vesumes');
   await cand.goto(`${BASE}/me`);
-  await cand.waitForSelector('.bento');
+  await cand.waitForSelector('.home-rich .week-strip');
+  await cand.screenshot({ path: `${SHOTS}/05a-candidate-home-full.png`, fullPage: true });
   await shot(cand, '05-candidate-home');
   // Job alert
   await cand.goto(`${BASE}/me/alerts`);
@@ -106,8 +117,8 @@ async function record(page, seconds) {
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 860 });
   await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
   await emp.waitForURL(`${BASE}/employer`);
-  await emp.waitForSelector('.dashboard .bento');
-  await emp.click('main a:has-text("New job")');
+  await emp.waitForSelector('.dashboard .week-strip');
+  await emp.click('main a.job-tile.add');
   await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
   await emp.click('.composer button');
   await emp.waitForSelector('.msg.typing', { state: 'detached' });
@@ -136,6 +147,16 @@ async function record(page, seconds) {
   await cand.click('.job-card:has-text("Marina Hotel Test")');
   await cand.click('button:has-text("Apply with")');
   await cand.waitForSelector('.success');
+  {
+    // employer home with someone waiting: the next-up card stack
+    const back = emp.url();
+    await emp.goto(`${BASE}/employer`);
+    await emp.waitForSelector('.next-stack');
+    await emp.waitForTimeout(500);
+    await shot(emp, '20a-employer-home-next-up');
+    await emp.screenshot({ path: `${SHOTS}/20b-employer-home-full.png`, fullPage: true });
+    await emp.goto(back);
+  }
   await emp.click('a:has-text("Review candidates")');
   await emp.waitForSelector('.swipe-card.top');
   if (!PHONE) await emp.setViewportSize({ width: 480, height: 900 });
@@ -296,7 +317,7 @@ async function record(page, seconds) {
 
   // Employer: dashboard, pipeline board, company page, public page, team invite
   await emp.goto(`${BASE}/employer`);
-  await emp.waitForSelector('.dashboard .bento');
+  await emp.waitForSelector('.dashboard .week-strip');
   await emp.waitForSelector('.list-row:has-text("Front desk")');
   await shot(emp, '20-employer-dashboard');
   await emp.goto(`${BASE}${jobPathSaved}/pipeline`);
@@ -384,7 +405,10 @@ async function record(page, seconds) {
   await cand.locator('#career label:has-text("Education level") select').selectOption('bachelor');
   await cand.fill('.titles-input input', 'Receptionist');
   await cand.press('.titles-input input', 'Enter');
-  await cand.locator('#career .chip:text-is("Hospitality / Hotels")').click();
+  await cand.click('#career .picker-field[data-name="categories"]');
+  await cand.fill('.picker-search input', 'hotel');
+  await cand.click('.picker-row:has-text("Hospitality / Hotels")');
+  await cand.click('.picker-foot button');
   await cand.locator('#career .chip:text-is("Hybrid")').click();
   await cand.locator('#career').scrollIntoViewIfNeeded();
   await shot(cand, '27-candidate-career-interests');
