@@ -99,7 +99,7 @@ class TestBilling(TransactionCase):
         sent = json.loads(req.data)
         self.assertEqual(req.full_url, 'https://accept.paymob.com/v1/intention/')
         self.assertEqual(req.get_header('Authorization'), 'Token egy_sk_test_x')
-        self.assertEqual(sent['amount'], 912000)  # 8,000 EGP + 14% VAT, in piasters
+        self.assertEqual(sent['amount'], 1687200)  # 14,800 EGP + 14% VAT, in piasters
         self.assertEqual(sent['payment_methods'], [4345907, 4345908])
         self.assertEqual(sent['special_reference'], pay.reference)
         self.assertEqual(sent['notification_url'], 'https://api.jabjobs.com/api/jabjob/paymob/callback')

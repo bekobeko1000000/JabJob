@@ -9,28 +9,28 @@
     </record>
     <record id="plan_starter" model="jabjob.plan">
         <field name="code">starter</field><field name="name">Starter</field><field name="sequence">2</field>
-        <field name="price_month">1400</field><field name="price_quarter">4000</field><field name="price_year">15000</field>
+        <field name="price_month">2000</field><field name="price_quarter">5700</field><field name="price_year">21600</field>
         <field name="jobs_per_month">1</field><field name="unlocks_per_month">10</field><field name="users">1</field>
     </record>
     <record id="plan_basic" model="jabjob.plan">
         <field name="code">basic</field><field name="name">Basic</field><field name="sequence">3</field>
-        <field name="price_month">2800</field><field name="price_quarter">8000</field><field name="price_year">30500</field>
-        <field name="jobs_per_month">2</field><field name="unlocks_per_month">20</field><field name="users">1</field>
+        <field name="price_month">5200</field><field name="price_quarter">14800</field><field name="price_year">56200</field>
+        <field name="jobs_per_month">2</field><field name="unlocks_per_month">30</field><field name="users">1</field>
         <field name="highlight" eval="True"/>
     </record>
     <record id="plan_growth" model="jabjob.plan">
         <field name="code">growth</field><field name="name">Growth</field><field name="sequence">4</field>
-        <field name="price_month">4200</field><field name="price_quarter">11900</field><field name="price_year">45400</field>
+        <field name="price_month">7000</field><field name="price_quarter">20000</field><field name="price_year">75600</field>
         <field name="jobs_per_month">3</field><field name="unlocks_per_month">50</field><field name="users">2</field>
     </record>
     <record id="plan_business" model="jabjob.plan">
         <field name="code">business</field><field name="name">Business</field><field name="sequence">5</field>
-        <field name="price_month">6300</field><field name="price_quarter">18000</field><field name="price_year">68000</field>
+        <field name="price_month">10000</field><field name="price_quarter">28500</field><field name="price_year">108000</field>
         <field name="jobs_per_month">5</field><field name="unlocks_per_month">100</field><field name="users">3</field>
     </record>
     <record id="plan_enterprise" model="jabjob.plan">
         <field name="code">enterprise</field><field name="name">Enterprise</field><field name="sequence">6</field>
-        <field name="price_month">18000</field><field name="price_quarter">51300</field><field name="price_year">194400</field>
+        <field name="price_month">25000</field><field name="price_quarter">71200</field><field name="price_year">270000</field>
         <field name="jobs_per_month">20</field><field name="unlocks_per_month">250</field><field name="users">10</field>
     </record>
     <!-- 10 EGP plan for the first live Paymob payment; listed only with JABJOB_PAYMOB_TEST_PLAN=1 -->
