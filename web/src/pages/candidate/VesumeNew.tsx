@@ -1,4 +1,5 @@
-import { Sparkles, Timer } from 'lucide-react';
+import { Loader2, Sparkles, Timer, Undo2 } from 'lucide-react';
+import Dictate from '../../components/Dictate';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, uploadVideo, type UploadInstructions, type Video } from '../../api';
@@ -33,18 +34,30 @@ export default function VesumeNew() {
   const [accept, setAccept] = useState<number[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [polishing, setPolishing] = useState(false);
+  const [before, setBefore] = useState<string | null>(null);
 
   if (!catalog) return <PageSkeleton />;
   const role = catalog.roles.find((r) => r.id === roleId);
 
+  // AI polish: rough or dictated notes -> a clear script that fits MAX_S at the reader's pace.
+  // The candidate can undo it and keeps editing the text.
   const tidy = async () => {
-    setBusy(true);
+    setPolishing(true);
+    setError('');
     try {
-      const out = await api<{ script: string }>('/candidate/script/tidy', { script, role_id: roleId });
+      const out = await api<{ script: string }>('/candidate/script/tidy', { script, role_id: roleId, wpm });
+      setBefore(script);
       setScript(out.script);
+    } catch (e: any) {
+      setError(e.message);
     } finally {
-      setBusy(false);
+      setPolishing(false);
     }
+  };
+  const addSpoken = (text: string) => {
+    setBefore(null);
+    setScript((s) => (s.trim() ? s.trim() + '\n' + text : text));
   };
 
   const onAccept = async (take: Take, takeCount: number) => {
@@ -103,25 +116,34 @@ export default function VesumeNew() {
             </div>
           )}
           <p className="muted small">{t('script_help')}</p>
-          <textarea
-            rows={8}
-            value={script}
-            onChange={(e) => setScript(e.target.value)}
-            placeholder={tr('script_placeholder')}
-            dir="auto"
-          />
-          {script.trim() && <ScriptFit words={countWords(script)} wpm={wpm} min={MIN_S} max={MAX_S} />}
-          <PaceGauge wpm={wpm} onChange={setWpm} className="light" />
-          <div className="row between">
-            <span />
-            <button className="btn ghost" disabled={!script.trim() || busy} onClick={tidy}><Sparkles size={15} className="ico" /> {t('tidy')}</button>
-          </div>
           <label>
-            Spoken language
+            {t('spoken_language')}
             <select value={spoken} onChange={(e) => setSpoken(e.target.value)}>
               {catalog.languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
             </select>
           </label>
+          <Dictate lang={spoken} onText={addSpoken} />
+          <textarea
+            rows={8}
+            value={script}
+            onChange={(e) => { setScript(e.target.value); setBefore(null); }}
+            placeholder={tr('script_placeholder')}
+            dir="auto"
+            disabled={polishing}
+          />
+          {script.trim() && <ScriptFit words={countWords(script)} wpm={wpm} min={MIN_S} max={MAX_S} />}
+          <button className="btn polish block" disabled={!script.trim() || polishing} onClick={tidy}>
+            {polishing ? <><Loader2 size={16} className="ico spin" /> {t('polish_working')}</> : <><Sparkles size={16} className="ico" /> {t('tidy')}</>}
+          </button>
+          {before !== null && (
+            <div className="polish-done row between">
+              <span className="small">{t('polish_done').replace('{min}', String(MIN_S)).replace('{max}', String(MAX_S))}</span>
+              <button className="link" onClick={() => { setScript(before); setBefore(null); }}><Undo2 size={14} className="ico" /> {t('polish_undo')}</button>
+            </div>
+          )}
+          <p className="muted tiny">{t('polish_note')}</p>
+          <PaceGauge wpm={wpm} onChange={setWpm} className="light" />
+          {error && <p className="error">{error}</p>}
           <button className="btn primary block" disabled={!roleId} onClick={() => setStep('record')}>{t('next')} →</button>
           <button className="link" disabled={!roleId} onClick={() => { setScript(''); setStep('record'); }}>{tr('record_no_script')}</button>
         </>

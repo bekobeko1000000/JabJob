@@ -61,36 +61,53 @@ def _video_bytes(video):
     return None
 
 
+def stt_enabled(env):
+    provider = (_setting(env, 'JABJOB_STT', 'none') or 'none').lower()
+    return provider in ('elevenlabs', 'openai') and bool(_setting(env, 'JABJOB_STT_API_KEY'))
+
+
+def transcribe_bytes(env, data, mime='video/webm', lang=None, filename='video.webm'):
+    """Speech to text on raw audio or video bytes. Returns (text, segments),
+    (None, None) when no provider is set. Raises when the provider fails."""
+    provider = (_setting(env, 'JABJOB_STT', 'none') or 'none').lower()
+    key = _setting(env, 'JABJOB_STT_API_KEY')
+    if provider == 'none' or not key or not data:
+        return None, None
+    if provider == 'elevenlabs':
+        fields = {'model_id': 'scribe_v1', 'tag_audio_events': 'false'}
+        if lang:
+            fields['language_code'] = lang
+        body, ctype = _multipart(fields, {'file': (filename, data, mime)})
+        req = urllib.request.Request('https://api.elevenlabs.io/v1/speech-to-text', data=body,
+                                     headers={'xi-api-key': key, 'Content-Type': ctype})
+        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+            out = json.loads(resp.read())
+        words = [w for w in out.get('words', []) if w.get('type', 'word') == 'word']
+        return out.get('text', ''), _words_to_segments(
+            [(w.get('start', 0), w.get('end', 0), w.get('text', '')) for w in words])
+    if provider == 'openai':
+        fields = {'model': 'whisper-1', 'response_format': 'verbose_json'}
+        if lang:
+            fields['language'] = lang
+        body, ctype = _multipart(fields, {'file': (filename, data, mime)})
+        req = urllib.request.Request('https://api.openai.com/v1/audio/transcriptions', data=body,
+                                     headers={'Authorization': f'Bearer {key}', 'Content-Type': ctype})
+        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+            out = json.loads(resp.read())
+        return out.get('text', ''), [(s['start'], s['end'], s['text'].strip()) for s in out.get('segments', [])]
+    return None, None
+
+
 def transcribe(video):
     """Return (text, segments) where segments is a list of (start, end, text),
     or (None, None) when no provider is configured or it fails."""
-    env = video.env
-    provider = (_setting(env, 'JABJOB_STT', 'none') or 'none').lower()
-    if provider == 'none':
+    if not stt_enabled(video.env):
         return None, None
-    key = _setting(env, 'JABJOB_STT_API_KEY')
     data = _video_bytes(video)
-    if not key or not data:
+    if not data:
         return None, None
     try:
-        if provider == 'elevenlabs':
-            body, ctype = _multipart({'model_id': 'scribe_v1'},
-                                     {'file': ('video.webm', data, video.mime_type or 'video/webm')})
-            req = urllib.request.Request('https://api.elevenlabs.io/v1/speech-to-text', data=body,
-                                         headers={'xi-api-key': key, 'Content-Type': ctype})
-            with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
-                out = json.loads(resp.read())
-            words = [w for w in out.get('words', []) if w.get('type', 'word') == 'word']
-            return out.get('text', ''), _words_to_segments(
-                [(w.get('start', 0), w.get('end', 0), w.get('text', '')) for w in words])
-        if provider == 'openai':
-            body, ctype = _multipart({'model': 'whisper-1', 'response_format': 'verbose_json'},
-                                     {'file': ('video.webm', data, video.mime_type or 'video/webm')})
-            req = urllib.request.Request('https://api.openai.com/v1/audio/transcriptions', data=body,
-                                         headers={'Authorization': f'Bearer {key}', 'Content-Type': ctype})
-            with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
-                out = json.loads(resp.read())
-            return out.get('text', ''), [(s['start'], s['end'], s['text'].strip()) for s in out.get('segments', [])]
+        return transcribe_bytes(video.env, data, video.mime_type or 'video/webm')
     except Exception:
         _logger.exception('Speech to text failed for video %s', video.id)
     return None, None
@@ -639,43 +656,85 @@ def apply_job_card(env, job, card):
 # ----------------------------------------------------------------------
 # Teleprompter script help (only when the candidate asks)
 # ----------------------------------------------------------------------
-TIDY_PROMPT = """You help a job candidate tidy the script they will read from a teleprompter for a 30 to 60 second video resume.
-Fix grammar, spelling and flow, and keep it between 70 and 150 words so it can be read in under a minute.
-Keep the candidate's own facts and voice. Never add experience, skills, names, numbers or claims that are not in their text.
-Keep the language they wrote in. Return only the tidied script."""
+POLISH_PROMPT = """You help a job candidate turn rough notes into the script they will read from a teleprompter for a short video resume (a "Vesume").
+The notes are often dictated: spoken, unpunctuated, with filler words, repeats and false starts.
+
+Write a clear, warm, well-ordered first-person script:
+- Open with a greeting and their name if they gave it, then what they do, their experience, what they are good at, and close with one line on why they want this kind of job.
+- Elaborate in natural spoken sentences so it sounds complete and confident, but use ONLY the facts in their notes. Never add experience, employers, skills, languages, certificates, names, places, numbers or claims that are not there.
+- Remove filler words and repeats. Short sentences that are easy to read aloud.
+- Length: between {min_words} and {max_words} words, so it reads in {min_s} to {max_s} seconds at their pace. Never go over {max_words} words.
+- Keep their language. If they wrote or spoke Arabic, write in the same Arabic they used (Egyptian colloquial stays colloquial). If English, plain English.
+- Return only the script text: no title, no quotes, no notes, no stage directions."""
+
+FILLER_RE = re.compile(r'\b(?:um+|uh+|erm+|er|hmm+|you know|i mean)\b[,.]?\s*|(?:اممم|امم|آآ+)\s*', re.I)
+
+
+def script_bounds(wpm=130, min_s=30, max_s=60):
+    try:
+        wpm = int(wpm or 130)
+    except (TypeError, ValueError):
+        wpm = 130
+    wpm = max(70, min(180, wpm))
+    return int(-(-min_s * wpm // 60)), int(max_s * wpm // 60)
+
+
+def fit_words(text, max_words):
+    """Cut a script to at most max_words, at a sentence end when there is one."""
+    words = (text or '').split()
+    if len(words) <= max_words:
+        return (text or '').strip()
+    cut = ' '.join(words[:max_words])
+    ends = [m.end() for m in re.finditer(r'[.!?؟]', cut)]
+    if ends and ends[-1] > len(cut) * 0.5:
+        return cut[:ends[-1]].strip()
+    return cut.rstrip(',،;: ') + '.'
 
 
 def _basic_tidy(script):
-    text = re.sub(r'\s+', ' ', (script or '')).strip()
+    text = FILLER_RE.sub('', script or '')
+    text = re.sub(r'\b(\w+)( \1\b)+', r'\1', text, flags=re.I)  # "I I am" -> "I am"
+    text = re.sub(r'\s+', ' ', text).strip()
     sentences = re.split(r'(?<=[.!?؟])\s+', text)
-    return ' '.join(s[:1].upper() + s[1:] for s in sentences if s)
+    text = ' '.join(s[:1].upper() + s[1:] for s in sentences if s)
+    if text and text[-1] not in '.!?؟':
+        text += '.'
+    return text
 
 
-def tidy_script(env, script, role=None):
+def tidy_script(env, script, role=None, wpm=130, min_s=30, max_s=60):
+    """Turn rough (often dictated) notes into a clear teleprompter script that
+    fits the Vesume time limit at the candidate's reading pace. Uses only the
+    candidate's own facts. Without a Claude key: a basic clean-up and cut."""
     script = (script or '').strip()
     if not script:
         return ''
+    min_words, max_words = script_bounds(wpm, min_s, max_s)
     if _claude_key(env):
         try:
             import anthropic
             client = anthropic.Anthropic(api_key=_claude_key(env))
-            prompt = script if not role else f'Role: {role.name}\nPrompt: {role.vesume_prompt or ""}\n\nScript:\n{script}'
+            prompt = f'Notes:\n{script}'
+            if role:
+                prompt = f'Job they are recording for: {role.name}\nWhat employers ask them to cover: ' \
+                         f'{role.vesume_prompt or ""}\n\n' + prompt
+            system = POLISH_PROMPT.format(min_words=min_words, max_words=max_words, min_s=min_s, max_s=max_s)
             response = client.beta.messages.create(
                 model=os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL,
                 max_tokens=2000,
                 betas=['server-side-fallback-2026-07-01'],
                 fallbacks='default',
-                system=TIDY_PROMPT,
+                system=system,
                 messages=[{'role': 'user', 'content': prompt}],
                 output_config={'effort': 'low'},
             )
             if response.stop_reason != 'refusal':
                 text = ''.join(b.text for b in response.content if b.type == 'text').strip()
                 if text:
-                    return text
+                    return fit_words(text, max_words)
         except Exception:
-            _logger.exception('Claude script tidy failed; using basic tidy')
-    return _basic_tidy(script)
+            _logger.exception('Claude script polish failed; using basic tidy')
+    return fit_words(_basic_tidy(script), max_words)
 
 
 # ----------------------------------------------------------------------
