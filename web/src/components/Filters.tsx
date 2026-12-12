@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { Catalog, Label as JLabel } from '../api';
 import { label, useI18n } from '../i18n';
+import SearchPicker, { titleOptions } from './SearchPicker';
 
 export type FilterValues = Record<string, string>;
 
@@ -73,17 +74,13 @@ export function JobFilterFields({ f, set, catalog }: { f: FilterValues; set: (k:
   const { t } = useI18n();
   return (
     <>
-      <Field title={t('categories')}>
-        <select value={f.category_id || ''} onChange={(e) => set('category_id', e.target.value)}>
-          <option value="">{t('any')}</option>
-          {catalog.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </Field>
       <Field title={t('pick_role')}>
-        <select value={f.role_id || ''} onChange={(e) => set('role_id', e.target.value)}>
-          <option value="">{t('all_roles')}</option>
-          {catalog.roles.filter((r) => !f.category_id || String(r.category_id) === f.category_id).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+        <SearchPicker name="role" title={t('pick_role')} options={titleOptions(catalog)} categories={catalog.categories}
+          value={f.role_id ? [+f.role_id] : []} onChange={(v) => set('role_id', v[0] ? String(v[0]) : '')} />
+      </Field>
+      <Field title={t('categories')}>
+        <SearchPicker name="category" title={t('categories')} placeholder={t('search_categories')} options={catalog.categories}
+          value={f.category_id ? [+f.category_id] : []} onChange={(v) => set('category_id', v[0] ? String(v[0]) : '')} />
       </Field>
       <Field title={t('city')}>
         <Pick value={f.city || ''} options={cityList(catalog)} onChange={(v) => set('city', v)} />
@@ -143,10 +140,8 @@ export function CandidateFilterFields({ f, set, catalog, labels, applicants }: {
         </>
       )}
       <Field title={t('categories')}>
-        <select value={f.category_id || ''} onChange={(e) => set('category_id', e.target.value)}>
-          <option value="">{t('any')}</option>
-          {catalog.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        <SearchPicker name="category" title={t('categories')} placeholder={t('search_categories')} options={catalog.categories}
+          value={f.category_id ? [+f.category_id] : []} onChange={(v) => set('category_id', v[0] ? String(v[0]) : '')} />
       </Field>
       <Field title={t('city')}>
         <Pick value={f.city || ''} options={cityList(catalog)} onChange={(v) => set('city', v)} />

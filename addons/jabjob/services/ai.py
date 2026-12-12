@@ -386,9 +386,12 @@ Catalogue:
 
 def _catalogue(env):
     roles = env['jabjob.role'].search([])
+    templates = roles.filtered(lambda r: not r.is_title)
     return json.dumps({
         'roles': [{'name': r.name, 'is_casting': r.is_casting, 'skills': r.skill_ids.mapped('name'),
-                   'vesume_prompt': r.vesume_prompt or ''} for r in roles],
+                   'vesume_prompt': r.vesume_prompt or ''} for r in templates],
+        # every other job title (all industries); "role" may be any of these names too
+        'job_titles': (roles - templates).mapped('name'),
         'languages': [{'code': l.code, 'name': l.name} for l in env['jabjob.language'].search([])],
         'categories': env['jabjob.category'].search([]).mapped('name'),
         'areas': [a.display_name for a in env['jabjob.area'].search([])],
@@ -554,7 +557,7 @@ class RuleBasedJobChat:
                 if any(kw in low for kw in s.keyword_list()) and s.name not in skills:
                     skills.append(s.name)
         questions = [q['text'] for q in card.get('questions', [])] or (
-            [q.text for q in role.default_question_ids] if role else [])
+            role.jj_questions() if role else [])
         title = role.name if role else (card.get('title') if card.get('title') not in (None, 'New job') else '')
         return {
             'title': title or '',
@@ -569,7 +572,7 @@ class RuleBasedJobChat:
             'pay_max': pay_max or 0,
             'pay_period': pay_period,
             'shift_notes': card.get('shift_notes') or '',
-            'vesume_prompt': card.get('vesume_prompt') or (role.vesume_prompt if role else '') or '',
+            'vesume_prompt': card.get('vesume_prompt') or (role.jj_prompt() if role else '') or '',
             'questions': questions,
         }
 
@@ -754,7 +757,7 @@ def _rule_profile(env, text):
     out['skills'] = suggest_skills(env, text).mapped('name')
     for role in env['jabjob.role'].search([]):
         words = [role.name.lower()] + [w.strip().lower() for w in (role.keywords or '').split(',') if w.strip()]
-        if any(w and w in low for w in words):
+        if any(w and re.search(r'\b' + re.escape(w) + r's?\b', low) for w in words):
             out['job_titles'].append(role.name)
     out['job_titles'] = out['job_titles'][:3]
     for m in re.finditer(r'\b(?:worked|work|working)\s+(?:as\s+(?:an?\s+)?)?([a-z ]{3,30}?)\s+(?:at|in|for)\s+([A-Z][\w&\']*(?:\s+[A-Z][\w&\']*){0,3})',

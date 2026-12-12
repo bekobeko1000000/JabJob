@@ -1,3 +1,4 @@
+import re
 from odoo import api, fields, models
 
 LANGUAGE_LEVELS = [
@@ -97,8 +98,34 @@ class JabjobRole(models.Model):
     is_casting = fields.Boolean(
         help='Casting and modelling roles may filter on gender, playing age and look. '
              'JabJob staff must approve each casting job.')
+    is_title = fields.Boolean(
+        help='A plain job title from the all-industries list (no own prompt or questions). '
+             'The 15 role templates have this off.')
 
     _name_uniq = models.Constraint('unique(name)', 'A role with this name already exists.')
+
+    def _jj_is_ar(self):
+        return (self.env.context.get('lang') or '').startswith('ar')
+
+    def jj_prompt(self):
+        """The Vesume prompt, or a generic one for a plain job title."""
+        self.ensure_one()
+        if self.vesume_prompt:
+            return self.vesume_prompt
+        if self._jj_is_ar():
+            return f'عرّف بنفسك واحكيلنا عن خبرتك كـ{self.name}، وإيه أكتر حاجة بتعملها كويس.'
+        return f'Introduce yourself and tell us about your experience as a {self.name}, and what you do best.'
+
+    def jj_questions(self):
+        """Default video questions: the template's own, or two generic ones for a plain title."""
+        self.ensure_one()
+        if self.default_question_ids:
+            return [q.text for q in self.default_question_ids]
+        if self._jj_is_ar():
+            return [f'احكيلنا عن موقف صعب قابلك في شغلك كـ{self.name} واتصرفت فيه إزاي.',
+                    'ليه عايز الشغلانة دي، وتقدر تبدأ إمتى؟']
+        return [f'Tell us about a hard moment in your work as a {self.name} and how you handled it.',
+                'Why do you want this job, and when can you start?']
 
     @api.model
     def _jabjob_load_arabic(self):
@@ -157,6 +184,43 @@ class JabjobCategory(models.Model):
     role_ids = fields.One2many('jabjob.role', 'category_id', string='Role templates')
 
     _name_uniq = models.Constraint('unique(name)', 'A category with this name already exists.')
+
+    @api.model
+    def _jabjob_load_titles(self):
+        """Add the all-industries categories and job titles (services/job_titles.py) with
+        their Arabic names. Runs on every update; never touches the 15 role templates."""
+        from ..services.job_titles import CATEGORIES, iter_titles
+        Data = self.env['ir.model.data'].sudo()
+        Role = self.env['jabjob.role'].sudo().with_context(active_test=False)
+        Lang = self.env['res.lang'].sudo()
+        if not Lang._lang_get('ar_001'):
+            Lang._activate_lang('ar_001')
+
+        def ensure(model, xmlid, vals):
+            rec = self.env.ref(f'jabjob.{xmlid}', raise_if_not_found=False)
+            if rec:
+                return rec, False
+            rec = self.env[model].sudo().with_context(active_test=False).search(
+                [('name', '=ilike', vals['name'])], limit=1)
+            if not rec:
+                rec = self.env[model].sudo().create(vals)
+            Data.create({'module': 'jabjob', 'name': xmlid, 'model': model, 'res_id': rec.id, 'noupdate': True})
+            return rec, True
+
+        for xmlid, en, ar, seq in CATEGORIES:
+            cat, _new = ensure('jabjob.category', xmlid, {'name': en, 'sequence': seq})
+            cat.update_field_translations('name', {'ar_001': ar})
+        taken = {n.lower() for n in Role.search([('is_title', '=', False)]).mapped('name')}
+        seq = 1000
+        for cat_xmlid, en, ar in iter_titles():
+            seq += 1
+            if en.lower() in taken:
+                continue
+            cat = self.env.ref(f'jabjob.{cat_xmlid}')
+            slug = re.sub(r'[^a-z0-9]+', '_', en.lower()).strip('_')[:60]
+            role, _new = ensure('jabjob.role', f'title_{slug}', {
+                'name': en, 'category_id': cat.id, 'is_title': True, 'sequence': seq})
+            role.update_field_translations('name', {'ar_001': ar})
 
     @api.model
     def _jabjob_link_roles(self):

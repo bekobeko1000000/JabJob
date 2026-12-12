@@ -10,6 +10,7 @@ import { CareerSection, ClipsSection, EducationEditor, ExperienceEditor, Persona
 import { Camera, ChevronRight, IdCard, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { resizeImage, serverUrl } from '../../api';
+import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
 // Screen C3: skill tags. Takes under a minute.
 export default function Profile() {
@@ -118,7 +119,8 @@ export default function Profile() {
       )}
       <section>
         <h4>{t('pick_role')}</h4>
-        <Chips options={catalog.roles} value={p.role_ids} onChange={(v) => set({ role_ids: v as number[] })} />
+        <SearchPicker multiple name="roles" title={t('pick_role')} options={titleOptions(catalog)} categories={catalog.categories}
+          value={p.role_ids} onChange={(v) => set({ role_ids: v as number[] })} />
       </section>
       {roleSkills.length > 0 && (
         <section>

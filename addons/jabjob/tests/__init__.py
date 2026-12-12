@@ -17,3 +17,4 @@ from . import test_fullapp
 from . import test_richer
 from . import test_closing
 from . import test_tinder
+from . import test_titles

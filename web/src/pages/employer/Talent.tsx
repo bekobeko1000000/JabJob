@@ -9,6 +9,7 @@ import CandidateFacts from '../../components/CandidateFacts';
 import { label, useI18n } from '../../i18n';
 import { Avatar, EmptyState, PageSkeleton, useToast } from '../../components/ui';
 import { activeCount, CandidateFilterFields, Sheet, type FilterValues } from '../../components/Filters';
+import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
 type Card = CandidateCard & { featured?: boolean; headline?: string; job?: string | null; job_id?: number | null; applicant_id?: number | null };
 
@@ -131,10 +132,8 @@ export default function Talent() {
       ) : (
         <>
           <div className="talent-bar">
-            <select value={f.role_id} onChange={(e) => set('role_id', e.target.value)} aria-label={t('role')}>
-              <option value="">{t('all_roles')}</option>
-              {catalog.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            <SearchPicker name="role" title={t('pick_role')} placeholder={t('all_roles')} options={titleOptions(catalog)} categories={catalog.categories}
+              value={f.role_id ? [+f.role_id] : []} onChange={(v) => set('role_id', v[0] ? String(v[0]) : '')} />
             <button className={'btn small-btn' + (nFilters ? ' soft' : '')} onClick={() => setShowFilters(true)}>
               <SlidersHorizontal size={15} /> {t('filters')}{nFilters ? ` · ${nFilters}` : ''}
             </button>

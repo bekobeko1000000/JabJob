@@ -14,6 +14,7 @@ const MAX_S = 60;
 import VideoPlayer from '../../components/VideoPlayer';
 import { useI18n, tr } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
+import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
 // Screens C4 (script), C4b (record with teleprompter) and C5 (review and publish).
 export default function VesumeNew() {
@@ -91,13 +92,14 @@ export default function VesumeNew() {
           {!jobToken && (
             <section>
               <h4>{t('pick_role')}</h4>
-              <Chips multiple={false} options={catalog.roles} value={roleId ? [roleId] : []} onChange={(v) => setRoleId((v[0] as number) || null)} />
+              <SearchPicker name="role" title={t('pick_role')} options={titleOptions(catalog)} categories={catalog.categories}
+                value={roleId ? [roleId] : []} onChange={(v) => setRoleId((v[0] as number) || null)} />
             </section>
           )}
-          {role?.vesume_prompt && (
+          {role && (
             <div className="prompt-box">
               <div className="muted small">{tr('prompt')}</div>
-              {role.vesume_prompt}
+              {role.vesume_prompt || t('generic_prompt').replace('{role}', role.name)}
             </div>
           )}
           <p className="muted small">{t('script_help')}</p>

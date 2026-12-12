@@ -201,8 +201,12 @@ class JabjobAuth(http.Controller):
     def catalog(self):
         env = request.env
         roles = env['jabjob.role'].sudo().search([])
+        # the name in the other language too, so the title picker finds "محاسب" and "Accountant" alike
+        other = 'en_US' if (env.context.get('lang') or '').startswith('ar') else 'ar_001'
+        alt = {r.id: r.name for r in roles.with_context(lang=other)}
         return {
-            'roles': [{'id': r.id, 'name': r.name, 'is_casting': r.is_casting,
+            'roles': [{'id': r.id, 'name': r.name, 'alt': alt.get(r.id) if alt.get(r.id) != r.name else '',
+                       'is_casting': r.is_casting, 'is_title': r.is_title,
                        'vesume_prompt': r.vesume_prompt or '', 'category_id': r.category_id.id or None,
                        'skill_ids': r.skill_ids.ids} for r in roles],
             'categories': [{'id': c.id, 'name': c.name} for c in env['jabjob.category'].sudo().search([])],
