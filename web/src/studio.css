@@ -777,3 +777,22 @@ a.chip { text-decoration: none; color: inherit; display: inline-flex; align-item
 .picker-group-title { top: 104px; }
 .sheet:has(.picker-sheet) .sheet-body { padding-bottom: 0; }
 .picker-foot { padding-bottom: .9rem; }
+
+/* Voice notes + AI polish on the Vesume script step */
+.dictate { margin: .4rem 0 .8rem; }
+.dictate .dictate-btn { background: var(--ink); color: var(--on-ink); border: 0; min-height: 52px; font-weight: 600; }
+.dictate-live { background: var(--card); border: 1.5px solid var(--rec); border-radius: 16px; padding: .8rem .9rem; display: grid; gap: .6rem; }
+.dictate.working .dictate-live { border-color: var(--line-strong); display: flex; align-items: center; gap: .5rem; justify-content: center; }
+.dictate-head { display: flex; align-items: center; gap: .45rem; }
+.dictate-time { margin-inline-start: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; }
+.dictate-meter { display: flex; align-items: center; gap: 3px; height: 44px; }
+.dictate-meter i { flex: 1; background: var(--rec); border-radius: 3px; min-height: 4px; transition: height .08s linear; }
+.dictate-text { margin: 0; min-height: 3em; font-size: .95rem; }
+.btn.polish { background: linear-gradient(90deg, var(--brand), #7b5cff); color: #fff; border: 0; min-height: 48px; font-weight: 600; margin-top: .3rem; }
+.btn.polish:disabled { opacity: .45; }
+.polish-done { background: var(--good-soft); color: var(--good-ink); border-radius: 12px; padding: .55rem .75rem; margin-top: .5rem; gap: .5rem; align-items: center; }
+.polish-done > span { flex: 1; min-width: 0; }
+.polish-done .link { white-space: nowrap; display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0; padding: 0; }
+.tiny { font-size: .75rem; }
+.spin { animation: jj-spin 1s linear infinite; }
+@keyframes jj-spin { to { transform: rotate(360deg); } }
