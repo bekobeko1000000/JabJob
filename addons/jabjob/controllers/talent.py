@@ -56,6 +56,8 @@ class JabjobTalentApi(http.Controller):
             vals.update(job_id=job.id, applicant_id=app.id)
             out['applicant_id'] = app.id
         Mark.create(vals)
+        request.env['jabjob.vesume.view'].log(org, cand, job=request.env['hr.job'].sudo().browse(
+            vals.get('job_id') or []), source='talent')
         return out
 
     @route('/employer/talent/undo', methods=['POST'])

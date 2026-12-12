@@ -32,6 +32,14 @@ KINDS = {
     'verified': ('check', 'ttl_verified'),
     'withdrawn': ('info', 'ttl_withdrawn'),
     'followed_job': ('building', 'ttl_followed_job'),
+    'offer': ('party', 'ttl_offer'),
+    'offer_accepted': ('party', 'ttl_offer_accepted'),
+    'offer_declined': ('info', 'ttl_offer_declined'),
+    'reschedule_asked': ('calendar', 'ttl_reschedule_asked'),
+    'odoo_pushed': ('check', 'ttl_odoo'),
+    'odoo_failed': ('info', 'ttl_odoo'),
+    'super_apply': ('star', 'ttl_super_apply'),
+    'invite_accepted': ('party', 'ttl_invite_accepted'),
 }
 
 KEEP_DAYS = 180
@@ -83,7 +91,22 @@ class JabjobInbox(models.Model):
         users = self.env['res.users'].sudo().search(
             [('partner_id', 'child_of', org.id), ('partner_id.jabjob_role', 'in', ('employer', 'candidate'))])
         users = users.filtered(lambda u: u.partner_id.commercial_partner_id == org)
-        return self.post(users, kind, body, **kw)
+        records = self.post(users, kind, body, **kw)
+        self._email_alerts(records)
+        return records
+
+    # Hiring events worth an email to HR (the bell and push get everything).
+    EMAIL_KINDS = ('answers_in', 'super_apply', 'invite_accepted',
+                   'slot_booked', 'withdrawn', 'offer_accepted', 'offer_declined',
+                   'reschedule_asked', 'new_applicant', 'odoo_failed', 'verified')
+
+    def _email_alerts(self, records):
+        from ..services import email as mailer
+        for rec in records.filtered(lambda r: r.kind in self.EMAIL_KINDS):
+            partner = rec.user_id.partner_id
+            if partner.email and partner.jabjob_email_verified and partner.jabjob_email_alerts:
+                mailer.send(self.env, partner.email, rec.title or 'JabJob', rec.body or '', link=rec.link or None,
+                            button=texts.text('email_open_app', texts.lang_of(partner)))
 
     def to_api(self):
         return [{

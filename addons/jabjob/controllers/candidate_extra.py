@@ -73,6 +73,9 @@ class JabjobCandidateExtraApi(http.Controller):
             'saved': len(saved),
             'alerts': len(cand.alert_ids),
             'skill_card_slug': cand.public_slug,
+            'viewers': len(request.env['jabjob.vesume.view'].for_candidate(cand, days=30)),
+            'invites': request.env['jabjob.job.invite'].sudo().search_count(
+                [('candidate_id', '=', cand.id), ('state', '=', 'open'), ('job_id.jabjob_state', '=', 'published')]),
         }
 
     # -- main Vesume --------------------------------------------------------------

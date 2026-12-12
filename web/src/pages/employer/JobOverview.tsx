@@ -10,6 +10,7 @@ import Recommended from './Recommended';
 import { PageSkeleton } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { JobDetailsForm, JobVideoCard, PendingBanner } from './JobDetails';
+import QuestionSets from '../../components/QuestionSets';
 
 const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -195,6 +196,7 @@ export default function JobOverview() {
                 </div>
               ))}
               {questions.length < 5 && <button className="link" onClick={() => setQuestions([...questions, ''])}>{tr('add_question')}</button>}
+              <QuestionSets job={job} onApplied={(j) => { setJob(j); setQuestions((j.questions || []).map((q) => q.text)); }} />
               <div className="row">
                 <button className="btn primary" onClick={save}>{t('save')}</button>
                 <button className="btn ghost" onClick={() => setEditing(false)}>{tr('cancel')}</button>
@@ -245,7 +247,8 @@ export default function JobOverview() {
                 <option value="in_person">{label('in_person')}</option>
                 <option value="video">{label('video')}</option>
               </select>
-              <input placeholder={tr('address_or_link')} value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
+              <input placeholder={slot.mode === 'video' ? tr('video_link_optional') : tr('address_or_link')} value={slot.location} onChange={(e) => setSlot({ ...slot, location: e.target.value })} />
+              {slot.mode === 'video' && <span className="muted small">{tr('video_link_auto')}</span>}
               <button className="btn" disabled={!slot.start} onClick={addSlot}>{t('add_slot')}</button>
             </div>
           </div>

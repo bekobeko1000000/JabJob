@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Star, Tag as TagIcon } from 'lucide-react';
 import { api, type EmployerApplicant, type Label as JLabel, type Scorecard } from '../api';
+import { PartyPopper } from 'lucide-react';
 import { useAuth } from '../auth';
 import { label, useI18n, type Key } from '../i18n';
 import { Sheet } from './Filters';
@@ -128,6 +129,63 @@ export function ReasonSheet({ open, name, onPick, onClose }: { open: boolean; na
         {REASONS.map((k) => <button key={k} type="button" className={'chip' + (r === k ? ' on' : '')} onClick={() => setR(k)}>{reasonText(k)}</button>)}
       </div>
       <button className="btn primary block" disabled={!r} onClick={() => { onPick(r); setR(''); }}>{t('confirm_not_selected')}</button>
+    </Sheet>
+  );
+}
+
+/** Employer: send a job offer (pay, start date, place). The candidate accepts or declines in the app. */
+export function OfferSheet({ app, open, defaults, onClose, onSent }: {
+  app: EmployerApplicant | null; open: boolean; defaults?: { pay?: number | null; period?: string | null; place?: string | null };
+  onClose: () => void; onSent: (a: EmployerApplicant) => void;
+}) {
+  const { t } = useI18n();
+  const [pay, setPay] = useState<string>('');
+  const [period, setPeriod] = useState('month');
+  const [start, setStart] = useState('');
+  const [place, setPlace] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [seen, setSeen] = useState<number | null>(null);
+  if (open && app && seen !== app.id) {
+    setSeen(app.id);
+    setPay(app.offer?.pay ? String(app.offer.pay) : defaults?.pay ? String(defaults.pay) : '');
+    setPeriod(app.offer?.pay_period || defaults?.period || 'month');
+    setStart(app.offer?.start_date || '');
+    setPlace(app.offer?.place || defaults?.place || '');
+    setNote(app.offer?.note || '');
+    setError('');
+  }
+  const send = async () => {
+    if (!app) return;
+    setBusy(true);
+    setError('');
+    try {
+      const out = await api<{ applicant: EmployerApplicant }>(`/employer/applicants/${app.id}/offer`,
+        { pay: +pay || 0, pay_period: period, start_date: start || null, place, note });
+      onSent(out.applicant);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet open={open} footer={false} title={t('offer_to').replace('{name}', app?.candidate?.name || '')} onClose={onClose}>
+      <p className="muted small">{t('offer_intro')}</p>
+      <div className="row gap-s">
+        <label className="grow">{t('offer_pay')}<input type="number" min={0} inputMode="numeric" value={pay} onChange={(e) => setPay(e.target.value)} /></label>
+        <label>{t('offer_period')}
+          <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+            {['month', 'day', 'event'].map((p) => <option key={p} value={p}>{label(p)}</option>)}
+          </select>
+        </label>
+      </div>
+      <label>{t('offer_start')}<input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+      <label>{t('offer_place')}<input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} /></label>
+      <label>{t('offer_note')}<textarea rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></label>
+      {error && <p className="error small">{error}</p>}
+      <button className="btn primary block" disabled={busy} onClick={send}><PartyPopper size={16} /> {t('offer_send')}</button>
     </Sheet>
   );
 }

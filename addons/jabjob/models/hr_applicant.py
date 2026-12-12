@@ -4,6 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..services import texts
+from .catalog import PAY_PERIOD
 
 STAGE_XMLIDS = {
     'applied': 'jabjob.stage_applied',
@@ -11,6 +12,7 @@ STAGE_XMLIDS = {
     'questions': 'jabjob.stage_questions',
     'answered': 'jabjob.stage_answered',
     'round2': 'jabjob.stage_round2',
+    'offer': 'jabjob.stage_offer',
     'hired': 'jabjob.stage_hired',
 }
 
@@ -21,7 +23,9 @@ CANDIDATE_STATUS = [
     ('answer_questions', 'Answer questions'),
     ('answers_sent', 'Answers sent'),
     ('round2', 'Round 2'),
+    ('offer', 'Offer'),
     ('hired', 'Hired'),
+    ('offer_declined', 'Declined the offer'),
     ('not_selected', 'Not this time'),
     ('withdrawn', 'Withdrawn'),
 ]
@@ -65,6 +69,20 @@ class HrApplicant(models.Model):
     jabjob_chat_blocked_by = fields.Selection(
         [('candidate', 'Candidate'), ('employer', 'Employer')], string='Chat blocked by',
         help='Either side can block the conversation: no more messages until the same side unblocks it.')
+    # -- offer step: Offer (pay, start date, place) > candidate accepts or declines > Hired
+    offer_date = fields.Datetime('Offer sent')
+    offer_pay = fields.Float()
+    offer_pay_period = fields.Selection(PAY_PERIOD, default='month')
+    offer_currency_id = fields.Many2one('res.currency')
+    offer_start_date = fields.Date('Start date')
+    offer_place = fields.Char('Where they will work')
+    offer_note = fields.Text('Offer note')
+    offer_answer = fields.Selection([('accepted', 'Accepted'), ('declined', 'Declined')])
+    offer_answer_date = fields.Datetime()
+    offer_answer_note = fields.Char('Candidate note on the offer')
+    # -- the employer's own Odoo (models/odoo_connector)
+    odoo_employee_ref = fields.Char('Employee id in the employer\'s Odoo', copy=False)
+    odoo_push_error = fields.Char(copy=False)
     jabjob_status = fields.Selection(CANDIDATE_STATUS, compute='_compute_jabjob_status',
                                      string='Candidate status')
 
@@ -72,13 +90,16 @@ class HrApplicant(models.Model):
     def _jj_stage(self, key):
         return self.env.ref(STAGE_XMLIDS[key])
 
-    @api.depends('stage_id', 'active', 'refuse_reason_id', 'swipe', 'answers_date', 'withdrawn_date')
+    @api.depends('stage_id', 'active', 'refuse_reason_id', 'swipe', 'answers_date', 'withdrawn_date', 'offer_answer')
     def _compute_jabjob_status(self):
         refs = {key: self.env.ref(xmlid, raise_if_not_found=False) for key, xmlid in STAGE_XMLIDS.items()}
         by_stage = {stage.id: key for key, stage in refs.items() if stage}
         for app in self:
             if app.withdrawn_date:
                 app.jabjob_status = 'withdrawn'
+                continue
+            if app.offer_answer == 'declined':
+                app.jabjob_status = 'offer_declined'
                 continue
             if app.refuse_reason_id or not app.active:
                 app.jabjob_status = 'not_selected'
@@ -89,6 +110,7 @@ class HrApplicant(models.Model):
                 'questions': 'answer_questions',
                 'answered': 'answers_sent',
                 'round2': 'round2',
+                'offer': 'offer',
                 'hired': 'hired',
             }.get(key, 'sent')
 
@@ -118,7 +140,7 @@ class HrApplicant(models.Model):
             first = app.swipe != 'right'
             app.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
                        'swipe_date': fields.Datetime.now()})
-            if first:
+            if first and not self.env.context.get('jabjob_quiet_shortlist'):
                 lang = texts.lang_of(app.partner_id)
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'shortlisted',
@@ -206,10 +228,82 @@ class HrApplicant(models.Model):
         slot.book(self)
         return slot
 
+    def jabjob_make_offer(self, pay=None, pay_period=None, start_date=None, place=None, note=None):
+        """Send a job offer. The candidate accepts (then hired) or declines."""
+        lang_pay = lambda app, lang: (
+            f"{app.offer_pay:,.0f} {app.offer_currency_id.name or ''} {dict(PAY_PERIOD).get(app.offer_pay_period, '').lower()}"
+            .strip().replace('  ', ' ') if app.offer_pay else texts.text('pay_tbd', lang))
+        for app in self:
+            if not app.active:
+                raise UserError(f'{app.partner_name} is no longer in the running.')
+            if app.jabjob_status in ('hired', 'offer_declined', 'withdrawn', 'not_selected'):
+                raise UserError('This application is already closed.')
+            job = app.job_id
+            vals = {
+                'stage_id': self._jj_stage('offer').id,
+                'offer_date': fields.Datetime.now(),
+                'offer_pay': max(0.0, float(pay or 0)),
+                'offer_pay_period': pay_period if pay_period in dict(PAY_PERIOD) else (job.pay_period or 'month'),
+                'offer_currency_id': job.pay_currency_id.id or self.env.company.currency_id.id,
+                'offer_start_date': fields.Date.to_date(start_date) if start_date else False,
+                'offer_place': (place or job.area_id.display_name or '')[:200] or False,
+                'offer_note': (note or '')[:2000] or False,
+                'offer_answer': False, 'offer_answer_date': False, 'offer_answer_note': False,
+            }
+            app.write(vals)
+            lang = texts.lang_of(app.partner_id)
+            if app.offer_start_date:
+                d = app.offer_start_date
+                start = f'{d.day}/{d.month}/{d.year}' if lang == 'ar' else d.strftime('%a %-d %b %Y')
+            else:
+                start = texts.text('start_tbd', lang)
+            self.env['jabjob.notification'].notify(
+                app.partner_id, 'offer',
+                texts.text('offer', lang, job=job.name, pay=lang_pay(app, lang), start=start,
+                           employer=job.employer_id.name or texts.text('employer_fallback_cap', lang)),
+                applicant=app)
+
+    def jabjob_answer_offer(self, accept, note=None):
+        """The candidate's answer. Accepting marks the hire; declining closes the application."""
+        self.ensure_one()
+        if self.jabjob_status != 'offer':
+            raise UserError('There is no open offer on this application.')
+        org = self.job_id.employer_id
+        values = {'name': self.partner_name or '', 'job': self.job_id.name, 'note': (note or '')[:300]}
+        if accept:
+            self.write({'offer_answer_note': (note or '')[:300] or False})
+            self.jabjob_decide(True)
+            kind = 'offer_accepted'
+        else:
+            self.write({'offer_answer': 'declined', 'offer_answer_date': fields.Datetime.now(),
+                        'offer_answer_note': (note or '')[:300] or False, 'active': False})
+            self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)]).release()
+            kind = 'offer_declined'
+        if org:
+            self.env['jabjob.inbox'].post_employer(
+                org, kind, link=f'/employer/jobs/{self.job_id.id}/shortlist', applicant=self, push=True,
+                values=values)
+
+    def _jj_offer_api(self):
+        if not self.offer_date:
+            return None
+        return {
+            'date': fields.Datetime.to_string(self.offer_date),
+            'pay': self.offer_pay or None,
+            'pay_period': self.offer_pay_period or None,
+            'currency': self.offer_currency_id.name or None,
+            'start_date': fields.Date.to_string(self.offer_start_date) if self.offer_start_date else None,
+            'place': self.offer_place or None,
+            'note': self.offer_note or None,
+            'answer': self.offer_answer or None,
+            'answer_date': fields.Datetime.to_string(self.offer_answer_date) if self.offer_answer_date else None,
+            'answer_note': self.offer_answer_note or None,
+        }
+
     def jabjob_withdraw(self):
         """The candidate pulls out: the employer team is told, a booked interview slot is freed."""
         for app in self:
-            if app.jabjob_status in ('hired', 'not_selected', 'withdrawn'):
+            if app.jabjob_status in ('hired', 'not_selected', 'withdrawn', 'offer_declined'):
                 raise UserError('This application is already closed.')
             self.env['jabjob.slot'].sudo().search([('applicant_id', '=', app.id)]).write({'applicant_id': False})
             app.write({'withdrawn_date': fields.Datetime.now(), 'active': False})
@@ -221,11 +315,17 @@ class HrApplicant(models.Model):
     def jabjob_decide(self, hired, reason=None):
         for app in self:
             if hired:
-                app.write({'stage_id': self._jj_stage('hired').id, 'hired_date': fields.Datetime.now()})
+                vals = {'stage_id': self._jj_stage('hired').id, 'hired_date': fields.Datetime.now()}
+                if app.offer_date and not app.offer_answer:
+                    vals.update(offer_answer='accepted', offer_answer_date=fields.Datetime.now())
+                app.write(vals)
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'hired',
                     texts.text('hired', texts.lang_of(app.partner_id), job=app.job_id.name),
                     applicant=app)
+                org = app.job_id.employer_id
+                if org and org.jabjob_odoo_url and org.jabjob_odoo_auto:
+                    self.env['jabjob.odoo.connector'].push_hire(app)
             else:
                 app._jj_refuse(reason_key=reason)
 
@@ -251,6 +351,9 @@ class HrApplicant(models.Model):
             'labels': self.jabjob_label_ids.to_api(),
             'withdrawn': bool(self.withdrawn_date),
             'not_selected_reason': self.not_selected_reason or None,
+            'offer': self._jj_offer_api(),
+            'odoo': {'employee_ref': self.odoo_employee_ref or None, 'error': self.odoo_push_error or None}
+            if (self.odoo_employee_ref or self.odoo_push_error) else None,
         }
 
     def to_api_candidate(self):
@@ -258,7 +361,7 @@ class HrApplicant(models.Model):
         job = self.job_id
         replies = self.reply_video_ids.filtered(lambda v: v.state != 'deleted')
         questions = []
-        if self.jabjob_status in ('answer_questions', 'answers_sent', 'round2', 'hired'):
+        if self.jabjob_status in ('answer_questions', 'answers_sent', 'round2', 'offer', 'hired'):
             for q in job.question_ids:
                 answer = replies.filtered(lambda v: v.question_id == q).sorted('create_date', reverse=True)[:1]
                 questions.append({'id': q.id, 'text': q.text, 'max_seconds': q.max_seconds,
@@ -275,7 +378,8 @@ class HrApplicant(models.Model):
             'applied': fields.Datetime.to_string(self.create_date),
             'viewed': fields.Datetime.to_string(self.viewed_date) if self.viewed_date else None,
             'not_selected_reason': self.not_selected_reason or None,
-            'can_withdraw': self.jabjob_status not in ('hired', 'not_selected', 'withdrawn'),
+            'can_withdraw': self.jabjob_status not in ('hired', 'not_selected', 'withdrawn', 'offer_declined'),
+            'offer': self._jj_offer_api(),
             'questions_deadline': fields.Datetime.to_string(self.questions_deadline) if self.questions_deadline else None,
             'questions': questions,
             'slots': slots,
@@ -299,7 +403,7 @@ class HrApplicant(models.Model):
         ts = lambda d: fields.Datetime.to_string(d) if d else None
         status = self.jabjob_status
         slot = self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)], limit=1)
-        rank = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'hired']
+        rank = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'offer', 'hired']
         reached = rank.index(status) if status in rank else -1
         steps = [
             ('applied', self.create_date, True),
@@ -308,24 +412,30 @@ class HrApplicant(models.Model):
             ('questions', self.questions_sent_date, reached >= 2),
             ('answers', self.answers_date, reached >= 3),
             ('interview', slot.start if slot else self.round2_invited_date, reached >= 4),
+            ('offer', self.offer_date, reached >= 5 or status == 'offer_declined'),
             ('hired', self.hired_date, status == 'hired'),
         ]
+        if not self.offer_date:
+            steps = [st for st in steps if st[0] != 'offer']
+        if not slot and not self.round2_invited_date and reached >= 5:
+            steps = [st for st in steps if st[0] != 'interview']
         if not self.job_id.question_ids and not self.questions_sent_date:
             steps = [st for st in steps if st[0] not in ('questions', 'answers')]
         # The hint under the current step says what is happening now, from the status.
         hint = {'sent': 'applied', 'shortlisted': 'shortlisted', 'answer_questions': 'questions',
-                'answers_sent': 'answers', 'round2': 'interview'}.get(status)
+                'answers_sent': 'answers', 'round2': 'interview', 'offer': 'offer'}.get(status)
         out, current_set = [], False
         for key, date, done in steps:
             state = 'done' if done else 'todo'
             item = {'key': key, 'date': ts(date), 'state': state}
-            if not done and not current_set and status not in ('not_selected', 'withdrawn'):
+            if not done and not current_set and status not in ('not_selected', 'withdrawn', 'offer_declined'):
                 item.update(state='current', hint=hint)
                 current_set = True
             out.append(item)
-        if status in ('not_selected', 'withdrawn'):
+        if status in ('not_selected', 'withdrawn', 'offer_declined'):
             out = [st for st in out if st['state'] == 'done']
-            out.append({'key': status, 'date': ts(self.withdrawn_date or self.refuse_date), 'state': 'stopped',
+            out.append({'key': status, 'date': ts(self.withdrawn_date or self.offer_answer_date or self.refuse_date),
+                        'state': 'stopped',
                         'reason': self.not_selected_reason or None})
         return out
 

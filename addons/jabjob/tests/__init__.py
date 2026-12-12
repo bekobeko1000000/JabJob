@@ -15,3 +15,5 @@ from . import test_report
 from . import test_analytics
 from . import test_fullapp
 from . import test_richer
+from . import test_closing
+from . import test_tinder

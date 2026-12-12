@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useI18n } from '../../i18n';
 import { hidePlanSales } from '../../native';
-import { PageSkeleton } from '../../components/ui';
+import { PageSkeleton, useToast } from '../../components/ui';
 
 interface Plan {
   code: string;
@@ -51,6 +51,13 @@ export default function EmployerPlan() {
   const [months, setMonths] = useState('1');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const toast = useToast();
+  const emailReceipt = async (reference: string) => {
+    try {
+      const out = await api<{ sent: boolean }>(`/employer/payments/${encodeURIComponent(reference)}/email`, {});
+      toast(t(out.sent ? 'receipt_sent' : 'try_again'), out.sent ? 'good' : 'bad');
+    } catch (e) { toast((e as ApiError).message, 'bad'); }
+  };
 
   const load = () => api<PlanInfo>('/employer/plan' + (ref ? `?ref=${encodeURIComponent(ref)}` : '')).then(setInfo);
   useEffect(() => {
@@ -166,6 +173,7 @@ export default function EmployerPlan() {
                 <span>{p.plan} · {p.months} {t('plan_months_short')}</span>
                 <span>{money(p.amount, p.currency, lang)}</span>
                 <span className={'tag ' + (p.state === 'paid' ? 'good' : p.state === 'failed' ? 'bad' : 'muted')}>{t('pay_' + p.state as never)}</span>
+                {p.state === 'paid' && <button className="link" onClick={() => emailReceipt(p.reference)}>{t('email_receipt')}</button>}
               </div>
             ))}
           </div>

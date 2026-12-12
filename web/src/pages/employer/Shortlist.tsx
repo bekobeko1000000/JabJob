@@ -1,21 +1,22 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, type CandidateStatus, type EmployerApplicant, type Job, type Label as JLabel } from '../../api';
+import { api, serverUrl, type CandidateStatus, type EmployerApplicant, type Job, type Label as JLabel } from '../../api';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n, tr, type Key } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { activeCount, CandidateFilterFields, Sheet, toParams, type FilterValues } from '../../components/Filters';
-import { LabelPicker, ReasonSheet, ScorecardPanel, ScorePill } from '../../components/ApplicantTools';
-import { CalendarDays, Layers, MessageCircle, Phone, SlidersHorizontal, Video } from 'lucide-react';
+import { LabelPicker, OfferSheet, ReasonSheet, ScorecardPanel, ScorePill } from '../../components/ApplicantTools';
+import { CalendarDays, Download, Layers, MessageCircle, PartyPopper, Phone, SlidersHorizontal, UploadCloud, Video } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
   { key: 'asked', statuses: ['answer_questions'], title: 'tab_asked' },
   { key: 'answered', statuses: ['answers_sent'], title: 'tab_answered' },
   { key: 'round2', statuses: ['round2'], title: 'tab_round2' },
+  { key: 'offer', statuses: ['offer', 'offer_declined'], title: 'tab_offer' },
   { key: 'hired', statuses: ['hired'], title: 'tab_hired' },
 ];
 const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
@@ -38,6 +39,7 @@ export default function Shortlist() {
   const [sheet, setSheet] = useState(false);
   const [labels, setLabels] = useState<JLabel[]>([]);
   const [rejecting, setRejecting] = useState<EmployerApplicant | null>(null);
+  const [offering, setOffering] = useState<EmployerApplicant | null>(null);
   const fKey = JSON.stringify(f);
 
   const load = () => {
@@ -88,6 +90,9 @@ export default function Shortlist() {
             <SlidersHorizontal size={15} className="ico" /> {t('filters')}{activeCount(f) ? ` · ${activeCount(f)}` : ''}
           </button>
           <Link className="btn" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
+          <a className="btn" href={serverUrl(`/api/jabjob/employer/jobs/${job.id}/export?scope=shortlist`)} target="_blank" rel="noreferrer">
+            <Download size={15} className="ico" /> {t('export_excel')}
+          </a>
         </div>
       </div>
       {catalog && (
@@ -95,6 +100,9 @@ export default function Shortlist() {
           <CandidateFilterFields f={f} set={(k, v) => setF((x) => ({ ...x, [k]: v }))} catalog={catalog} labels={labels} applicants />
         </Sheet>
       )}
+      <OfferSheet app={offering} open={!!offering} onClose={() => setOffering(null)}
+        defaults={{ pay: job.pay?.max || job.pay?.min || null, period: (job.pay?.period as string) || 'month', place: job.area?.name || null }}
+        onSent={(a) => { setOffering(null); update(a); setInfo(tr('msg_offer_sent').replace('{name}', a.candidate?.name || '')); setTab('offer'); }} />
       <ReasonSheet open={!!rejecting} name={rejecting?.candidate?.name || ''} onClose={() => setRejecting(null)}
         onPick={(reason) => { const a = rejecting!; setRejecting(null); act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false, reason }), tr('msg_rejected').replace('{name}', a.candidate?.name || '')); }} />
       <div className="tabs">
@@ -178,17 +186,48 @@ export default function Shortlist() {
               {tab === 'asked' && a.questions_deadline && <div className="small muted">{t('answer_by')} {fmt(a.questions_deadline)}</div>}
               {tab === 'round2' && (
                 <div className="small">
-                  {a.slot ? <><CalendarDays size={15} className="ico" /> {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
+                  {a.slot ? <><CalendarDays size={15} className="ico" /> {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.meeting_url ? '' : a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
+                  {a.slot?.meeting_url && <div><a className="btn small-btn soft" href={a.slot.meeting_url} target="_blank" rel="noreferrer"><Video size={15} /> {t('join_call')}</a></div>}
                   {a.contact && <div><Phone size={15} className="ico" /> {a.contact.phone}</div>}
+                </div>
+              )}
+              {tab === 'offer' && a.offer && (
+                <div className={'offer-box small' + (a.status === 'offer_declined' ? ' declined' : '')}>
+                  <div><PartyPopper size={15} className="ico" /> <b>{a.offer.pay ? `${a.offer.pay.toLocaleString()} ${a.offer.currency || ''} ${label(a.offer.pay_period)}` : t('pay_tbd')}</b>
+                    {a.offer.start_date ? ` · ${t('offer_from')} ${a.offer.start_date}` : ''}</div>
+                  {a.offer.place && <div className="muted">{a.offer.place}</div>}
+                  <div className={a.status === 'offer_declined' ? 'error' : 'muted'}>
+                    {a.status === 'offer_declined' ? t('offer_declined_by') : t('offer_waiting')}{a.offer.answer_note ? ` · “${a.offer.answer_note}”` : ''}
+                  </div>
+                  {a.contact && <div><Phone size={15} className="ico" /> {a.contact.phone}</div>}
+                </div>
+              )}
+              {tab === 'offer' && a.status === 'offer' && (
+                <div className="row">
+                  <button className="btn soft" onClick={() => setOffering(a)}>{t('offer_edit')}</button>
+                  <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('mark_hired')}</button>
                 </div>
               )}
               {(tab === 'round2' || tab === 'answered') && (
                 <div className="row">
-                  <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('hire')}</button>
+                  <button className="btn primary" onClick={() => setOffering(a)}><PartyPopper size={15} /> {t('make_offer')}</button>
+                  <button className="btn soft" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('hire')}</button>
                   <button className="btn ghost" onClick={() => setRejecting(a)}>{t('not_selected')}</button>
                 </div>
               )}
               {tab === 'hired' && a.contact && <div className="small"><Phone size={15} className="ico" /> {a.contact.phone}</div>}
+              {tab === 'hired' && (
+                <div className="small row wrap gap-s">
+                  {a.odoo?.employee_ref ? <span className="success">✓ {t('in_odoo')}</span> : (
+                    <>
+                      {a.odoo?.error && <span className="error">{a.odoo.error}</span>}
+                      <button className="btn tiny soft" onClick={() => act(() => api(`/employer/applicants/${a.id}/odoo-push`, {}), tr('msg_odoo_sent').replace('{name}', c.name))}>
+                        <UploadCloud size={14} /> {t('add_to_odoo')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
               <Link className="btn small-btn soft chat-btn" to={`/messages/${a.id}`}><MessageCircle size={15} /> {t('message')}</Link>
             </div>
           );

@@ -423,10 +423,31 @@ class JabjobCandidateApi(http.Controller):
         vesume = vesume or cand.vesume_for_role(job.jabjob_role_id)
         if not vesume:
             raise ApiError('Record and publish a Vesume first.', 400, 'vesume_required')
-        app = request.env['jabjob.candidate'].sudo().create_application(cand, job, vesume=vesume)
+        star = bool(data.get('super'))
+        if star and not cand.super_applies_left():
+            raise ApiError('You used today\'s Super apply. A new one comes tomorrow.', 400, 'super_used')
+        Candidate = request.env['jabjob.candidate'].sudo()
+        before = request.env['hr.applicant'].sudo().with_context(active_test=False).search_count(
+            [('job_id', '=', job.id), ('jabjob_candidate_id', '=', cand.id)])
+        if star:
+            Candidate = Candidate.with_context(jabjob_no_new_applicant_post=True)
+        app = Candidate.create_application(cand, job, vesume=vesume)
         if not app.active:
             raise ApiError('You already applied to this job.')
-        return {'application': app.to_api_candidate()}
+        if before:
+            return {'application': app.to_api_candidate(), 'super_left': cand.super_applies_left()}
+        invite = request.env['jabjob.job.invite'].sudo().search(
+            [('job_id', '=', job.id), ('candidate_id', '=', cand.id), ('state', '=', 'open')], limit=1)
+        if invite:  # applied from the job page after an invitation: still a match
+            invite.write({'state': 'applied', 'applicant_id': app.id, 'answer_date': fields.Datetime.now()})
+            app.with_context(jabjob_quiet_shortlist=True).jabjob_shortlist()
+        if star:
+            app.jabjob_super = True
+            if job.employer_id:
+                request.env['jabjob.inbox'].sudo().post_employer(
+                    job.employer_id, 'super_apply', link=f'/employer/jobs/{job.id}/deck', applicant=app,
+                    push=True, values={'name': cand.name, 'job': job.name})
+        return {'application': app.to_api_candidate(), 'super_left': cand.super_applies_left()}
 
     @route('/candidate/applications')
     @api

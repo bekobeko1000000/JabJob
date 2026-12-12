@@ -124,7 +124,7 @@ class JabjobCandidate(models.Model):
             'stage_id': self.env['hr.applicant']._jj_stage(stage_key).id,
             'salary_expected': candidate.pay_max or candidate.pay_min or 0.0,
         })
-        if origin == 'applied' and job.employer_id:
+        if origin == 'applied' and job.employer_id and not self.env.context.get('jabjob_no_new_applicant_post'):
             self.env['jabjob.inbox'].post_employer(
                 job.employer_id, 'new_applicant', link=f'/employer/jobs/{job.id}/deck', applicant=app,
                 push=True, values={'name': candidate.name, 'job': job.name})

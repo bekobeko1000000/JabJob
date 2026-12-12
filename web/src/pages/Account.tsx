@@ -8,6 +8,7 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { useTheme, type ThemeChoice } from '../theme';
 import { Avatar } from '../components/ui';
+import EmailSettings from '../components/EmailSettings';
 
 export default function Account() {
   const { me, logout, refresh } = useAuth();
@@ -67,6 +68,8 @@ export default function Account() {
           </button>
         ))}
       </div>
+
+      <EmailSettings />
 
       <h4 className="section-label">{t('settings')}</h4>
       <div className="list-card">

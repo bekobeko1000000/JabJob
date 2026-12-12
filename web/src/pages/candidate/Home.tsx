@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CalendarCheck, CalendarClock, ChevronRight, Rocket, IdCard, Sparkles, Video,
+  CalendarCheck, CalendarClock, ChevronRight, Heart, Rocket, IdCard, Sparkles, Video,
 } from 'lucide-react';
 import { api, serverUrl, type Completeness, type Job, type Slot } from '../../api';
 import { useI18n, type Key } from '../../i18n';
 import JobItem from '../../components/JobItem';
 import { Avatar, EmptyState, localTime, PageSkeleton, ProgressRing } from '../../components/ui';
+import CandidateMatches from '../../components/CandidateMatches';
 
 interface Todo { kind: 'answer' | 'interview' | 'book'; applicant_id: number; job: string; employer: string; deadline?: string | null; slot?: Slot }
 interface HomeData {
@@ -20,6 +21,8 @@ interface HomeData {
   saved: number;
   alerts: number;
   skill_card_slug: string;
+  viewers?: number;
+  invites?: number;
 }
 
 // Where each missing profile item is added
@@ -54,6 +57,7 @@ export default function CandidateHome() {
 
   return (
     <div className="page home">
+      <CandidateMatches name={d.name} photo={serverUrl(d.photo_url)} />
       <div className="greet">
         <div className="studio-kicker">
           <span>{greet}</span>
@@ -90,6 +94,18 @@ export default function CandidateHome() {
           <ChevronRight size={20} className="chev" />
         </Link>
       ))}
+
+      {d.vesumes > 0 && (
+        <Link to="/me/interested" className="interested-tile">
+          <span className="interested-icon"><Heart size={22} fill="currentColor" /></span>
+          <span className="row-main">
+            <span className="row-title">{t('interested_title')}</span>
+            <span className="row-sub">{d.viewers ? t('viewers_n').replace('{n}', String(d.viewers)) : t('viewers_home_sub')}</span>
+          </span>
+          {(d.invites || 0) > 0 && <span className="pill-count">{d.invites}</span>}
+          <ChevronRight size={20} className="chev" />
+        </Link>
+      )}
 
       {d.completeness.score < 100 && (
         <div className="card profile-meter">

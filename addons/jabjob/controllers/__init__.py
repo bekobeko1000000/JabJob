@@ -11,3 +11,5 @@ from . import candidate_extra
 from . import employer_extra
 from . import growth
 from . import talent
+from . import closing
+from . import tinder
