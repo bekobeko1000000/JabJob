@@ -656,16 +656,42 @@ def apply_job_card(env, job, card):
 # ----------------------------------------------------------------------
 # Teleprompter script help (only when the candidate asks)
 # ----------------------------------------------------------------------
-POLISH_PROMPT = """You help a job candidate turn rough notes into the script they will read from a teleprompter for a short video resume (a "Vesume").
-The notes are often dictated: spoken, unpunctuated, with filler words, repeats and false starts.
+POLISH_PROMPT = """You lightly clean up what a job candidate said or typed, so they can read it from a teleprompter in a short video resume (a "Vesume").
+Employers must hear the real person, so the result has to sound exactly like them on a good take, not like a writer.
 
-Write a clear, warm, well-ordered first-person script:
-- Open with a greeting and their name if they gave it, then what they do, their experience, what they are good at, and close with one line on why they want this kind of job.
-- Elaborate in natural spoken sentences so it sounds complete and confident, but use ONLY the facts in their notes. Never add experience, employers, skills, languages, certificates, names, places, numbers or claims that are not there.
-- Remove filler words and repeats. Short sentences that are easy to read aloud.
-- Length: between {min_words} and {max_words} words, so it reads in {min_s} to {max_s} seconds at their pace. Never go over {max_words} words.
-- Keep their language. If they wrote or spoke Arabic, write in the same Arabic they used (Egyptian colloquial stays colloquial). If English, plain English.
-- Return only the script text: no title, no quotes, no notes, no stage directions."""
+Do only this:
+- Remove filler words (um, uh, like, you know, يعني, اممم), repeats and false starts.
+- Put their sentences in a sensible order (who they are, experience, what they are good at, why this job) and add punctuation.
+- Fix only obvious grammar slips, keeping their own words wherever possible.
+
+Never:
+- Add any fact, skill, task, employer, number, language, achievement, adjective about themselves or claim they did not say.
+- Swap their simple words for fancier ones, or make them sound more senior, fluent or confident than they are. Keep their vocabulary level and tone, even if it is basic.
+- Change Egyptian colloquial Arabic into formal Arabic, or translate. Keep the language and dialect they used.
+- Make it longer than what they said. Keep it at most {max_words} words; if it is longer, drop repeats and the least important details. If it is short, leave it short.
+
+Return only the cleaned-up script: no title, no quotes, no notes.
+
+Example (English)
+Notes: um so hi I'm Ahmed I uh I work in a cafe since one year making coffee and and cashier also and I'm good with people I think
+Script: Hi, I'm Ahmed. I work in a cafe since one year, making coffee and also as a cashier. I'm good with people, I think.
+
+Example (Egyptian Arabic)
+Notes: اممم أهلا أنا اسمي منى اشتغلت في استقبال فندق سنتين يعني كنت بعمل تشيك ان وحجوزات وبتكلم عربي وانجليزي
+Script: أهلاً، أنا اسمي منى. اشتغلت في استقبال فندق سنتين، كنت بعمل تشيك إن وحجوزات. وبتكلم عربي وإنجليزي."""
+
+_NUM_RE = re.compile(r'\d+')
+
+
+def _feels_like_them(original, cleaned):
+    """Guard: the AI version may not be longer than what the candidate said, and may not
+    bring in numbers they did not say. Otherwise we keep the basic clean-up instead."""
+    if len(cleaned.split()) > len(original.split()) * 1.1 + 5:
+        return False
+    if set(_NUM_RE.findall(cleaned)) - set(_NUM_RE.findall(original)):
+        return False
+    return True
+
 
 FILLER_RE = re.compile(r'\b(?:um+|uh+|erm+|er|hmm+|you know|i mean)\b[,.]?\s*|(?:اممم|امم|آآ+)\s*', re.I)
 
@@ -703,38 +729,40 @@ def _basic_tidy(script):
 
 
 def tidy_script(env, script, role=None, wpm=130, min_s=30, max_s=60):
-    """Turn rough (often dictated) notes into a clear teleprompter script that
-    fits the Vesume time limit at the candidate's reading pace. Uses only the
-    candidate's own facts. Without a Claude key: a basic clean-up and cut."""
+    """Lightly clean up rough (often dictated) notes for the teleprompter: no fillers or
+    repeats, better order and punctuation, the candidate's own words, tone, level and
+    dialect. Never adds facts and never makes it longer than they said. Over the time
+    limit it is cut to fit. Without a Claude key: a basic clean-up and cut."""
     script = (script or '').strip()
     if not script:
         return ''
-    min_words, max_words = script_bounds(wpm, min_s, max_s)
+    _min_words, max_words = script_bounds(wpm, min_s, max_s)
+    basic = fit_words(_basic_tidy(script), max_words)
     if _claude_key(env):
         try:
             import anthropic
             client = anthropic.Anthropic(api_key=_claude_key(env))
             prompt = f'Notes:\n{script}'
             if role:
-                prompt = f'Job they are recording for: {role.name}\nWhat employers ask them to cover: ' \
-                         f'{role.vesume_prompt or ""}\n\n' + prompt
-            system = POLISH_PROMPT.format(min_words=min_words, max_words=max_words, min_s=min_s, max_s=max_s)
+                prompt = f'Job they are recording for (for ordering only, add nothing from it): {role.name}\n\n' + prompt
             response = client.beta.messages.create(
                 model=os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL,
                 max_tokens=2000,
                 betas=['server-side-fallback-2026-07-01'],
                 fallbacks='default',
-                system=system,
+                system=POLISH_PROMPT.format(max_words=max_words),
                 messages=[{'role': 'user', 'content': prompt}],
                 output_config={'effort': 'low'},
             )
             if response.stop_reason != 'refusal':
                 text = ''.join(b.text for b in response.content if b.type == 'text').strip()
-                if text:
+                if text and _feels_like_them(script, text):
                     return fit_words(text, max_words)
+                if text:
+                    _logger.info('AI script clean-up added length or numbers; using the basic clean-up')
         except Exception:
-            _logger.exception('Claude script polish failed; using basic tidy')
-    return fit_words(_basic_tidy(script), max_words)
+            _logger.exception('Claude script clean-up failed; using basic tidy')
+    return basic
 
 
 # ----------------------------------------------------------------------

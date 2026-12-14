@@ -36,12 +36,14 @@ export default function VesumeNew() {
   const [busy, setBusy] = useState(false);
   const [polishing, setPolishing] = useState(false);
   const [before, setBefore] = useState<string | null>(null);
+  const [aiUsed, setAiUsed] = useState(false);
 
   if (!catalog) return <PageSkeleton />;
   const role = catalog.roles.find((r) => r.id === roleId);
 
-  // AI polish: rough or dictated notes -> a clear script that fits MAX_S at the reader's pace.
-  // The candidate can undo it and keeps editing the text.
+  // AI clean-up: rough or dictated notes -> the same words without fillers and repeats, in order,
+  // cut to MAX_S. It adds nothing, so the candidate still sounds like themselves. Undo restores
+  // their text; employers see a small "Script tidied by AI" note when it was used.
   const tidy = async () => {
     setPolishing(true);
     setError('');
@@ -49,6 +51,7 @@ export default function VesumeNew() {
       const out = await api<{ script: string }>('/candidate/script/tidy', { script, role_id: roleId, wpm });
       setBefore(script);
       setScript(out.script);
+      setAiUsed(true);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -65,7 +68,7 @@ export default function VesumeNew() {
     setError('');
     try {
       const created = await api<{ video: Video; upload: UploadInstructions }>('/candidate/videos', {
-        kind: 'vesume', role_id: roleId, script, language_code: spoken, mime_type: take.mimeType,
+        kind: 'vesume', role_id: roleId, script, script_ai: aiUsed && !!script.trim(), language_code: spoken, mime_type: take.mimeType,
       });
       await uploadVideo(created.upload, take.blob, setProgress);
       const done = await api<{ video: Video }>(`/candidate/videos/${created.video.id}/complete`, {
@@ -137,8 +140,8 @@ export default function VesumeNew() {
           </button>
           {before !== null && (
             <div className="polish-done row between">
-              <span className="small">{t('polish_done').replace('{min}', String(MIN_S)).replace('{max}', String(MAX_S))}</span>
-              <button className="link" onClick={() => { setScript(before); setBefore(null); }}><Undo2 size={14} className="ico" /> {t('polish_undo')}</button>
+              <span className="small">{t('polish_done').replace('{max}', String(MAX_S))}</span>
+              <button className="link" onClick={() => { setScript(before); setBefore(null); setAiUsed(false); }}><Undo2 size={14} className="ico" /> {t('polish_undo')}</button>
             </div>
           )}
           <p className="muted tiny">{t('polish_note')}</p>

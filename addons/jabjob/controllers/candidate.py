@@ -316,7 +316,8 @@ class JabjobCandidateApi(http.Controller):
             role = request.env['jabjob.role'].sudo().browse(int(data.get('role_id') or 0)).exists()
             if not role:
                 raise ApiError('Pick the role this Vesume is for.')
-            vals.update(role_id=role.id, script=data.get('script') or False)
+            vals.update(role_id=role.id, script=data.get('script') or False,
+                        script_ai_tidied=bool(data.get('script') and data.get('script_ai')))
         elif kind == 'reply':
             _cand, app = candidate_applicant(data.get('applicant_id'))
             if app.jabjob_status != 'answer_questions':
