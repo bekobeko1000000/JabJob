@@ -11,15 +11,18 @@ const FLAG_TEXT: Record<string, Key> = {
 export default function HintBox({ video, compact = false }: { video: Video; compact?: boolean }) {
   const { t } = useI18n();
   const h = video.hints;
-  if (!h || (!h.score && !h.quality_flags.length)) return null;
+  if (!video.script_ai && (!h || (!h.score && !h.quality_flags.length))) return null;
   return (
     <div className={'hint' + (compact ? ' compact' : '')} title={t('hint_note')}>
-      {h.score ? <span className="hint-score">{h.score}</span> : null}
-      <span>
-        {h.reason || ''}
-        {h.language_level && !compact ? ` · ${label(h.language_level)}` : ''}
-      </span>
-      {h.quality_flags.map((f) => (
+      {h?.score ? <span className="hint-score">{h.score}</span> : null}
+      {h && (h.score || h.quality_flags.length) ? (
+        <span>
+          {h.reason || ''}
+          {h.language_level && !compact ? ` · ${label(h.language_level)}` : ''}
+        </span>
+      ) : null}
+      {video.script_ai && <span className="tag info">{t('script_ai_tag')}</span>}
+      {(h?.quality_flags || []).map((f) => (
         <span key={f} className="tag warn">{FLAG_TEXT[f] ? tr(FLAG_TEXT[f]) : f}</span>
       ))}
     </div>

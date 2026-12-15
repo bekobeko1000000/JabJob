@@ -58,6 +58,7 @@ class JabjobVideo(models.Model):
 
     # Recording
     script = fields.Text(help='Teleprompter script written or pasted by the candidate (Vesume only).')
+    script_ai_tidied = fields.Boolean(help='The candidate used the AI clean-up on this script. Shown to employers.')
     language_code = fields.Char(default='en', help='Main spoken language, ISO 639-1.')
     duration = fields.Float('Duration (s)')
     mime_type = fields.Char(default='video/webm')
@@ -345,6 +346,7 @@ class JabjobVideo(models.Model):
             'mime_type': self.mime_type,
             'captions_vtt': self.captions_vtt,
             'transcript': self.transcript,
+            'script_ai': bool(self.script and self.script_ai_tidied),
             'hints': {
                 'score': self.communication_score,
                 'reason': self._reason_in(ui_lang),
