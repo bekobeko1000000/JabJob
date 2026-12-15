@@ -3,6 +3,7 @@ import logging
 from odoo import api, fields, models
 
 from ..services import push
+from .demo import is_demo
 
 _logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ class JabjobPushDevice(models.Model):
     def notify_partner(self, partner, kind, body, title=None, path=None):
         """Push ``body`` to every phone of this person. Never raises: WhatsApp/SMS is the
         message of record, push is a quicker extra."""
-        if not partner:
+        if not partner or is_demo(self.env, partner):
             return 0
         sent = 0
         for dev in self.sudo().search([('partner_id', '=', partner.id)]):

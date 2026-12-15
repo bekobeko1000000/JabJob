@@ -65,6 +65,8 @@ class JabjobJobAlert(models.Model):
     def _domain(self):
         self.ensure_one()
         domain = [('is_jabjob', '=', True), ('jabjob_state', '=', 'published')]
+        if not self.candidate_id.jabjob_demo:
+            domain.append(('jabjob_demo', '=', False))  # no WhatsApp alerts about demo jobs
         if self.q:
             domain += ['|', '|', '|', ('name', 'ilike', self.q), ('jabjob_role_id.name', 'ilike', self.q),
                        ('employer_id.name', 'ilike', self.q), ('area_id.name', 'ilike', self.q)]

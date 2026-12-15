@@ -9,6 +9,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 
 from ..services import texts
+from .demo import is_demo
 
 # kind -> (icon name used by the app, title key in services/texts.py)
 KINDS = {
@@ -76,7 +77,7 @@ class JabjobInbox(models.Model):
                 'applicant_id': applicant.id if applicant else False,
                 'job_id': job.id if job else (applicant.job_id.id if applicant else False),
             })
-            if push:
+            if push and not is_demo(self.env, applicant=applicant):
                 self.env['jabjob.push.device'].sudo().notify_partner(user.partner_id, kind, body, title=ttl,
                                                                      path=link or None)
         return records
@@ -102,7 +103,7 @@ class JabjobInbox(models.Model):
 
     def _email_alerts(self, records):
         from ..services import email as mailer
-        for rec in records.filtered(lambda r: r.kind in self.EMAIL_KINDS):
+        for rec in records.filtered(lambda r: r.kind in self.EMAIL_KINDS and not is_demo(self.env, applicant=r.applicant_id)):
             partner = rec.user_id.partner_id
             if partner.email and partner.jabjob_email_verified and partner.jabjob_email_alerts:
                 mailer.send(self.env, partner.email, rec.title or 'JabJob', rec.body or '', link=rec.link or None,

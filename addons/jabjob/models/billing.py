@@ -101,9 +101,10 @@ class JabjobSubscription(models.Model):
     def usage(self, employer):
         since = fields.Datetime.now() - timedelta(days=30)
         jobs = self.env['hr.job'].sudo().with_context(active_test=False).search_count([
-            ('employer_id', '=', employer.id), ('jabjob_published_date', '>=', since)])
+            ('employer_id', '=', employer.id), ('jabjob_published_date', '>=', since), ('jabjob_demo', '=', False)])
         unlocks = self.env['jabjob.swipe'].sudo().search_count([
-            ('job_id.employer_id', '=', employer.id), ('direction', '=', 'right'), ('undone', '=', False),
+            ('job_id.employer_id', '=', employer.id), ('job_id.jabjob_demo', '=', False),
+            ('direction', '=', 'right'), ('undone', '=', False),
             ('created_applicant', '=', True), ('create_date', '>=', since)])
         return {'jobs': jobs, 'unlocks': unlocks}
 

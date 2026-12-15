@@ -10,6 +10,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..services import texts
+from .demo import is_demo
 
 MAX_LEN = 2000
 WHATSAPP_EVERY = timedelta(hours=2)  # at most one "you have a new message" WhatsApp per chat
@@ -63,6 +64,8 @@ class JabjobMessage(models.Model):
         job = app.job_id
         preview = self.body if len(self.body) <= 120 else self.body[:117] + '…'
         link = f'/messages/{app.id}'
+        if is_demo(self.env, applicant=app):
+            return  # demo conversation: no push or WhatsApp
         Push = self.env['jabjob.push.device'].sudo()
         if self.side == 'employer':
             partner = app.partner_id
