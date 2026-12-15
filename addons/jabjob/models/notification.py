@@ -3,6 +3,7 @@ import logging
 from odoo import api, fields, models
 
 from ..services import messaging
+from .demo import is_demo
 
 _logger = logging.getLogger(__name__)
 
@@ -53,13 +54,15 @@ class JabjobNotification(models.Model):
             'channel': channel,
             'retryable': not secret,
         })
+        demo = is_demo(self.env, partner, applicant)
         msg._deliver(text=body, secret=secret)
         if partner and not secret:
             # The bell in the app, and a push to the person's phones
             link = link or self._link_for(kind, applicant)
             inbox = self.env['jabjob.inbox'].sudo().post_partner(partner, kind, body, link=link, applicant=applicant)
-            self.env['jabjob.push.device'].sudo().notify_partner(
-                partner, kind, body, title=inbox[:1].title or None, path=link)
+            if not demo:
+                self.env['jabjob.push.device'].sudo().notify_partner(
+                    partner, kind, body, title=inbox[:1].title or None, path=link)
         return msg
 
     @api.model
@@ -72,6 +75,10 @@ class JabjobNotification(models.Model):
     def _deliver(self, text=None, secret=None):
         fallback = messaging.setting(self.env, 'sms_fallback') in ('1', 'True', 'true')
         for msg in self:
+            if is_demo(self.env, msg.partner_id, msg.applicant_id):
+                # Demo data: nothing leaves the server
+                msg.write({'state': 'sent', 'gateway': 'demo', 'error': False, 'sent_at': fields.Datetime.now()})
+                continue
             body = text if text is not None else msg.body
             msg.attempts += 1
             try:
