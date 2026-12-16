@@ -472,3 +472,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 .boost-on { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: #b45309; background: #fff4e0; }
 [data-theme='dark'] .boost-on, [data-theme='dark'] .boost-icon { background: #3b2a10; color: #fbbf24; }
 .boost-buy { margin-top: 1rem; }
+
+/* Privacy (PDPL): consent boxes and the privacy page */
+.consents { margin: .5rem 0 1rem; }
+.consent-check { align-items: flex-start; line-height: 1.4; }
+.consent-check input { margin-top: .2rem; }
+.consent-gate .card h2 { display: flex; align-items: center; gap: .5rem; }
+.privacy-data h2 { display: flex; align-items: center; gap: .5rem; }
+.privacy-data .list-row.consent-row { cursor: pointer; display: flex; flex-direction: row; align-items: center; gap: .75rem; }
+.consent-row .row-main { flex: 1; min-width: 0; }
+.consent-row .row-title { white-space: normal; font-weight: 500; font-size: .9rem; }
+.privacy-data .consent-row input.switch { width: 1.4rem !important; height: 1.4rem; margin: 0; flex: none; accent-color: var(--brand); }
+.privacy-data .card { margin-bottom: 1rem; }
+.privacy-data .good { color: var(--good-ink); }

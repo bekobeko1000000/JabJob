@@ -28,6 +28,8 @@ import Deck from './pages/employer/Deck';
 import Shortlist from './pages/employer/Shortlist';
 import EmployerPlan from './pages/employer/Plan';
 import Account from './pages/Account';
+import PrivacyData from './pages/PrivacyData';
+import { ConsentGate } from './components/Consent';
 import { Privacy, Support, Terms } from './pages/Legal';
 import Inbox from './pages/Inbox';
 import Chats from './pages/chat/Chats';
@@ -61,6 +63,7 @@ function Signed({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <Layout>
+      <ConsentGate>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
@@ -70,6 +73,7 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/account/privacy" element={<Signed><PrivacyData /></Signed>} />
         <Route path="/inbox" element={<Signed><Inbox /></Signed>} />
         <Route path="/invite" element={<Signed><Invite /></Signed>} />
         <Route path="/messages" element={<Signed><Chats /></Signed>} />
@@ -107,6 +111,7 @@ export default function App() {
         <Route path="/employer/jobs/:id/shortlist" element={<Guard role="employer"><Shortlist /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </ConsentGate>
     </Layout>
   );
 }

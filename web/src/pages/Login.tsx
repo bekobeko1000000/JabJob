@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ConsentChecks, REQUIRED, type Purpose } from '../components/Consent';
 import { LogoMark } from '../components/Logo';
 import { api, ApiError, track } from '../api';
 import { useAuth } from '../auth';
@@ -23,7 +24,7 @@ export default function Login() {
   const [devCode, setDevCode] = useState('');
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
-  const [consent, setConsent] = useState(false);
+  const [consents, setConsents] = useState<Partial<Record<Purpose, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -86,7 +87,7 @@ export default function Login() {
   const signup = () =>
     run(async () => {
       await api('/auth/otp/verify', {
-        phone, code, role, name, company_name: company, consent, lang: lang === 'ar' ? 'ar_001' : undefined,
+        phone, code, role, name, company_name: company, consents, consent: !!consents.video, lang: lang === 'ar' ? 'ar_001' : undefined,
         ref: localStorage.getItem('jj-ref') || undefined,
       });
       await done();
@@ -171,12 +172,8 @@ export default function Login() {
               <input value={company} onChange={(e) => setCompany(e.target.value)} required />
             </label>
           )}
-          {role === 'candidate' && (
-            <label className="check">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
-              <span>{t('consent')}</span>
-            </label>
-          )}
+          <ConsentChecks purposes={[...REQUIRED[role], 'marketing']} required={REQUIRED[role]}
+            value={consents} onChange={setConsents} />
           <button className="btn primary block" disabled={busy}>{t('create_account')}</button>
         </form>
       )}
