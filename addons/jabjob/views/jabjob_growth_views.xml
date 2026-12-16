@@ -129,6 +129,7 @@
                             <field name="audience" readonly="state != 'draft'"/>
                             <field name="link" placeholder="/jobs" readonly="state != 'draft'"/>
                             <field name="whatsapp" readonly="state != 'draft'"/>
+                            <field name="marketing" readonly="state != 'draft'"/>
                         </group>
                         <group>
                             <field name="sent_count"/>

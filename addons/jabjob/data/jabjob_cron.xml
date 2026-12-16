@@ -72,4 +72,13 @@
         <field name="interval_type">hours</field>
         <field name="active" eval="True"/>
     </record>
+    <record id="cron_privacy_retention" model="ir.cron">
+        <field name="name">JabJob: delete personal data past its retention period (PDPL)</field>
+        <field name="model_id" ref="model_jabjob_retention"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_run()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

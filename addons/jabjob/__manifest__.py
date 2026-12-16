@@ -1,6 +1,6 @@
 {
     'name': 'JabJob - No CV hiring',
-    'version': '19.0.1.14.0',
+    'version': '19.0.1.16.0',
     'category': 'Human Resources/Recruitment',
     'summary': 'Video resumes (Vesumes), swipe shortlisting, video replies and round 2 interviews on top of Odoo Recruitment',
     'description': """
@@ -38,6 +38,7 @@ front ends talk to Odoo only through the JSON API in controllers/.
         'views/jabjob_misc_views.xml',
         'views/jabjob_report_views.xml',
         'views/jabjob_analytics_views.xml',
+        'views/jabjob_privacy_views.xml',
         'views/jabjob_menus.xml',
         'views/jabjob_growth_views.xml',
     ],

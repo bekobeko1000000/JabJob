@@ -101,6 +101,14 @@ export default function Account() {
           </span>
           <ChevronRight size={18} className="chev" />
         </Link>
+        <Link className="list-row" to="/account/privacy">
+          <span className="row-icon good"><Shield size={19} /></span>
+          <span className="row-main">
+            <span className="row-title">{t('privacy_data')}</span>
+            <span className="row-sub">{t('privacy_data_sub')}</span>
+          </span>
+          <ChevronRight size={18} className="chev" />
+        </Link>
         <Link className="list-row" to="/privacy">
           <span className="row-icon"><Shield size={19} /></span>
           <span className="row-main"><span className="row-title">{t('privacy')}</span></span>
@@ -117,7 +125,7 @@ export default function Account() {
         </button>
       </div>
 
-      <div className="card danger-zone">
+      <div className="card danger-zone" id="delete">
         <h3><Trash2 size={18} /> {t('delete_account')}</h3>
         <p className="muted small">{t('delete_account_info')}</p>
         {!open ? (

@@ -140,7 +140,7 @@ class TestFullAppModels(TransactionCase):
         self.assertFalse(cands)
 
     def test_broadcast_and_verify(self):
-        b = self.env['jabjob.broadcast'].create({'name': 'New jobs', 'audience': 'candidates',
+        b = self.env['jabjob.broadcast'].create({'name': 'New jobs', 'audience': 'candidates', 'marketing': False,
                                                  'body_en': 'Hotels are hiring this week', 'link': '/jobs'})
         b.action_send()
         self.assertEqual(b.state, 'done')
