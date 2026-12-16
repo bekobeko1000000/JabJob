@@ -20,7 +20,14 @@ JABJOB_S3_BUCKET       jabjob.s3_bucket
 JABJOB_S3_REGION       jabjob.s3_region                default us-east-1
 JABJOB_S3_ACCESS_KEY   jabjob.s3_access_key
 JABJOB_S3_SECRET_KEY   jabjob.s3_secret_key
+JABJOB_MEDIA_URL       jabjob.media_url                CDN that serves videos (cdn/media-worker.js)
+JABJOB_MEDIA_KEY       jabjob.media_key                secret shared with that CDN for signed links
 =====================  ==============================  =======================
+
+With Cloudflare R2 (deploy/move-videos-to-r2.sh sets this up): the app uploads
+straight to R2 with presigned PUT URLs, and plays videos from the Cloudflare
+Worker in cdn/, which checks a signed, expiring link (JABJOB_MEDIA_KEY) and
+serves from the bucket at Cloudflare's edge. Videos stay private: no link, no video.
 
 Presigning uses AWS Signature Version 4 implemented with the standard
 library, so the Odoo image needs no extra Python packages.
@@ -117,8 +124,21 @@ def presign_url(method, endpoint, bucket, key, region, access_key, secret_key, e
     return f'{parsed.scheme}://{host}{canonical_uri}?{canonical_query}&X-Amz-Signature={signature}'
 
 
+def media_link(base, secret, key, now=None, ttl=PLAY_TTL):
+    """Signed link to the media CDN: valid PLAY_TTL to 2 x PLAY_TTL seconds. The expiry is
+    rounded up to the hour, so a video keeps the same address for an hour and phones cache it."""
+    now = int(now if now is not None else datetime.datetime.now(datetime.timezone.utc).timestamp())
+    exp = (now // ttl + 2) * ttl
+    sig = hmac.new(secret.encode('utf-8'), f'{key}:{exp}'.encode('utf-8'), hashlib.sha256).hexdigest()
+    return f"{base.rstrip('/')}/{urllib.parse.quote(key, safe='/~')}?exp={exp}&sig={sig}"
+
+
 def presign(env, method, key, content_type=None, public=True):
     """Presigned URL for the browser (public endpoint)."""
+    if method == 'GET' and public:
+        base, secret = _setting(env, 'media_url'), _setting(env, 'media_key')
+        if base and secret:
+            return media_link(base, secret, key)
     cfg = _config(env, public=public)
     ttl = UPLOAD_TTL if method == 'PUT' else PLAY_TTL
     return presign_url(method, cfg['endpoint'], cfg['bucket'], key, cfg['region'],

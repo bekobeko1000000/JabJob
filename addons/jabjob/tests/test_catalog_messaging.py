@@ -172,6 +172,66 @@ class TestMessaging(TransactionCase):
         self.assertEqual(msg.state, 'failed')
         self.assertIn('not ready', msg.error)
 
+    def test_meta_otp_uses_authentication_template(self):
+        self.Param.set_param('jabjob.whatsapp_gateway', 'meta')
+        self.Param.set_param('jabjob.meta_token', 'mt')
+        self.Param.set_param('jabjob.meta_phone_id', '555')
+        self.Param.set_param('jabjob.meta_otp_template', 'jabjob_code')
+        ok = FakeResponse({'messages': [{'id': 'wamid.1'}]})
+        with patch.dict('os.environ', {'JABJOB_OTP_CHANNEL': 'whatsapp'}), \
+                patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            phone, code = self.env['jabjob.otp'].issue('+201001234575')
+        req = op.call_args[0][0]
+        self.assertEqual(req.full_url, 'https://graph.facebook.com/v21.0/555/messages')
+        self.assertEqual(req.get_header('Authorization'), 'Bearer mt')
+        sent = json.loads(req.data)
+        self.assertEqual((sent['type'], sent['to'], sent['template']['name']), ('template', '201001234575', 'jabjob_code'))
+        self.assertEqual(sent['template']['components'][0]['parameters'][0]['text'], code)
+        self.assertEqual(sent['template']['components'][1]['sub_type'], 'url')
+        self.assertEqual(sent['template']['components'][1]['parameters'][0]['text'], code)
+        # Other messages stay free text
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            self.Outbox.notify(None, 'shortlist', 'Hi there', phone='+201001234575')
+        self.assertEqual(json.loads(op.call_args[0][0].data)['text']['body'], 'Hi there')
+        # Codes on the official sender, everything else still on the old gateway
+        self.Param.set_param('jabjob.whatsapp_gateway', 'webhook')
+        self.Param.set_param('jabjob.webhook_url', 'https://hook.example.com/x')
+        self.Param.set_param('jabjob.otp_whatsapp_gateway', 'meta')
+        with patch.dict('os.environ', {'JABJOB_OTP_CHANNEL': 'whatsapp'}), \
+                patch.object(messaging.urllib.request, 'urlopen', return_value=ok) as op:
+            self.env['jabjob.otp'].issue('+201001234579')
+            self.assertTrue(op.call_args[0][0].full_url.startswith('https://graph.facebook.com/'))
+            self.Outbox.notify(None, 'shortlist', 'Hi', phone='+201001234579')
+            self.assertEqual(op.call_args[0][0].full_url, 'https://hook.example.com/x')
+
+    def test_smsmisr_gateway(self):
+        self.Param.set_param('jabjob.sms_gateway', 'smsmisr')
+        self.Param.set_param('jabjob.smsmisr_username', 'u')
+        self.Param.set_param('jabjob.smsmisr_password', 'p')
+        self.Param.set_param('jabjob.smsmisr_sender', 'snd')
+        with patch.object(messaging.urllib.request, 'urlopen',
+                          return_value=FakeResponse({'code': '1901', 'SMSID': 77})) as op:
+            msg = self.Outbox.notify(None, 'shortlist', 'مرحبا', phone='+201001234576', channel='sms')
+        url = op.call_args[0][0].full_url
+        self.assertTrue(url.startswith('https://smsmisr.com/api/SMS/?'), url)
+        self.assertIn('mobile=201001234576', url)
+        self.assertIn('language=2', url)
+        self.assertEqual((msg.state, msg.gateway, msg.provider_ref), ('sent', 'smsmisr', '77'))
+        # Codes use the OTP API when its template is set
+        self.Param.set_param('jabjob.smsmisr_otp_template', 'tmpl')
+        with patch.object(messaging.urllib.request, 'urlopen',
+                          return_value=FakeResponse({'code': '4901'})) as op:
+            phone, code = self.env['jabjob.otp'].issue('+201001234577')
+        url = op.call_args[0][0].full_url
+        self.assertTrue(url.startswith('https://smsmisr.com/api/OTP/?'), url)
+        self.assertIn(f'otp={code}', url)
+        self.assertIn('template=tmpl', url)
+        # A refusal code is a failure
+        with patch.object(messaging.urllib.request, 'urlopen', return_value=FakeResponse({'code': '1903'})):
+            msg = self.Outbox.notify(None, 'shortlist', 'Hi', phone='+201001234578', channel='sms')
+        self.assertEqual(msg.state, 'failed')
+        self.assertIn('1903', msg.error)
+
     def test_failure_falls_back_to_sms_and_retry(self):
         self.Param.set_param('jabjob.whatsapp_gateway', 'meta')  # not configured -> fails
         msg = self.Outbox.notify(None, 'test', 'Hello', phone='+201001234571')

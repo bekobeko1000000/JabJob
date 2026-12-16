@@ -86,7 +86,7 @@ class JabjobNotification(models.Model):
                         continue
                     except messaging.GatewayError as e2:
                         e = '%s; SMS fallback: %s' % (e, e2)
-                msg.write({'state': 'failed', 'error': str(e), 'gateway': messaging.gateway_for(self.env, msg.channel)})
+                msg.write({'state': 'failed', 'error': str(e), 'gateway': messaging.gateway_for(self.env, msg.channel, msg.kind)})
                 continue
             msg.write({'state': 'sent', 'gateway': name, 'provider_ref': ref, 'error': False,
                        'sent_at': fields.Datetime.now()})

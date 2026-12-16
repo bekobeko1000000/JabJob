@@ -13,7 +13,7 @@ COUNTRY_CODES = ['EG', 'AE', 'SA', 'SD', 'SY', 'JO', 'LB', 'PS', 'IQ', 'YE', 'LY
                  'QA', 'BH', 'OM', 'PH', 'IN', 'PK', 'GB', 'US', 'FR', 'DE', 'IT', 'ES', 'RU', 'UA', 'TR']
 
 from .common import ApiError, api, body, current_role, route
-from ..models.otp import normalise_phone, otp_channel
+from ..models.otp import normalise_phone, otp_channel, sms_resend_available
 
 
 def _lang(value):
@@ -78,9 +78,13 @@ class JabjobAuth(http.Controller):
         # Test numbers (JABJOB_OTP_TEST_PHONES) and local development get the code on screen
         # and no SMS; everyone else gets a real message.
         show = _show_code(request.env, phone)
+        sms_ok = sms_resend_available(request.env)
+        # "Send by SMS instead": only when codes normally go by WhatsApp and SMS is set up
+        channel = 'sms' if data.get('channel') == 'sms' and sms_ok else otp_channel()
         phone, code = request.env['jabjob.otp'].sudo().issue(
-            phone, ip=request.httprequest.remote_addr, send=not show, lang=_lang(data.get('lang')))
-        out = {'phone': phone, 'sent': not show, 'channel': otp_channel()}
+            phone, ip=request.httprequest.remote_addr, send=not show, lang=_lang(data.get('lang')), channel=channel)
+        out = {'phone': phone, 'sent': not show, 'channel': channel, 'sms_available': sms_ok and channel != 'sms',
+               'resend_after': 30}
         if show:
             out['debug_code'] = code
         return out
