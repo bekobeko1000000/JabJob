@@ -32,8 +32,8 @@ class JabjobJobInvite(models.Model):
         since = fields.Datetime.now() - timedelta(days=1)
         if self.search_count([('job_id', '=', job.id), ('create_date', '>=', since)]) >= INVITES_PER_JOB_DAY:
             raise UserError(f'You can invite up to {INVITES_PER_JOB_DAY} people a day for one job.')
-        base = os.environ.get('JABJOB_APP_ORIGIN') or self.env['ir.config_parameter'].sudo().get_param(
-            'web.base.url') or ''
+        from ..services.links import share_base
+        base = share_base(self.env)
         return self.invite(job, candidate, user, base)
 
     def answer(self, accept):

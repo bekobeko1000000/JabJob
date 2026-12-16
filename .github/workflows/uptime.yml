@@ -26,12 +26,13 @@ jobs:
           fail=""
           check() {  # check <name> <url>: two tries, 20 s each
             for i in 1 2; do
-              code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$2" || true)
+              code=$(curl -sL -o /dev/null -w '%{http_code}' -m 20 "$2" || true)
               [ "$code" = 200 ] && { echo "OK   $1 ($2)"; return; }
               sleep 15
             done
             echo "DOWN $1 ($2): HTTP $code"; fail="$fail $1"
           }
+          check site https://jabjobs.com/   # forwards to the app; shared links start here
           check app https://app.jabjobs.com/
           check api https://api.jabjobs.com/web/health
           [ -n "$MEDIA_URL" ] && check videos "$MEDIA_URL/health"

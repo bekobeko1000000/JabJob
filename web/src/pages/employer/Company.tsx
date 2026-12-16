@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { shareOrigin } from '../../native';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Camera, ChevronRight, ExternalLink, ImagePlus, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { api, ApiError, resizeImage, serverUrl, type Verification } from '../../api';
@@ -78,7 +79,7 @@ export default function CompanyEdit() {
       <div className="list-card">
         <Link className="list-row" to={`/c/${c.slug}`}>
           <span className="row-icon info"><ExternalLink size={19} /></span>
-          <span className="row-main"><span className="row-title">{t('view_public_page')}</span><span className="row-sub" dir="ltr">{location.host}/c/{c.slug}</span></span>
+          <span className="row-main"><span className="row-title">{t('view_public_page')}</span><span className="row-sub" dir="ltr">{shareOrigin().replace(/^https?:\/\//, '')}/c/{c.slug}</span></span>
           <ChevronRight size={18} className="chev" />
         </Link>
         <Link className="list-row" to="/employer/team">

@@ -16,8 +16,9 @@ PIPELINE = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2',
 
 
 def _app_base():
-    return (os.environ.get('JABJOB_APP_ORIGIN') or request.httprequest.headers.get('Origin')
-            or request.httprequest.host_url).rstrip('/')
+    """Base of links that people share or receive (jabjobs.com in production), see services/links.py."""
+    from ..services.links import share_base
+    return share_base(request.env)
 
 
 def _photo(partner):

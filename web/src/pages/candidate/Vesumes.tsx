@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { shareOrigin } from '../../native';
 import { Link } from 'react-router-dom';
 import { Clapperboard, Copy, Star, Trash2, Video as VideoIcon } from 'lucide-react';
 import { api, type Profile, type Video } from '../../api';
@@ -35,7 +36,7 @@ export default function Vesumes() {
     toast(t('main_set'));
   };
   if (!videos) return <PageSkeleton />;
-  const cardUrl = profile ? `${location.origin}/card/${profile.skill_card_slug}` : '';
+  const cardUrl = profile ? `${shareOrigin()}/card/${profile.skill_card_slug}` : '';
   const published = videos.filter((v) => v.state === 'published');
   const mainId = profile?.main_vesume_id || null;
 

@@ -1,4 +1,5 @@
 import { Columns3, Copy, Layers, PencilLine, Star } from 'lucide-react';
+import { shareOrigin } from '../../native';
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -39,7 +40,7 @@ export default function JobOverview() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-  const link = job ? `${location.origin}/j/${job.share_token}` : '';
+  const link = job ? `${shareOrigin()}/j/${job.share_token}` : '';
   useEffect(() => {
     if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link + '?src=qr', { width: 180, margin: 1 });
   }, [link]);
