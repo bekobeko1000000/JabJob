@@ -22,6 +22,14 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [channel, setChannel] = useState<'whatsapp' | 'sms'>('sms');
   const [devCode, setDevCode] = useState('');
+  // "Didn't get it?": after a short wait, send again or (when set up) by SMS instead
+  const [smsAvailable, setSmsAvailable] = useState(false);
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [consents, setConsents] = useState<Partial<Record<Purpose, boolean>>>({});
@@ -47,11 +55,15 @@ export default function Login() {
     nav(me?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });
   };
 
-  const requestCode = () =>
+  const requestCode = (via?: 'sms') =>
     run(async () => {
-      const out = await api<{ phone: string; debug_code?: string; channel?: string }>('/auth/otp/request', { phone, lang: localStorage.getItem('jj_lang') || 'en' });
+      const out = await api<{ phone: string; debug_code?: string; channel?: string; sms_available?: boolean; resend_after?: number }>(
+        '/auth/otp/request', { phone, lang: localStorage.getItem('jj_lang') || 'en', channel: via });
       setPhone(out.phone);
       setChannel(out.channel === 'whatsapp' ? 'whatsapp' : 'sms');
+      setSmsAvailable(!!out.sms_available);
+      setWait(out.resend_after || 30);
+      setCode('');
       setDevCode(out.debug_code || '');
       if (out.debug_code) {
         // Test number (no SMS yet): use the code straight away, no code screen.
@@ -132,6 +144,19 @@ export default function Login() {
           </label>
           {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
           <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
+          <div className="resend-row">
+            {wait > 0 ? (
+              <span className="muted small">{t('resend_in')} {wait}s</span>
+            ) : (
+              <>
+                <span className="muted small">{t('no_code')}</span>
+                <button type="button" className="link" disabled={busy} onClick={() => requestCode()}>{t('send_again')}</button>
+                {smsAvailable && (
+                  <button type="button" className="link" disabled={busy} onClick={() => requestCode('sms')}>{t('send_by_sms')}</button>
+                )}
+              </>
+            )}
+          </div>
           <button type="button" className="link" onClick={() => setStep('phone')}>{t('back')}</button>
         </form>
       )}

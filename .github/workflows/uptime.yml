@@ -1,0 +1,42 @@
+# Uptime check from outside the server, every 10 minutes (GitHub may run it a few minutes late).
+# A failed run means JabJob is down for users: GitHub emails whoever last changed this file, and
+# with the repository secret JABJOB_ALERT_URL (the same ntfy topic as deploy/.env) the phone
+# gets a push too. The server's own watchdog (deploy/watchdog.sh) restarts things; this catches
+# what it cannot: the whole server, DNS, HTTPS certificates, the network.
+# For checks every minute and a status page, also add these URLs to UptimeRobot or Better Stack.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the app, the API and the video CDN
+        env:
+          ALERT_URL: ${{ secrets.JABJOB_ALERT_URL }}
+          MEDIA_URL: ${{ vars.JABJOB_MEDIA_URL }}
+        run: |
+          fail=""
+          check() {  # check <name> <url>: two tries, 20 s each
+            for i in 1 2; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$2" || true)
+              [ "$code" = 200 ] && { echo "OK   $1 ($2)"; return; }
+              sleep 15
+            done
+            echo "DOWN $1 ($2): HTTP $code"; fail="$fail $1"
+          }
+          check app https://app.jabjobs.com/
+          check api https://api.jabjobs.com/web/health
+          [ -n "$MEDIA_URL" ] && check videos "$MEDIA_URL/health"
+          if [ -n "$fail" ]; then
+            [ -n "$ALERT_URL" ] && curl -fsS -m 10 -H "Title: JabJob is down" -H "Priority: high" \
+              -d "Not answering from outside:$fail. Check the server." "$ALERT_URL" >/dev/null || true
+            exit 1
+          fi

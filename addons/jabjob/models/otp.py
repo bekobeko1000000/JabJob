@@ -21,6 +21,13 @@ def otp_channel():
     return 'whatsapp' if os.environ.get('JABJOB_OTP_CHANNEL', '').strip().lower() == 'whatsapp' else 'sms'
 
 
+def sms_resend_available(env):
+    """Codes normally go by WhatsApp, and a real SMS gateway is set up: the code screen
+    offers "Send by SMS instead" for people whose WhatsApp message did not arrive."""
+    from ..services import messaging
+    return otp_channel() == 'whatsapp' and messaging.can_send(env, 'sms')
+
+
 def normalise_phone(phone):
     """Keep a leading + and digits only. '+20 100 123 4567' -> '+201001234567'."""
     if not phone:
@@ -60,9 +67,10 @@ class JabjobOtp(models.Model):
         return hmac.new(secret.encode(), f'{phone}:{code}'.encode(), hashlib.sha256).hexdigest()
 
     @api.model
-    def issue(self, phone, ip=None, send=True, lang='en', email=None):
+    def issue(self, phone, ip=None, send=True, lang='en', email=None, channel=None):
         """Create a code for this phone and text it (send=False: test numbers, shown on screen).
 
+        channel: 'sms' or 'whatsapp' to override JABJOB_OTP_CHANNEL (the "Send by SMS instead" button).
         Limits keep SMS costs and abuse down: 5 codes an hour per phone, 20 per address, and
         real messages only to the countries in JABJOB_SMS_COUNTRIES (default Egypt and UAE).
         """
@@ -96,7 +104,7 @@ class JabjobOtp(models.Model):
         elif send:
             self.env['jabjob.notification'].notify(
                 None, 'otp', texts.text('otp', lang, code=code, minutes=OTP_TTL_MINUTES),
-                phone=phone, channel=otp_channel(), secret=code)
+                phone=phone, channel=channel or otp_channel(), secret=code)
         return phone, code
 
     @api.model

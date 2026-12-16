@@ -83,12 +83,15 @@ services:
       HOST: db
       USER: odoo
       PASSWORD: ${DB_PASSWORD}
+      # Videos: the local SeaweedFS store by default. deploy/move-videos-to-r2.sh moves them to
+      # Cloudflare R2 by setting these in deploy/.env (README "Videos on Cloudflare R2").
       JABJOB_STORAGE: s3
-      JABJOB_S3_ENDPOINT: http://storage:8333
-      JABJOB_S3_PUBLIC_URL: same-origin
-      JABJOB_S3_BUCKET: jabjob-videos
-      JABJOB_S3_ACCESS_KEY: jabjob
-      JABJOB_S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}
+      JABJOB_S3_ENDPOINT: ${JABJOB_S3_ENDPOINT:-http://storage:8333}
+      JABJOB_S3_PUBLIC_URL: ${JABJOB_S3_PUBLIC_URL:-same-origin}
+      JABJOB_S3_BUCKET: ${JABJOB_S3_BUCKET:-jabjob-videos}
+      JABJOB_S3_REGION: ${JABJOB_S3_REGION:-us-east-1}
+      JABJOB_S3_ACCESS_KEY: ${JABJOB_S3_ACCESS_KEY:-jabjob}
+      JABJOB_S3_SECRET_KEY: ${JABJOB_S3_SECRET_KEY:-${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}}
     volumes:
       - ../addons:/mnt/extra-addons:ro
       - ./odoo.conf:/etc/odoo/odoo.conf:ro

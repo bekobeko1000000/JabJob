@@ -56,12 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).catch(() => {});
   }, 30000, [me?.id]);
 
+  // Sign-out must always work, even on a slow or failing network (store review checks it):
+  // each call gets a time limit, local state is cleared whatever happens, and the page is
+  // reloaded so nothing from the old account stays in memory.
   const logout = async () => {
+    const limit = <T,>(p: Promise<T>) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
     const device = pushDevice();
-    if (device) await api('/push/unregister', { token: device.token }).catch(() => {});
+    if (device) await limit(api('/push/unregister', { token: device.token }));
     sessionStorage.removeItem('jj-push-sent');
-    await api('/auth/logout', {});
+    await limit(api('/auth/logout', {}));
     setMe(null);
+    window.location.replace('/');
   };
 
   return <Ctx.Provider value={{ me, loading, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;
