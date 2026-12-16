@@ -1,4 +1,6 @@
 import datetime
+import os
+from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
 
@@ -24,6 +26,25 @@ class TestStorageAndHints(TransactionCase):
             now=datetime.datetime(2013, 5, 24, 0, 0, 0, tzinfo=datetime.timezone.utc))
         self.assertTrue(url.startswith('https://examplebucket.s3.amazonaws.com/x/test.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256'))
         self.assertIn('X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request', url)
+
+    def test_media_link_signed_and_stable(self):
+        # Same link for a whole hour (phones cache it), valid 1-2 hours, signed with the
+        # shared key exactly as cdn/media-worker.js checks it.
+        a = storage.media_link('https://media.example.com/', 'k3y', 'videos/12/a b.mp4', now=7200)
+        b = storage.media_link('https://media.example.com', 'k3y', 'videos/12/a b.mp4', now=10799)
+        self.assertEqual(a, b)
+        self.assertTrue(a.startswith('https://media.example.com/videos/12/a%20b.mp4?exp=14400&sig='), a)
+        import hashlib, hmac
+        sig = hmac.new(b'k3y', b'videos/12/a b.mp4:14400', hashlib.sha256).hexdigest()
+        self.assertTrue(a.endswith(sig))
+        # Uploads still go straight to the bucket; playback uses the CDN when it is set
+        with patch.dict(os.environ, {'JABJOB_STORAGE': 's3', 'JABJOB_S3_ENDPOINT': 'https://acc.r2.cloudflarestorage.com',
+                                     'JABJOB_S3_ACCESS_KEY': 'ak', 'JABJOB_S3_SECRET_KEY': 'sk', 'JABJOB_S3_REGION': 'auto',
+                                     'JABJOB_MEDIA_URL': 'https://media.example.com', 'JABJOB_MEDIA_KEY': 'k3y'}):
+            self.assertTrue(storage.presign(self.env, 'GET', 'v/1.mp4').startswith('https://media.example.com/v/1.mp4?exp='))
+            put = storage.presign(self.env, 'PUT', 'v/1.webm')
+            self.assertTrue(put.startswith('https://acc.r2.cloudflarestorage.com/jabjob-videos/v/1.webm?'), put)
+            self.assertIn('%2Fauto%2Fs3%2F', put)
 
     def test_hints_from_script(self):
         script = ' '.join(['word'] * 120)

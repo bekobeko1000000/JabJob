@@ -9,6 +9,12 @@ class ResPartner(models.Model):
     jabjob_lang = fields.Selection([('en', 'English'), ('ar', 'Arabic')], string='JabJob language',
                                    default='en', help='Language of WhatsApp/SMS messages, set from the app.')
     jabjob_candidate_ids = fields.One2many('jabjob.candidate', 'partner_id')
+    # PDPL retention: accounts unused for jabjob.retention.inactive_account_days are deleted.
+    jabjob_last_active = fields.Datetime('Last used JabJob', default=fields.Datetime.now, index=True)
+    jabjob_marketing_ok = fields.Boolean('Agreed to marketing', readonly=True,
+                                         help='Latest marketing consent (PDPL). Set from consent records only.')
+    jabjob_retention_warned = fields.Datetime('Warned before deletion',
+                                              help='When we told this person their unused account will be deleted.')
     jabjob_verified = fields.Boolean('Verified employer', tracking=False,
                                      help='Checked by JabJob staff: jobs and the company page show a Verified badge.')
 

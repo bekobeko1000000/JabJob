@@ -13,7 +13,8 @@ COUNTRY_CODES = ['EG', 'AE', 'SA', 'SD', 'SY', 'JO', 'LB', 'PS', 'IQ', 'YE', 'LY
                  'QA', 'BH', 'OM', 'PH', 'IN', 'PK', 'GB', 'US', 'FR', 'DE', 'IT', 'ES', 'RU', 'UA', 'TR']
 
 from .common import ApiError, api, body, current_role, route
-from ..models.otp import normalise_phone, otp_channel
+from .privacy import record_choices
+from ..models.otp import normalise_phone, otp_channel, sms_resend_available
 
 
 def _lang(value):
@@ -38,11 +39,34 @@ def _me():
         data['user']['team_role'] = user.partner_id.jabjob_team_role_of()
         # Can switch to the candidate side without more questions?
         data['user']['other_role_ready'] = bool(cand)
+    if role in ('candidate', 'employer'):
+        partner = user.partner_id.sudo()
+        # PDPL: consents still to give for the current policy (the app asks before anything else)
+        data['user']['consent_needed'] = request.env['jabjob.consent'].sudo().missing(partner, role)
+        _touch(partner)
     if role == 'candidate':
         data['user']['candidate_id'] = cand.id
         data['user']['onboarded'] = bool(cand.role_ids and cand.language_line_ids)
         data['user']['other_role_ready'] = bool(user.partner_id.parent_id)
     return data
+
+
+def _touch(partner):
+    """Remember the person still uses JabJob (retention rule), at most once a day."""
+    now = fields.Datetime.now()
+    last = partner.jabjob_last_active
+    if not last or (now - last).total_seconds() > 86400 or partner.jabjob_retention_warned:
+        partner.write({'jabjob_last_active': now, 'jabjob_retention_warned': False})
+
+
+def _signup_choices(data, role):
+    """Consents ticked on the sign-up screen. Older apps send only ``consent`` (candidates)."""
+    choices = data.get('consents')
+    if isinstance(choices, dict):
+        return choices
+    if role == 'candidate' and data.get('consent'):
+        return {'terms': True, 'video': True, 'transfer': True}
+    return {}
 
 
 def _show_code(env, phone):
@@ -78,9 +102,13 @@ class JabjobAuth(http.Controller):
         # Test numbers (JABJOB_OTP_TEST_PHONES) and local development get the code on screen
         # and no SMS; everyone else gets a real message.
         show = _show_code(request.env, phone)
+        sms_ok = sms_resend_available(request.env)
+        # "Send by SMS instead": only when codes normally go by WhatsApp and SMS is set up
+        channel = 'sms' if data.get('channel') == 'sms' and sms_ok else otp_channel()
         phone, code = request.env['jabjob.otp'].sudo().issue(
-            phone, ip=request.httprequest.remote_addr, send=not show, lang=_lang(data.get('lang')))
-        out = {'phone': phone, 'sent': not show, 'channel': otp_channel()}
+            phone, ip=request.httprequest.remote_addr, send=not show, lang=_lang(data.get('lang')), channel=channel)
+        out = {'phone': phone, 'sent': not show, 'channel': channel, 'sms_available': sms_ok and channel != 'sms',
+               'resend_after': 30}
         if show:
             out['debug_code'] = code
         return out
@@ -117,9 +145,12 @@ class JabjobAuth(http.Controller):
                 referrer = request.env['res.partner'].sudo().search([('jabjob_ref_code', '=', ref)], limit=1)
                 if referrer and referrer != user.partner_id:
                     user.partner_id.sudo().jabjob_referred_by_id = referrer.id
-            if role == 'candidate' and data.get('consent'):
-                request.env['jabjob.candidate'].sudo().search([('user_id', '=', user.id)]).consent_date = \
-                    fields.Datetime.now()
+            choices = _signup_choices(data, role)
+            if choices:
+                request.env['jabjob.consent'].sudo().record(
+                    user.partner_id, {p: bool(v) for p, v in choices.items()}, channel='signup',
+                    lang=data.get('lang') or user.partner_id.jabjob_lang, user=user,
+                    ip=request.httprequest.remote_addr, user_agent=request.httprequest.headers.get('User-Agent'))
         try:
             request.session.authenticate(request.env, {'login': phone, 'type': 'jabjob_otp', 'code': code})
         except AccessDenied as exc:
@@ -153,10 +184,11 @@ class JabjobAuth(http.Controller):
             Candidate = request.env['jabjob.candidate'].sudo()
             cand = Candidate.search([('user_id', '=', user.id)], limit=1)
             if not cand:
-                if not data.get('consent'):
+                if not data.get('consent') and not (data.get('consents') or {}).get('video'):
                     raise ApiError('Please accept the terms to use JabJob as a candidate.', 400, 'consent')
                 cand = Candidate.create({'partner_id': partner.id, 'user_id': user.id})
                 cand.consent_date = fields.Datetime.now()
+                record_choices(partner, 'candidate', _signup_choices(data, 'candidate'), 'role_switch')
         else:
             invite = request.env['jabjob.team.invite'].pending_for(partner.phone or user.login)
             if invite and not partner.parent_id:
@@ -178,6 +210,7 @@ class JabjobAuth(http.Controller):
         if data.get('confirm') != 'DELETE':
             raise ApiError('Type DELETE to confirm.')
         user = request.env.user
+        request.env['jabjob.data.request'].sudo().log_done(user.partner_id, 'delete', 'Deleted in the app.')
         request.session.logout(keep_db=True)
         user.sudo().jabjob_delete_account()
         return {'ok': True}

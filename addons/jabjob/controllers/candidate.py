@@ -232,6 +232,9 @@ class JabjobCandidateApi(http.Controller):
             vals['skill_card_public'] = bool(data['skill_card_public'])
         if data.get('consent') and not cand.consent_date:
             vals['consent_date'] = fields.Datetime.now()
+            request.env['jabjob.consent'].sudo().record(
+                cand.partner_id, {'video': True}, channel='settings', user=request.env.user,
+                ip=request.httprequest.remote_addr, user_agent=request.httprequest.headers.get('User-Agent'))
         casting = data.get('casting') or {}
         for key in ('gender', 'look', 'accents'):
             if key in casting:

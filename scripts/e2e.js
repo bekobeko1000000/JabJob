@@ -31,7 +31,8 @@ async function login(page, role, phone, name, company) {
   await page.waitForSelector('text=Create account');
   await page.fill('label:has-text("Your name") input', name);
   if (company) await page.fill('label:has-text("Company name") input', company);
-  else await page.check('label.check input');
+  // PDPL consents: tick every required box (the optional marketing one stays off)
+  for (const box of await page.locator('.consent-check input[required]').all()) await box.check();
   await page.click('button:has-text("Create account")');
 }
 

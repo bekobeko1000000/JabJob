@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Personal data requests: log requests that come by email or WhatsApp here, and answer by the due day. -->
+    <record id="jabjob_data_request_list" model="ir.ui.view">
+        <field name="name">jabjob.data.request.list</field>
+        <field name="model">jabjob.data.request</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="overdue" decoration-muted="state != 'new'">
+                <field name="received"/>
+                <field name="kind"/>
+                <field name="partner_id"/>
+                <field name="contact"/>
+                <field name="channel"/>
+                <field name="due"/>
+                <field name="state"/>
+                <field name="overdue" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_data_request_form" model="ir.ui.view">
+        <field name="name">jabjob.data.request.form</field>
+        <field name="model">jabjob.data.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" string="Mark done" type="object" class="btn-primary" invisible="state != 'new'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="kind"/>
+                            <field name="partner_id"/>
+                            <field name="contact"/>
+                            <field name="channel"/>
+                        </group>
+                        <group>
+                            <field name="received"/>
+                            <field name="due"/>
+                            <field name="done_date"/>
+                            <field name="handled_by"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        Copy of data: in Odoo open the person and use the app's export, or ask the person to tap
+                        Account, Privacy and your data, Download my data. Delete: Account, Delete account, or archive
+                        the user and run "Delete JabJob account" from the candidate. Answer within the due day.
+                    </div>
+                    <field name="notes" placeholder="What was asked, what we did, or why we refused"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="jabjob_data_request_search" model="ir.ui.view">
+        <field name="name">jabjob.data.request.search</field>
+        <field name="model">jabjob.data.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="contact"/>
+                <filter name="todo" string="To do" domain="[('state', '=', 'new')]"/>
+                <filter name="late" string="Overdue" domain="[('overdue', '=', True)]"/>
+                <group>
+                    <filter name="by_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_data_request_action" model="ir.actions.act_window">
+        <field name="name">Personal data requests</field>
+        <field name="res_model">jabjob.data.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_todo': 1}</field>
+    </record>
+
+    <!-- Consent records: read only, the proof of what each person agreed to and when. -->
+    <record id="jabjob_consent_list" model="ir.ui.view">
+        <field name="name">jabjob.consent.list</field>
+        <field name="model">jabjob.consent</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="purpose"/>
+                <field name="granted"/>
+                <field name="version"/>
+                <field name="channel"/>
+                <field name="lang"/>
+                <field name="ip"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_consent_form" model="ir.ui.view">
+        <field name="name">jabjob.consent.form</field>
+        <field name="model">jabjob.consent</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="subject"/>
+                            <field name="purpose"/>
+                            <field name="granted"/>
+                            <field name="version"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="channel"/>
+                            <field name="lang"/>
+                            <field name="ip"/>
+                            <field name="user_agent"/>
+                        </group>
+                    </group>
+                    <field name="text"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="jabjob_consent_search" model="ir.ui.view">
+        <field name="name">jabjob.consent.search</field>
+        <field name="model">jabjob.consent</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="subject"/>
+                <filter name="withdrawn" string="Withdrawn or refused" domain="[('granted', '=', False)]"/>
+                <group>
+                    <filter name="by_purpose" string="Purpose" context="{'group_by': 'purpose'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_consent_action" model="ir.actions.act_window">
+        <field name="name">Consent records</field>
+        <field name="res_model">jabjob.consent</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

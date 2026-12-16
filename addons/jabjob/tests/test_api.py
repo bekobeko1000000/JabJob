@@ -188,6 +188,20 @@ class TestApi(HttpCase):
         status, out = self.call('/auth/role', {'role': 'employer', 'company_name': 'Mona Cafe'})
         self.assertEqual(out['user']['company']['name'], 'Mona Cafe')
 
+    def test_code_by_sms_instead(self):
+        # WhatsApp codes, no SMS gateway: no "Send by SMS instead" button
+        with patch.dict(os.environ, {'JABJOB_OTP_CHANNEL': 'whatsapp'}):
+            _s, out = self.call('/auth/otp/request', {'phone': '+201000000613'})
+            self.assertEqual((out['channel'], out['sms_available']), ('whatsapp', False))
+            _s, out = self.call('/auth/otp/request', {'phone': '+201000000613', 'channel': 'sms'})
+            self.assertEqual(out['channel'], 'whatsapp')
+            # With a real SMS gateway the button shows, and asking for SMS sends by SMS
+            self.env['ir.config_parameter'].sudo().set_param('jabjob.sms_gateway', 'webhook')
+            _s, out = self.call('/auth/otp/request', {'phone': '+201000000613'})
+            self.assertEqual((out['channel'], out['sms_available'], out['resend_after']), ('whatsapp', True, 30))
+            _s, out = self.call('/auth/otp/request', {'phone': '+201000000613', 'channel': 'sms'})
+            self.assertEqual((out['channel'], out['sms_available']), ('sms', False))
+
     def test_csrf_header_required(self):
         res = self.url_open('/api/jabjob/auth/otp/request', data=json.dumps({'phone': '+971500000000'}),
                             headers={'Content-Type': 'application/json'})

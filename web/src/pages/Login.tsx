@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ConsentChecks, REQUIRED, type Purpose } from '../components/Consent';
 import { LogoMark } from '../components/Logo';
 import { api, ApiError, track } from '../api';
 import { useAuth } from '../auth';
@@ -21,9 +22,17 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [channel, setChannel] = useState<'whatsapp' | 'sms'>('sms');
   const [devCode, setDevCode] = useState('');
+  // "Didn't get it?": after a short wait, send again or (when set up) by SMS instead
+  const [smsAvailable, setSmsAvailable] = useState(false);
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
-  const [consent, setConsent] = useState(false);
+  const [consents, setConsents] = useState<Partial<Record<Purpose, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -46,11 +55,15 @@ export default function Login() {
     nav(me?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });
   };
 
-  const requestCode = () =>
+  const requestCode = (via?: 'sms') =>
     run(async () => {
-      const out = await api<{ phone: string; debug_code?: string; channel?: string }>('/auth/otp/request', { phone, lang: localStorage.getItem('jj_lang') || 'en' });
+      const out = await api<{ phone: string; debug_code?: string; channel?: string; sms_available?: boolean; resend_after?: number }>(
+        '/auth/otp/request', { phone, lang: localStorage.getItem('jj_lang') || 'en', channel: via });
       setPhone(out.phone);
       setChannel(out.channel === 'whatsapp' ? 'whatsapp' : 'sms');
+      setSmsAvailable(!!out.sms_available);
+      setWait(out.resend_after || 30);
+      setCode('');
       setDevCode(out.debug_code || '');
       if (out.debug_code) {
         // Test number (no SMS yet): use the code straight away, no code screen.
@@ -86,7 +99,7 @@ export default function Login() {
   const signup = () =>
     run(async () => {
       await api('/auth/otp/verify', {
-        phone, code, role, name, company_name: company, consent, lang: lang === 'ar' ? 'ar_001' : undefined,
+        phone, code, role, name, company_name: company, consents, consent: !!consents.video, lang: lang === 'ar' ? 'ar_001' : undefined,
         ref: localStorage.getItem('jj-ref') || undefined,
       });
       await done();
@@ -131,6 +144,19 @@ export default function Login() {
           </label>
           {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
           <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
+          <div className="resend-row">
+            {wait > 0 ? (
+              <span className="muted small">{t('resend_in')} {wait}s</span>
+            ) : (
+              <>
+                <span className="muted small">{t('no_code')}</span>
+                <button type="button" className="link" disabled={busy} onClick={() => requestCode()}>{t('send_again')}</button>
+                {smsAvailable && (
+                  <button type="button" className="link" disabled={busy} onClick={() => requestCode('sms')}>{t('send_by_sms')}</button>
+                )}
+              </>
+            )}
+          </div>
           <button type="button" className="link" onClick={() => setStep('phone')}>{t('back')}</button>
         </form>
       )}
@@ -171,12 +197,8 @@ export default function Login() {
               <input value={company} onChange={(e) => setCompany(e.target.value)} required />
             </label>
           )}
-          {role === 'candidate' && (
-            <label className="check">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
-              <span>{t('consent')}</span>
-            </label>
-          )}
+          <ConsentChecks purposes={[...REQUIRED[role], 'marketing']} required={REQUIRED[role]}
+            value={consents} onChange={setConsents} />
           <button className="btn primary block" disabled={busy}>{t('create_account')}</button>
         </form>
       )}

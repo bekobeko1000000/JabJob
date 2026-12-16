@@ -25,7 +25,7 @@ export default function SwitchRole() {
     setBusy(true);
     setError('');
     try {
-      await api('/auth/role', { role: to, company_name: company, consent });
+      await api('/auth/role', { role: to, company_name: company, consent, consents: consent ? { video: true } : undefined });
       const now = await refresh();
       if (next && next.startsWith('/')) return nav(next, { replace: true });
       nav(now?.role === 'employer' ? '/employer' : now?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });

@@ -161,7 +161,9 @@ them to Cloudflare R2, S3, B2 or Spaces (30 days). Restore the database:
 **Monitoring**: `deploy/watchdog.sh` checks Odoo, the web app and the disk every 5 minutes and
 restarts what stopped answering. For alerts on your phone, install the ntfy app, subscribe to a
 long secret topic and set `JABJOB_ALERT_URL=https://ntfy.sh/<topic>`. Set `SENTRY_DSN` for error
-reports from the server and the app (no phone numbers are sent).
+reports from the server and the app (no phone numbers are sent). The "Uptime check" workflow
+(`.github/workflows/uptime.yml`) checks the app, the API and the video CDN from outside every 10
+minutes and alerts through GitHub email and the `JABJOB_ALERT_URL` repository secret.
 
 **4. Phone** — open https://app.jabjobs.com, or install the APK from the latest
 "Android app" run in GitHub Actions (it opens app.jabjobs.com by default).
@@ -253,6 +255,13 @@ With the `log` stub nothing leaves the server; messages appear in the Odoo log.
 Before launch with the `meta` gateway, get a WhatsApp message template approved for each message
 kind: WhatsApp only allows free text within 24 hours of the person writing to you.
 
+**Sign-in codes for launch** (docs/LAUNCH-SETUP.md has the sign-up steps): codes go by WhatsApp from
+an official Meta sender (`JABJOB_OTP_WHATSAPP_GATEWAY=meta`, an approved AUTHENTICATION template with
+a copy-code button in `JABJOB_META_OTP_TEMPLATE`), while other messages can stay on their gateway.
+With an SMS gateway set (`smsmisr` for Egypt, or `twilio`), `JABJOB_SMS_FALLBACK=1` sends by SMS when
+WhatsApp refuses, and the code screen offers "Send by SMS instead" after 30 seconds, for messages that
+were accepted but never arrived.
+
 ### Plans and payments
 
 Employers see their plan, usage and the plans to buy under **Plan** in the app. Plans (Free, Starter,
@@ -314,6 +323,17 @@ index at the front, so it plays on every phone (iPhone included) and starts with
 file. It also makes a JPEG thumbnail that the app shows before the video plays. Recordings shrink 3 to 8
 times. If compression fails, the original is kept and still plays (Recruitment → JabJob → Videos shows
 the state). The Odoo image includes ffmpeg.
+
+#### Videos on Cloudflare R2
+
+By default videos live on the server (SeaweedFS). For launch they move to Cloudflare R2: no storage
+on the shared server, no egress fees, served from Cloudflare's edge. The app uploads straight to R2
+(presigned PUT) and plays through the Worker in `cdn/media-worker.js`, which only serves links that
+Odoo signed in the last two hours (`JABJOB_MEDIA_KEY`), with Range requests for seeking. Videos stay
+private. `sudo deploy/move-videos-to-r2.sh` creates the bucket, its CORS rule and the Worker, copies
+every video, switches the app, and copies again; `check` shows counts, `back` undoes it. With the
+Worker on a custom domain (DNS on Cloudflare, see `cdn/wrangler.toml`) it also caches at the edge.
+Nightly backups then mirror the bucket to `jabjob-backups` (deleted videos kept 30 days).
 
 ## AI scope
 

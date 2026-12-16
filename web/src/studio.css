@@ -503,6 +503,7 @@ a.chip { text-decoration: none; color: inherit; display: inline-flex; align-item
 .email-card form, .odoo-card { display: grid; gap: .55rem; }
 .email-line { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 0 .4rem; }
 .email-login { display: block; margin: .7rem auto 0; }
+.resend-row { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; justify-content: center; margin: .8rem 0 .2rem; }
 .odoo-card { margin-top: 1.2rem; }
 .viewers .list-row { align-items: center; }
 

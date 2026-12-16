@@ -115,6 +115,9 @@ class Broadcast(models.Model):
     body_ar = fields.Text('Message (Arabic)', help='Sent to people who use JabJob in Arabic. Empty = English.')
     link = fields.Char(help='Path in the app opened from the notification, e.g. /jobs')
     whatsapp = fields.Boolean('Also on WhatsApp', help='Costs a message each and goes out slowly (30 a minute).')
+    marketing = fields.Boolean('Marketing message', default=True,
+                               help='News, tips or offers: sent only to people who agreed to marketing (Egypt PDPL). '
+                                    'Untick only for service notices everyone must get, such as a change to the terms.')
     state = fields.Selection([('draft', 'Draft'), ('sending', 'Sending'), ('done', 'Sent')], default='draft')
     last_partner_id = fields.Integer(default=0)
     sent_count = fields.Integer(readonly=True)
@@ -122,7 +125,10 @@ class Broadcast(models.Model):
 
     def _domain(self):
         roles = {'candidates': ['candidate'], 'employers': ['employer'], 'all': ['candidate', 'employer']}
-        return [('jabjob_role', 'in', roles[self.audience]), ('user_ids', '!=', False), ('active', '=', True)]
+        domain = [('jabjob_role', 'in', roles[self.audience]), ('user_ids', '!=', False), ('active', '=', True)]
+        if self.marketing:
+            domain.append(('jabjob_marketing_ok', '=', True))
+        return domain
 
     def action_send(self):
         for b in self:

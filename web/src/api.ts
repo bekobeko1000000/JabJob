@@ -101,6 +101,8 @@ export interface Me {
   /** Unread chat messages. */
   unread_chats?: number;
   photo_url?: string | null;
+  /** Consents still needed for the current privacy policy (Egypt PDPL); the app asks first. */
+  consent_needed?: ('terms' | 'video' | 'transfer' | 'marketing')[];
 }
 
 export interface InboxItem {
