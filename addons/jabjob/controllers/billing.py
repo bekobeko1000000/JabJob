@@ -18,8 +18,8 @@ def _api_base():
 
 
 def _app_base():
-    return (os.environ.get('JABJOB_APP_ORIGIN') or request.httprequest.headers.get('Origin')
-            or request.httprequest.host_url).rstrip('/')
+    from ..services.links import app_base
+    return app_base(request.env)
 
 
 class JabjobBillingApi(http.Controller):

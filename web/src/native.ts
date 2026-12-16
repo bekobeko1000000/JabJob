@@ -27,6 +27,16 @@ export function isAppShell(): boolean {
   return Capacitor.isNativePlatform() && location.hostname === 'localhost';
 }
 
+/** Base of links people share or scan (job links, skill cards, QR codes): https://jabjobs.com in
+ *  production (it forwards every path to the app), VITE_SHARE_ORIGIN when set, otherwise this
+ *  page's own address (local testing). Never the installed app's built-in localhost address. */
+export function shareOrigin(): string {
+  const set = import.meta.env.VITE_SHARE_ORIGIN as string | undefined;
+  if (set) return set.replace(/\/$/, '');
+  if (isAppShell() || location.hostname === 'jabjobs.com' || location.hostname.endsWith('.jabjobs.com')) return 'https://jabjobs.com';
+  return location.origin;
+}
+
 /** A native plugin, only inside the installed app. Calls reject if this app version lacks it. */
 const plugins: Record<string, unknown> = {};
 function plugin<T>(name: string): T | null {

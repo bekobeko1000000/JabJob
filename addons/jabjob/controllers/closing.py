@@ -140,7 +140,8 @@ class JabjobClosingApi(http.Controller):
         for i, (c, w) in enumerate(zip(cols, widths)):
             sheet.write(0, i, c, head)
             sheet.set_column(i, i, w)
-        base = (__import__('os').environ.get('JABJOB_APP_ORIGIN') or request.httprequest.host_url).rstrip('/')
+        from ..services.links import share_base
+        base = share_base(request.env)
         for r, app in enumerate(apps, start=1):
             cand = app.jabjob_candidate_id
             # Contact details only from round 2 on, as on screen.

@@ -5,6 +5,9 @@
 #                                             switch the app over, copy again (safe to re-run)
 #   sudo deploy/move-videos-to-r2.sh check    show what is where, change nothing
 #   sudo deploy/move-videos-to-r2.sh back     undo: copy R2 back to this server and switch back
+#   sudo deploy/move-videos-to-r2.sh domain media.jabjobs.com
+#                                             serve videos from your own address (needs the
+#                                             jabjobs.com DNS on Cloudflare); adds edge caching
 #
 # Needs these four lines in deploy/.env first (README "Videos on Cloudflare R2"):
 #   CLOUDFLARE_ACCOUNT_ID=     Cloudflare dashboard > R2 > Account ID (right-hand side)
@@ -113,6 +116,25 @@ move)
   echo "Open the app and play a Vesume. To undo: sudo deploy/move-videos-to-r2.sh back"
   ;;
 
+domain)
+  need
+  DOMAIN=${2:-media.jabjobs.com}
+  [ -n "${JABJOB_MEDIA_KEY:-}" ] || { echo "Run sudo deploy/move-videos-to-r2.sh first."; exit 1; }
+  echo "Publishing the media Worker on https://$DOMAIN ..."
+  out=$(wrangler deploy --domain "$DOMAIN" 2>&1) || { echo "$out"
+    echo "Failed. Is jabjobs.com active in Cloudflare (DNS moved there), and does the API token allow"
+    echo "Zone > Workers Routes: Edit for it? (\"Edit Cloudflare Workers\" template, All zones)"; exit 1; }
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    curl -fsS -m 10 "https://$DOMAIN/health" >/dev/null 2>&1 && break
+    echo "   waiting for the certificate ($i/12)..."; sleep 20
+  done
+  curl -fsS -m 10 "https://$DOMAIN/health" >/dev/null || { echo "https://$DOMAIN does not answer yet. Try again in a few minutes."; exit 1; }
+  set_env JABJOB_MEDIA_URL "https://$DOMAIN"
+  $COMPOSE up -d odoo
+  echo "Videos now play from https://$DOMAIN (cached at Cloudflare's edge)."
+  echo "Also set the GitHub variable JABJOB_MEDIA_URL to https://$DOMAIN for the uptime check."
+  ;;
+
 back)
   need
   echo "Copying videos uploaded to R2 back to this server..."
@@ -125,5 +147,5 @@ back)
   echo "Back on this server's video store. R2 still has its copy."
   ;;
 
-*) echo "Usage: $0 [move|check|back]"; exit 1 ;;
+*) echo "Usage: $0 [move|check|back|domain <host>]"; exit 1 ;;
 esac

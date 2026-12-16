@@ -1,6 +1,6 @@
 # Launch setup: what Adel signs up for and runs
 
-Four technical launch blockers. The code is in the repository; these are the accounts, keys and
+Technical launch blockers. The code is in the repository; these are the accounts, keys and
 server commands. Run server commands one block at a time, in the JabJob folder on the server.
 
 Find the folder once (it prints the one that holds the live settings):
@@ -15,10 +15,17 @@ Then go there (use whichever path was printed, without `/deploy/.env`):
 cd ~/jabjob
 ```
 
-First, get the new code onto the server:
+First, get the new code onto the server (PDPL, sharing and these launch changes together):
 
 ```
 sudo deploy/update.sh main
+```
+
+Check that jabjobs.com forwards shared links to the app (expect `301` or `308` and a
+`location: https://app.jabjobs.com/j/test` line):
+
+```
+curl -sI https://jabjobs.com/j/test | head -3
 ```
 
 ---
@@ -196,7 +203,47 @@ Odoo → Recruitment → JabJob → WhatsApp / SMS outbox shows each message and
 Other messages (shortlisted, questions, round 2...) stay on WaPilot for now. Moving them to the
 official sender needs one approved *Utility* template per message kind; that is a follow-up.
 
-## 4. Employer verification back on
+## 4. jabjobs.com on Cloudflare: media.jabjobs.com and support@jabjobs.com
+
+Shared links, QR codes and the end card of shared videos now use `jabjobs.com/...` (it forwards
+to the app). Two things need the domain's DNS on Cloudflare (free; the domain stays registered at
+GoDaddy, only the DNS moves): videos from `media.jabjobs.com` with edge caching, and a working
+`support@jabjobs.com` inbox (the store listings and the privacy policy show it).
+
+1. Cloudflare → **Add a domain** → `jabjobs.com` → **Free** plan. It imports the GoDaddy records.
+   Check these four are there, each with the cloud **grey (DNS only)**; fix or add if not:
+
+   | Type | Name | Content |
+   |---|---|---|
+   | A | `@` (jabjobs.com) | `165.232.144.52` |
+   | A | `app` | `165.232.144.52` |
+   | A | `api` | `165.232.144.52` |
+   | CNAME | `www` | `jabjobs.com` |
+
+   Keep any other imported records (e.g. TXT verification records). Do not add `media`: step 4
+   creates it.
+2. Cloudflare shows two nameservers. GoDaddy → **My Products** → jabjobs.com → **DNS** →
+   **Nameservers** → **Change** → *I'll use my own nameservers* → paste both → **Save**.
+3. Wait until Cloudflare marks jabjobs.com **Active** (usually under an hour, at most a day).
+   The app keeps working during the change.
+4. On the server:
+
+```
+sudo deploy/move-videos-to-r2.sh domain media.jabjobs.com
+```
+
+   Then set the GitHub variable `JABJOB_MEDIA_URL` to `https://media.jabjobs.com`.
+5. Inbox: Cloudflare → jabjobs.com → **Email** → **Email Routing** → **Get started** → add
+   `support@jabjobs.com` → forward to your own email → confirm the email it sends you.
+   Cloudflare adds its MX and TXT records itself.
+6. Optional, to send email (sign-in by email) from `no-reply@jabjobs.com`: a Brevo or Zoho Mail
+   account; add the SPF/DKIM records they give you in Cloudflare DNS and the `JABJOB_SMTP_*` lines
+   from `deploy/env.example` to `deploy/.env`, then `sudo deploy/update.sh main`.
+
+If you would rather keep the DNS at GoDaddy, everything still works: videos play from the
+`workers.dev` address (no edge cache) and support@ needs a mailbox from GoDaddy or Google instead.
+
+## 5. Employer verification back on
 
 Turn it on before the first real employer signs up (before pilot outreach starts). From then on
 an unverified company must send its commercial register number from the Company tab before its

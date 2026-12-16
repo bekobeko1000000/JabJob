@@ -46,6 +46,17 @@ class TestStorageAndHints(TransactionCase):
             self.assertTrue(put.startswith('https://acc.r2.cloudflarestorage.com/jabjob-videos/v/1.webm?'), put)
             self.assertIn('%2Fauto%2Fs3%2F', put)
 
+    def test_share_links_use_jabjobs_com(self):
+        from ..services import links
+        with patch.dict(os.environ, {'JABJOB_APP_ORIGIN': 'https://app.jabjobs.com'}):
+            os.environ.pop('JABJOB_SHARE_ORIGIN', None)
+            self.assertEqual(links.app_base(self.env), 'https://app.jabjobs.com')
+            self.assertEqual(links.share_base(self.env), 'https://jabjobs.com')
+        with patch.dict(os.environ, {'JABJOB_APP_ORIGIN': 'http://localhost:8080/'}):
+            self.assertEqual(links.share_base(self.env), 'http://localhost:8080')
+        with patch.dict(os.environ, {'JABJOB_APP_ORIGIN': 'https://app.jabjobs.com', 'JABJOB_SHARE_ORIGIN': 'https://jj.example/'}):
+            self.assertEqual(links.share_base(self.env), 'https://jj.example')
+
     def test_hints_from_script(self):
         script = ' '.join(['word'] * 120)
         hints = ai.communication_hints(script, 50, lang='en', source='script')

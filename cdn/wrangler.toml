@@ -13,5 +13,6 @@ bucket_name = "jabjob-videos"
 # Pages allowed to fetch videos with JavaScript (plain <video>/<img> tags need no CORS)
 ALLOWED_ORIGINS = "https://app.jabjobs.com,https://localhost,capacitor://localhost"
 
-# To serve from media.jabjobs.com with edge caching, once jabjobs.com's DNS is on Cloudflare:
-# routes = [{ pattern = "media.jabjobs.com", custom_domain = true }]
+# media.jabjobs.com (edge caching): sudo deploy/move-videos-to-r2.sh domain media.jabjobs.com
+# deploys with --domain once jabjobs.com's DNS is on Cloudflare. Re-running plain `move` would
+# keep that domain: Cloudflare keeps custom domains attached between deploys.
