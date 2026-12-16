@@ -50,3 +50,4 @@ access_jabjob_question_set_line_recruiter,jabjob.question_set_line recruiter,mod
 access_jabjob_vesume_view_recruiter,jabjob.vesume_view recruiter,model_jabjob_vesume_view,hr_recruitment.group_hr_recruitment_user,1,1,1,1
 access_jabjob_consent_manager,jabjob.consent manager,model_jabjob_consent,hr_recruitment.group_hr_recruitment_manager,1,0,1,0
 access_jabjob_data_request_manager,jabjob.data.request manager,model_jabjob_data_request,hr_recruitment.group_hr_recruitment_manager,1,1,1,1
+access_jabjob_referral_reward_recruiter,jabjob.referral.reward recruiter,model_jabjob_referral_reward,hr_recruitment.group_hr_recruitment_user,1,1,1,1

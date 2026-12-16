@@ -103,6 +103,15 @@ async function record(page, seconds) {
   await cand.waitForSelector('.tag.good');
   await cand.waitForSelector('.main-badge');
   await shot(cand, '05-candidate-vesumes');
+  // Share the Vesume as a vertical video (TikTok, Reels, WhatsApp Status)
+  await cand.click('.share-video-btn');
+  await cand.waitForSelector('.share-caption');
+  await shot(cand, '41a-share-video-making');
+  await cand.waitForSelector('video.share-preview', { timeout: 180000 });
+  await cand.waitForTimeout(800);
+  await shot(cand, '41-share-video-sheet');
+  if (!(await cand.textContent('.share-caption p')).includes('?ref=')) throw new Error('share caption has no referral link');
+  await cand.click('.sheet-head .icon-btn');
   await cand.goto(`${BASE}/me`);
   await cand.waitForSelector('.home-rich .week-strip');
   await cand.screenshot({ path: `${SHOTS}/05a-candidate-home-full.png`, fullPage: true });
@@ -301,10 +310,17 @@ async function record(page, seconds) {
   await cand.click('.rate-card button:has-text("Send rating")');
   await cand.waitForSelector('.rate-card button:has-text("Change my rating")');
   await shot(cand, '12b-candidate-timeline');
+  await cand.waitForSelector('img.hired-preview');
+  await cand.locator('.hired-share').scrollIntoViewIfNeeded();
+  await shot(cand, '42-candidate-hired-card');
+  await cand.screenshot({ path: `${SHOTS}/42a-hired-card-image.png`, clip: await cand.locator('img.hired-preview').boundingBox() });
   await cand.goto(`${BASE}/invite`);
   await cand.waitForSelector('.ref-card code');
   if (!(await cand.textContent('.ref-card code')).includes('?ref=')) throw new Error('referral link missing');
   await shot(cand, '12d-candidate-invite-friends');
+  await cand.waitForSelector('.ref-rewards li');
+  await cand.locator('.ref-rewards').scrollIntoViewIfNeeded();
+  await shot(cand, '43-candidate-referral-rewards');
   // Profile with portfolio (link item)
   await cand.goto(`${BASE}/me/profile`);
   await cand.waitForSelector('.profile-card');

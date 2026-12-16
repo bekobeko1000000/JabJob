@@ -20,3 +20,4 @@ from . import test_tinder
 from . import test_titles
 from . import test_script_voice
 from . import test_privacy
+from . import test_viral

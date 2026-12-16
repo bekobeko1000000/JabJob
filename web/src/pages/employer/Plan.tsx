@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useI18n } from '../../i18n';
 import { hidePlanSales } from '../../native';
@@ -31,6 +31,7 @@ interface PlanInfo {
   plan: Plan | null;
   until: string | null;
   usage: { jobs: number; unlocks: number };
+  bonus_unlocks?: number;
   enforced: boolean;
   online_payment: boolean;
   vat_percent: number;
@@ -115,6 +116,9 @@ export default function EmployerPlan() {
             <strong>{info.usage.unlocks} / {current.unlocks_per_month}</strong>
             <span className="muted small"> {t('plan_unlocks_used')}</span>
           </div>
+          {!!info.bonus_unlocks && (
+            <div><Link className="link small" to="/invite">{t('bonus_unlocks_left').replace('{n}', String(info.bonus_unlocks))}</Link></div>
+          )}
           {!info.enforced && <div className="muted small">{t('plan_not_enforced')}</div>}
         </div>
       )}

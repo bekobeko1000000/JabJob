@@ -7,6 +7,7 @@ import { api, serverUrl, type Application } from '../../api';
 import { label, useI18n, type Key } from '../../i18n';
 import { Avatar, localTime, PageSkeleton, useToast } from '../../components/ui';
 import RateEmployer from '../../components/RateEmployer';
+import HiredCard from '../../components/HiredCard';
 import { SlotPicker } from './Applications';
 
 const ICON: Record<string, typeof Send> = {
@@ -52,6 +53,7 @@ export default function ApplicationDetail() {
         {a.viewed && a.status !== 'withdrawn' && <span className="tag info"><Eye size={13} /> {t('seen_by_employer')} · {localTime(a.viewed, lang, { day: 'numeric', month: 'short' })}</span>}
         {a.job_token && <Link className="link small" to={`/j/${a.job_token}`}>{t('view_job')}</Link>}
       </div>
+      {a.status === 'hired' && <HiredCard appId={a.id} />}
       {a.status === 'not_selected' && (
         <div className="card soft-card">
           <strong>{t('not_this_time')}</strong>
