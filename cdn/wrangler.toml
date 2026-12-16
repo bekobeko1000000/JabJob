@@ -1,0 +1,17 @@
+# Cloudflare Worker that serves JabJob videos from R2 (see media-worker.js).
+# deploy/move-videos-to-r2.sh deploys it; MEDIA_KEY is set as a secret there.
+name = "jabjob-media"
+main = "media-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "VIDEOS"
+bucket_name = "jabjob-videos"
+
+[vars]
+# Pages allowed to fetch videos with JavaScript (plain <video>/<img> tags need no CORS)
+ALLOWED_ORIGINS = "https://app.jabjobs.com,https://localhost,capacitor://localhost"
+
+# To serve from media.jabjobs.com with edge caching, once jabjobs.com's DNS is on Cloudflare:
+# routes = [{ pattern = "media.jabjobs.com", custom_domain = true }]
