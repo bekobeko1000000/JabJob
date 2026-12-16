@@ -51,7 +51,14 @@ class JabjobGrowthApi(http.Controller):
         partner = request.env.user.partner_id.sudo()
         code = partner.jabjob_get_ref_code()
         joined = request.env['res.partner'].sudo().search_count([('jabjob_referred_by_id', '=', partner.id)])
-        return {'code': code, 'url': f'{_app_base()}/?ref={code}', 'joined': joined}
+        from ..models.viral import reward_amounts
+        amounts = reward_amounts()
+        return {'code': code, 'url': f'{_app_base()}/?ref={code}', 'joined': joined,
+                'earned': request.env['jabjob.referral.reward'].sudo().summary_for(partner),
+                'rewards': {k: amounts[k] for k in ('cand_vesume_days', 'cand_employer_days', 'cand_payment_days',
+                                                    'emp_unlocks', 'welcome_unlocks', 'emp_free_months')},
+                'bonus_unlocks': partner.commercial_partner_id.jabjob_bonus_unlocks
+                if partner.jabjob_role == 'employer' else 0}
 
     # -- candidate rates the employer ---------------------------------------------------
     @route('/candidate/applications/<int:app_id>/review', methods=['POST'])

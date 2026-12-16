@@ -796,3 +796,15 @@ a.chip { text-decoration: none; color: inherit; display: inline-flex; align-item
 .tiny { font-size: .75rem; }
 .spin { animation: jj-spin 1s linear infinite; }
 @keyframes jj-spin { to { transform: rotate(360deg); } }
+
+/* Viral loop: share video sheet, hired card, referral rewards */
+.share-video { display: flex; flex-direction: column; gap: 14px; }
+.share-making { display: flex; align-items: center; gap: 10px; padding: 26px 0; justify-content: center; color: var(--muted, #6b7280); }
+.share-preview { width: min(260px, 70%); aspect-ratio: 9 / 16; align-self: center; border-radius: 18px; background: #17202b; object-fit: cover; }
+.share-caption p { margin: 6px 0 10px; white-space: pre-wrap; }
+.share-video-btn { width: 100%; justify-content: center; }
+.hired-share h3 { display: flex; align-items: center; gap: 8px; }
+.hired-preview { display: block; width: min(240px, 66%); margin: 6px auto 14px; border-radius: 18px; box-shadow: 0 10px 30px rgba(23, 32, 43, .25); }
+.ref-rewards h3 { display: flex; align-items: center; gap: 8px; }
+.ref-list { margin: 8px 0 10px; padding-inline-start: 20px; display: grid; gap: 8px; }
+.ref-earned { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--line, rgba(0, 0, 0, .08)); }

@@ -18,6 +18,8 @@ EVENTS = [
     ('apply_start', 'Apply started from a job link'),
     ('vesume_record_start', 'Video recording started'),
     ('job_chat_start', 'Job chat started'),
+    ('vesume_share_video', 'Vesume shared as a video'),
+    ('hired_card_share', 'Hired card shared'),
 ]
 PLATFORMS = [('web', 'Web'), ('android', 'Android'), ('ios', 'iPhone')]
 

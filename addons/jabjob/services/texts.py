@@ -239,3 +239,27 @@ TEXTS.update({
     'ttl_super_apply': {'en': 'Super apply', 'ar': 'تقديم Super'},
     'ttl_invite_accepted': {'en': 'It is a match', 'ar': 'ده ماتش'},
 })
+
+
+# Viral loop: referral rewards (growth plan, Dec 2026).
+TEXTS.update({
+    'ref_reward_days': {
+        'en': '{name} joined JabJob with your link. You got {days} featured days: employers see you first '
+              'until {until}.',
+        'ar': '{name} دخل JabJob من اللينك بتاعك. كسبت {days} يوم تمييز: أصحاب الشغل هيشوفوك الأول لحد {until}.',
+    },
+    'ref_reward_unlocks': {
+        'en': '{name} joined JabJob with your link and opened a job. You got {n} extra shortlists.',
+        'ar': '{name} دخل JabJob من اللينك بتاعك ونزّل وظيفة. كسبت {n} ترشيحات زيادة.',
+    },
+    'ref_welcome_unlocks': {
+        'en': 'Welcome to JabJob. You joined with a friend\'s link, so you got {n} extra shortlists.',
+        'ar': 'أهلاً بيك في JabJob. دخلت من لينك صاحبك، فكسبت {n} ترشيحات زيادة.',
+    },
+    'ref_reward_month': {
+        'en': '{name} joined JabJob with your link and chose a plan. You got a free month of {plan}, '
+              'until {until}.',
+        'ar': '{name} دخل JabJob من اللينك بتاعك واشترك في باقة. كسبت شهر مجاني من {plan}، لحد {until}.',
+    },
+    'ttl_referral': {'en': 'Referral reward', 'ar': 'مكافأة دعوة'},
+})

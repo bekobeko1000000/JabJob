@@ -38,6 +38,7 @@ class JabjobBillingApi(http.Controller):
             'plan': plan.to_api() if plan else None,
             'until': sub.date_end.isoformat() + 'Z' if sub else None,
             'usage': Sub.usage(org),
+            'bonus_unlocks': org.jabjob_bonus_unlocks,
             'enforced': billing_enforced(),
             'online_payment': paymob.configured(),
             'sales_whatsapp': ''.join(c for c in os.environ.get('JABJOB_SALES_WHATSAPP', '') if c.isdigit()) or None,

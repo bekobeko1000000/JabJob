@@ -18,6 +18,15 @@
         <field name="interval_type">minutes</field>
         <field name="active" eval="True"/>
     </record>
+    <record id="cron_share_videos" model="ir.cron">
+        <field name="name">JabJob: make shareable Vesume videos (TikTok, Reels, Status)</field>
+        <field name="model_id" ref="model_jabjob_video"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_make_share_videos()</field>
+        <field name="interval_number">10</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
     <record id="cron_kpi_days" model="ir.cron">
         <field name="name">JabJob: update analytics (numbers per day)</field>
         <field name="model_id" ref="model_jabjob_kpi_day"/>

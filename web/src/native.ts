@@ -167,3 +167,57 @@ export function pushDevice(): { token: string; platform: string } | null {
     return null;
   }
 }
+
+/** Share a file (the Vesume video, the hired card) to TikTok, Instagram, WhatsApp Status and the
+ *  rest of the phone's share sheet. Browsers with Web Share for files (iPhone Safari, Chrome on
+ *  Android) share it directly; the installed app writes it to its cache and opens the native share
+ *  sheet. Elsewhere the file is downloaded. Returns 'shared', 'saved' or 'cancelled'. */
+export async function shareFile(blob: Blob, filename: string, text?: string): Promise<'shared' | 'saved' | 'cancelled'> {
+  const file = new File([blob], filename, { type: blob.type });
+  const fs = plugin<{ writeFile: (o: { path: string; data: string; directory: string }) => Promise<{ uri: string }> }>('Filesystem');
+  const s = plugin<{ share: (o: { title?: string; text?: string; files?: string[]; dialogTitle?: string }) => Promise<unknown> }>('Share');
+  if (fs && s) {
+    try {
+      const { uri } = await fs.writeFile({ path: filename, data: await toBase64(blob), directory: 'CACHE' });
+      try {
+        await s.share({ files: [uri], text, dialogTitle: text ? undefined : filename });
+        return 'shared';
+      } catch {
+        return 'cancelled';
+      }
+    } catch {
+      /* this app version has no Filesystem plugin: try Web Share */
+    }
+  }
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text });
+      return 'shared';
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  saveFile(blob, filename);
+  return 'saved';
+}
+
+/** Download a file to the phone or computer. */
+export function saveFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}

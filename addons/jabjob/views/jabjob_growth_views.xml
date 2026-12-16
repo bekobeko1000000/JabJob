@@ -27,6 +27,8 @@
                             <field name="jabjob_team_role" invisible="is_company"/>
                             <field name="jabjob_lang"/>
                             <field name="jabjob_referred_by_id"/>
+                            <field name="jabjob_ref_code" readonly="1"/>
+                            <field name="jabjob_bonus_unlocks" invisible="not is_company"/>
                         </group>
                         <group invisible="not is_company">
                             <field name="jabjob_slug"/>
@@ -178,4 +180,42 @@
     <menuitem id="menu_jabjob_broadcast" name="Broadcasts" parent="menu_jabjob_root" action="jabjob_broadcast_action" sequence="11"/>
     <menuitem id="menu_jabjob_reviews" name="Employer reviews" parent="menu_jabjob_root" action="jabjob_review_action" sequence="12"/>
     <menuitem id="menu_jabjob_invites" name="Invites to apply" parent="menu_jabjob_root" action="jabjob_job_invite_action" sequence="13"/>
+
+    <record id="jabjob_referral_reward_list" model="ir.ui.view">
+        <field name="name">jabjob.referral.reward.list</field>
+        <field name="model">jabjob.referral.reward</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-muted="state == 'capped'">
+                <field name="create_date" string="Date"/>
+                <field name="referrer_id"/>
+                <field name="referred_id"/>
+                <field name="trigger"/>
+                <field name="beneficiary_id"/>
+                <field name="kind"/>
+                <field name="amount"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="jabjob_referral_reward_search" model="ir.ui.view">
+        <field name="name">jabjob.referral.reward.search</field>
+        <field name="model">jabjob.referral.reward</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="referrer_id"/>
+                <field name="referred_id"/>
+                <filter name="capped" string="Over the monthly limit" domain="[('state', '=', 'capped')]"/>
+                <filter name="by_referrer" string="Referrer" context="{'group_by': 'referrer_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="jabjob_referral_reward_action" model="ir.actions.act_window">
+        <field name="name">Referral rewards</field>
+        <field name="res_model">jabjob.referral.reward</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Rewards given when a friend who joined with someone's link
+            publishes a Vesume, opens a job or pays for a plan.</p></field>
+    </record>
+    <menuitem id="menu_jabjob_referral_rewards" name="Referral rewards" parent="menu_jabjob_root"
+              action="jabjob_referral_reward_action" sequence="14"/>
 </odoo>

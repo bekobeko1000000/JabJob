@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, Star, Trash2, Video as VideoIcon } from 'lucide-react';
+import { Clapperboard, Copy, Star, Trash2, Video as VideoIcon } from 'lucide-react';
 import { api, type Profile, type Video } from '../../api';
 import VideoPlayer from '../../components/VideoPlayer';
 import HintBox from '../../components/HintBox';
+import ShareVideo from '../../components/ShareVideo';
 import { useI18n, tr } from '../../i18n';
 import { EmptyState, PageSkeleton, useToast } from '../../components/ui';
 
@@ -13,6 +14,7 @@ export default function Vesumes() {
   const toast = useToast();
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [sharing, setSharing] = useState<number | null>(null);
   const load = () => {
     api<{ videos: Video[] }>('/candidate/videos').then((o) => setVideos(o.videos.filter((v) => v.kind === 'vesume')));
     api<Profile>('/candidate/profile').then(setProfile);
@@ -71,10 +73,16 @@ export default function Vesumes() {
                   ))}
                 <button className="btn small-btn ghost danger" onClick={() => del(v.id)}><Trash2 size={15} /> {t('delete')}</button>
               </div>
+              {v.state === 'published' && (
+                <button className="btn soft share-video-btn" onClick={() => setSharing(v.id)}>
+                  <Clapperboard size={17} /> {t('share_video')}
+                </button>
+              )}
             </div>
           );
         })}
       </div>
+      {sharing && <ShareVideo videoId={sharing} open onClose={() => setSharing(null)} />}
       {profile && published.length > 0 && (
         <div className="card">
           <h3>{t('skill_card')}</h3>

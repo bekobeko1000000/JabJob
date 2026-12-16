@@ -40,6 +40,7 @@ KINDS = {
     'odoo_failed': ('info', 'ttl_odoo'),
     'super_apply': ('star', 'ttl_super_apply'),
     'invite_accepted': ('party', 'ttl_invite_accepted'),
+    'referral': ('party', 'ttl_referral'),
 }
 
 KEEP_DAYS = 180
