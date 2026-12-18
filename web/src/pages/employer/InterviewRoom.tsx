@@ -188,7 +188,7 @@ function PrepRoom({ itv, setItv, reload }: { itv: Interview; setItv: (i: Intervi
           <p className="muted small">{t('iv_questions_hint')}</p>
           {busy === 'gen' && !qs.length ? <p className="muted small">{t('iv_generating')}</p> : <QuestionList qs={qs} setQs={setQs} />}
         </section>
-        <section className="card iv-card">
+        <section className="card iv-card iv-invite-card">
           <h3><Link2 size={17} className="ico" /> {t('iv_invite')}</h3>
           <p className="muted small">{t('iv_invite_hint')}</p>
           <div className="iv-link"><span>{itv.join_url}</span></div>

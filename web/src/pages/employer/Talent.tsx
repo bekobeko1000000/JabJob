@@ -180,7 +180,7 @@ export default function Talent() {
                   {top && drag > 40 && <div className="stamp yes">{jobId ? t('stamp_shortlist') : t('stamp_keep')}</div>}
                   {top && drag < -40 && <div className="stamp no">{t('stamp_skip')}</div>}
                   {c.featured && <span className="featured-badge"><Sparkles size={13} /> {t('featured')}</span>}
-                  <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} autoPlay={top} muted loop controls={more} className="deck-video" />
+                  <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} processing={c.vesume?.processing} stamp={c.vesume?.created} autoPlay={top} muted loop controls={more} className="deck-video" />
                   <div className="card-info">
                     {c.roles?.[0] && <div className="card-kicker">{c.roles.slice(0, 2).join(' · ')}</div>}
                     <div className="row between">

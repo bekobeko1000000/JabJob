@@ -137,6 +137,7 @@ export interface Video {
   play_url: string | null;
   thumb_url?: string | null;
   mime_type?: string | false;
+  processing?: string | null;
   captions_vtt: string | false;
   script_ai?: boolean;
   transcript: string | false;
