@@ -221,6 +221,7 @@ export interface Slot {
   location: string | false;
   meeting_url?: string | null;
   booked: boolean;
+  interview_id?: number | null;
 }
 
 export interface Offer {
@@ -380,6 +381,7 @@ export interface EmployerApplicant {
   withdrawn?: boolean;
   not_selected_reason?: string | null;
   offer?: Offer | null;
+  interview?: { id: number; state: 'scheduled' | 'live' | 'ended'; has_report: boolean } | null;
   odoo?: { employee_ref: string | null; error: string | null } | null;
 }
 

@@ -89,6 +89,11 @@ def build_export(user):
             'stage': a.stage_id.name, 'applied': fields.Datetime.to_string(a.create_date),
             'active': a.active,
         } for a in applications]
+        data['video_interviews'] = [{
+            'job': i.job_id.name, 'date': fields.Datetime.to_string(i.started_at or i.create_date),
+            'duration_seconds': i.duration_seconds, 'agreed_to_recording': fields.Datetime.to_string(i.consent_at)
+            if i.consent_at else None, 'recorded': bool(i.video_id), 'transcript': i.transcript(),
+        } for i in env['jabjob.interview'].sudo().search([('applicant_id', 'in', applications.ids or [0])])]
         for key, model in (('portfolio', 'jabjob.portfolio.item'), ('saved_jobs', 'jabjob.saved.job'),
                            ('job_alerts', 'jabjob.job.alert'), ('companies_followed', 'jabjob.follow'),
                            ('invites_to_apply', 'jabjob.job.invite'), ('employers_who_viewed_you', 'jabjob.vesume.view')):

@@ -32,7 +32,7 @@ class JabjobVideo(models.Model):
 
     name = fields.Char(compute='_compute_name', store=True)
     kind = fields.Selection([('vesume', 'Vesume'), ('reply', 'Video reply'), ('clip', 'Proof clip'),
-                             ('job', 'Job video')], required=True, index=True)
+                             ('job', 'Job video'), ('interview', 'Interview recording')], required=True, index=True)
     state = fields.Selection([
         ('draft', 'Waiting for upload'),
         ('uploaded', 'Ready to review'),
@@ -277,7 +277,7 @@ class JabjobVideo(models.Model):
         return None
 
     def action_analyze(self):
-        for v in self:
+        for v in self.filtered(lambda x: x.kind != 'interview'):  # interviews are transcribed live
             try:
                 v.write(ai.analyze_video(v))
             except Exception:  # never block a candidate because a hint failed

@@ -74,10 +74,11 @@ export default function Calendar() {
                     </div>
                   )}
                   <div className="cal-where small muted">
-                    {s.mode === 'video' ? <Video size={14} /> : <MapPin size={14} />} {s.location || t(s.mode === 'video' ? 'lbl_video' : 'lbl_in_person')}
+                    {s.mode === 'video' ? <Video size={14} /> : <MapPin size={14} />} {s.interview_id ? t('iv_in_app') : s.location || t(s.mode === 'video' ? 'lbl_video' : 'lbl_in_person')}
                   </div>
                   {s.applicant && (
                     <div className="cal-actions">
+                      {s.interview_id && <Link className="btn small-btn iv-btn" to={`/employer/interviews/${s.interview_id}`}><Video size={15} /> {t('iv_open_room')}</Link>}
                       <Link className="btn small-btn soft" to={`/messages/${s.applicant.id}`}><MessageCircle size={15} /> {t('message')}</Link>
                       {s.applicant.phone && <a className="btn small-btn" href={`tel:${s.applicant.phone}`}><Phone size={15} /> {t('call')}</a>}
                       <a className="btn small-btn" href={serverUrl(`/api/jabjob/slots/${s.id}/ics`)}><CalendarPlus size={15} /> {t('add_to_calendar')}</a>

@@ -35,9 +35,9 @@ export function tabsFor(role: string | undefined): Tab[] {
 }
 
 // Full-screen tasks (swiping, recording, answering, a chat) hide the bottom tabs on phones.
-const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|^\/messages\/\d+/;
+const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|^\/messages\/\d+|^\/employer\/interviews\/\d+|^\/i\//;
 // Pages where pulling down must not reload (own gestures or unsaved input).
-const NO_PULL = /\/deck$|\/vesume\/new$|\/answer$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
+const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/answer$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { me, unread, unreadChats } = useAuth();

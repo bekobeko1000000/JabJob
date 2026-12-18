@@ -97,9 +97,12 @@ export default function ApplicationDetail() {
           <SlotPicker app={a} onBooked={load} />
           {a.booked_slot && (
             <div className="row wrap gap-s">
-              {a.booked_slot.meeting_url && (
+              {a.booked_slot.meeting_url && (/\/i\/[\w-]+$/.test(a.booked_slot.meeting_url) ? (
+                // JabJob's own interview room opens inside the app
+                <Link className="btn small-btn primary" to={a.booked_slot.meeting_url.slice(a.booked_slot.meeting_url.lastIndexOf('/i/'))}><Video size={15} /> {t('join_call')}</Link>
+              ) : (
                 <a className="btn small-btn primary" href={a.booked_slot.meeting_url} target="_blank" rel="noreferrer"><Video size={15} /> {t('join_call')}</a>
-              )}
+              ))}
               <a className="btn small-btn" href={serverUrl(`/api/jabjob/slots/${a.booked_slot.id}/ics`)}>
                 <CalendarPlus size={15} /> {t('add_to_calendar')}
               </a>

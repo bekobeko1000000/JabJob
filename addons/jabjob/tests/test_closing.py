@@ -57,7 +57,8 @@ class TestClosingModels(TransactionCase):
         own = self.env['jabjob.slot'].create({'job_id': self.job.id, 'start': future(40), 'mode': 'video',
                                               'location': 'Zoom: https://zoom.us/j/123 pass 9'})
         self.app.jabjob_invite_round2()
-        self.app.jabjob_book_slot(slot)
+        with patch.dict(os.environ, {'JABJOB_INTERVIEW_ROOMS': '0'}):
+            self.app.jabjob_book_slot(slot)
         self.assertTrue(slot.meeting_url.startswith('https://meet.jit.si/JabJob-'))
         self.assertEqual(slot.event_id.videocall_location, slot.meeting_url)
         slot.jabjob_ask_another_time(self.app, note='Exam that day')

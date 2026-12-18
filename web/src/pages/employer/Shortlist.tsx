@@ -1,6 +1,6 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, serverUrl, type CandidateStatus, type EmployerApplicant, type Job, type Label as JLabel } from '../../api';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
@@ -35,6 +35,16 @@ export default function Shortlist() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const { catalog } = useAuth();
+  const navigate = useNavigate();
+  const openInterview = async (a: EmployerApplicant) => {
+    if (a.interview) return navigate(`/employer/interviews/${a.interview.id}`);
+    try {
+      const out = await api<{ interview: { id: number } }>(`/employer/applicants/${a.id}/interview`, {});
+      navigate(`/employer/interviews/${out.interview.id}`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
   const [f, setF] = useState<FilterValues>({});
   const [sheet, setSheet] = useState(false);
   const [labels, setLabels] = useState<JLabel[]>([]);
@@ -187,7 +197,7 @@ export default function Shortlist() {
               {tab === 'round2' && (
                 <div className="small">
                   {a.slot ? <><CalendarDays size={15} className="ico" /> {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.meeting_url ? '' : a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
-                  {a.slot?.meeting_url && <div><a className="btn small-btn soft" href={a.slot.meeting_url} target="_blank" rel="noreferrer"><Video size={15} /> {t('join_call')}</a></div>}
+                  {a.slot?.meeting_url && !a.slot.interview_id && <div><a className="btn small-btn soft" href={a.slot.meeting_url} target="_blank" rel="noreferrer"><Video size={15} /> {t('join_call')}</a></div>}
                   {a.contact && <div><Phone size={15} className="ico" /> {a.contact.phone}</div>}
                 </div>
               )}
@@ -206,6 +216,13 @@ export default function Shortlist() {
                 <div className="row">
                   <button className="btn soft" onClick={() => setOffering(a)}>{t('offer_edit')}</button>
                   <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('mark_hired')}</button>
+                </div>
+              )}
+              {(tab === 'round2' || tab === 'answered' || tab === 'offer' || tab === 'hired') && (
+                <div className="row">
+                  <button className={'btn ' + (a.interview?.state === 'ended' ? 'soft' : 'iv-btn')} onClick={() => openInterview(a)}>
+                    <Video size={15} /> {a.interview?.state === 'ended' ? t('iv_open_report') : a.interview ? t('iv_open_room') : t('iv_interview_now')}
+                  </button>
                 </div>
               )}
               {(tab === 'round2' || tab === 'answered') && (

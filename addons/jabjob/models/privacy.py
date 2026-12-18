@@ -285,10 +285,10 @@ class JabjobRetention(models.AbstractModel):
         return True
 
     def _clean_reply_videos(self):
-        """Video answers live only as long as the hiring they were for (plus a year)."""
+        """Video answers and interview recordings live only as long as the hiring they were for (plus a year)."""
         cutoff = self._before('reply_video_days')
         videos = self.env['jabjob.video'].sudo().with_context(active_test=False).search([
-            ('kind', '=', 'reply'), ('state', '!=', 'deleted'), ('create_date', '<', cutoff),
+            ('kind', 'in', ('reply', 'interview')), ('state', '!=', 'deleted'), ('create_date', '<', cutoff),
             '|', ('applicant_id', '=', False),
             '|', ('applicant_id.job_id.jabjob_state', '=', 'closed'), ('applicant_id.active', '=', False),
         ])
