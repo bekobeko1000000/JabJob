@@ -448,7 +448,7 @@ class JabjobEmployerApi(http.Controller):
     def round2(self, job_id):
         job = employer_job(job_id)
         if not job.slot_ids.filtered(lambda s: not s.applicant_id and s.start > fields.Datetime.now()):
-            raise ApiError('Add interview slots first, so candidates can pick a time.')
+            raise ApiError('Add interview slots first, so candidates can pick a time.', 400, 'no_slots')
         apps = self._job_apps(job, body().get('applicant_ids'))
         apps.jabjob_invite_round2()
         return {'applicants': [_with_contact(a, a.to_api_employer()) for a in apps]}

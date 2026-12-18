@@ -26,6 +26,7 @@ export default function VideoPlayer({
   loop = false,
   controls = true,
   stamp,
+  processing,
 }: {
   src: string | null;
   poster?: string | null;
@@ -38,11 +39,14 @@ export default function VideoPlayer({
   controls?: boolean;
   /** Recording date/time (API `created`, UTC) shown as a small stamp */
   stamp?: string | null;
+  /** The server's compression state (API `processing`): 'pending' means an MP4 copy is on its way */
+  processing?: string | null;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [isMuted, setMuted] = useState(muted);
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const trackUrl = useMemo(
     () => (vtt ? URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })) : null),
     [vtt],
@@ -74,10 +78,20 @@ export default function VideoPlayer({
   }, [trackUrl]);
   if (!src) return <div className={'video-empty ' + (className || '')}>{tr('no_video')}</div>;
   // The phone can't play this file (e.g. an iPhone and a WebM that is still being converted)
-  if (failed) return <div className={'video-empty ' + (className || '')}>{tr('video_preparing')}</div>;
+  if (failed) {
+    // Only say "being prepared" when the server is still converting it; otherwise say it failed and offer a retry
+    const preparing = processing === 'pending' || (processing === undefined && /\.webm(\?|$)/i.test(src));
+    return (
+      <div className={'video-empty ' + (className || '')}>
+        <span>{preparing ? tr('video_preparing') : tr('video_cant_play')}</span>
+        <button type="button" className="btn small-btn soft" onClick={() => { setFailed(false); setAttempt((n) => n + 1); }}>{tr('retry_video')}</button>
+      </div>
+    );
+  }
   return (
     <div className={'player ' + (className || '')} data-controls={controls ? '1' : '0'}>
       <video
+        key={attempt}
         ref={ref}
         src={serverUrl(src)}
         poster={poster ? serverUrl(poster) : undefined}

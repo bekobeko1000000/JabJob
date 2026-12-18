@@ -1,5 +1,5 @@
 import ErrorNote from '../../components/ErrorNote';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, serverUrl, type CandidateStatus, type EmployerApplicant, type Job, type Label as JLabel } from '../../api';
 import HintBox from '../../components/HintBox';
@@ -34,6 +34,9 @@ export default function Shortlist() {
   const [rate, setRate] = useState(1.5);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [noSlots, setNoSlots] = useState(false);
+  const noSlotsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (noSlots) noSlotsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [noSlots]);
   const { catalog } = useAuth();
   const navigate = useNavigate();
   const openInterview = async (a: EmployerApplicant) => {
@@ -71,13 +74,15 @@ export default function Shortlist() {
   const act = async (fn: () => Promise<any>, msg: string) => {
     setError('');
     setInfo('');
+    setNoSlots(false);
     try {
       await fn();
       setSelected([]);
       setInfo(msg);
       load();
     } catch (e: any) {
-      setError(e.message);
+      if (e.code === 'no_slots') setNoSlots(true);
+      else setError(e.message);
     }
   };
   const ids = selected.length ? selected : list.map((a) => a.id);
@@ -152,6 +157,20 @@ export default function Shortlist() {
           <span className="muted small">{selected.length ? tr('n_selected').replace('{n}', String(selected.length)) : tr('applies_all')}</span>
         </div>
       )}
+      {noSlots && (
+        <div className="card iv-noslots" ref={noSlotsRef}>
+          <b>{t('iv_noslots_title')}</b>
+          <p className="small muted">{t('iv_noslots_body')}</p>
+          <div className="row">
+            <Link className="btn" to="/employer/calendar"><CalendarDays size={15} className="ico" /> {t('iv_noslots_add')}</Link>
+            {list.length === 1 && (
+              <button className="btn iv-btn" onClick={() => openInterview(list[0])}><Video size={15} /> {t('iv_interview_now')}</button>
+            )}
+          </div>
+        </div>
+      )}
+      {info && <p className="success">{info}</p>}
+      <ErrorNote error={error} />
       {tab === 'short' && !!job.questions?.length && (
         <details className="small"><summary>{tr('questions_to_send')}</summary><ol>{job.questions.map((q) => <li key={q.id}>{q.text}</li>)}</ol></details>
       )}
@@ -168,18 +187,21 @@ export default function Shortlist() {
               </div>
               <div className="row wrap gap-s"><ScorePill app={a} />{(a.labels || []).map((l) => <span key={l.id} className={'chip label-chip on c' + (l.color % 6)}>{l.name}</span>)}</div>
               <div className="muted small">{c.area} · {c.languages.map((l) => `${l.name} ${label(l.level)}`).join(', ')}</div>
+              <button className={'btn iv-cta ' + (a.interview?.state === 'ended' ? 'soft' : 'iv-btn')} onClick={() => openInterview(a)}>
+                <Video size={16} /> {a.interview?.state === 'ended' ? t('iv_open_report') : a.interview ? t('iv_open_room') : t('iv_interview_now')}
+              </button>
               {tab === 'answered' ? (
                 <div className="answers">
                   {a.replies.map((r) => (
                     <div key={r.id} className="answer">
                       <div className="small"><b>{r.question}</b></div>
-                      <VideoPlayer src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} rate={rate} stamp={r.created} />
+                      <VideoPlayer src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} processing={r.processing} rate={rate} stamp={r.created} />
                       <HintBox video={r} compact />
                     </div>
                   ))}
                 </div>
               ) : (
-                <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} stamp={c.vesume?.created} />
+                <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} processing={c.vesume?.processing} stamp={c.vesume?.created} />
               )}
               <LabelPicker app={a} labels={labels} onLabels={setLabels} onUpdate={update} />
               {(tab === 'answered' || tab === 'round2' || tab === 'hired') && <ScorecardPanel app={a} onUpdate={update} />}
@@ -218,13 +240,6 @@ export default function Shortlist() {
                   <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('mark_hired')}</button>
                 </div>
               )}
-              {(tab === 'round2' || tab === 'answered' || tab === 'offer' || tab === 'hired') && (
-                <div className="row">
-                  <button className={'btn ' + (a.interview?.state === 'ended' ? 'soft' : 'iv-btn')} onClick={() => openInterview(a)}>
-                    <Video size={15} /> {a.interview?.state === 'ended' ? t('iv_open_report') : a.interview ? t('iv_open_room') : t('iv_interview_now')}
-                  </button>
-                </div>
-              )}
               {(tab === 'round2' || tab === 'answered') && (
                 <div className="row">
                   <button className="btn primary" onClick={() => setOffering(a)}><PartyPopper size={15} /> {t('make_offer')}</button>
@@ -250,8 +265,6 @@ export default function Shortlist() {
           );
         })}
       </div>
-      {info && <p className="success">{info}</p>}
-      <ErrorNote error={error} />
     </div>
   );
 }

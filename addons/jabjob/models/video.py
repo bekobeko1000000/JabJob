@@ -344,6 +344,7 @@ class JabjobVideo(models.Model):
             'play_url': self.play_url() if self.state in ('uploaded', 'published') else None,
             'thumb_url': self.thumb_url() if self.state in ('uploaded', 'published') else None,
             'mime_type': self.mime_type,
+            'processing': self.processing_state or None,
             'captions_vtt': self.captions_vtt,
             'transcript': self.transcript,
             'script_ai': bool(self.script and self.script_ai_tidied),

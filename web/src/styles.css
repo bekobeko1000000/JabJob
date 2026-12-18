@@ -351,3 +351,8 @@ canvas, img, video { max-width: 100%; }
 .report-link { margin-top: .4rem; color: var(--muted, #64748b); background: none; border: 0; padding: 0; cursor: pointer; }
 .report-box { display: grid; gap: .4rem; margin-top: .5rem; padding: .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; }
 .report-box .row { gap: .5rem; justify-content: flex-end; }
+
+/* A checkbox inside a row must not take the row's input width (it squeezed names to one letter per line) */
+.row input[type='checkbox'], .row input[type='radio'] { flex: none; }
+.applicant label.check strong { overflow-wrap: anywhere; }
+.video-empty { align-content: center; gap: .7rem; text-align: center; padding: 1rem; }

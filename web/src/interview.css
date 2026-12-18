@@ -114,3 +114,10 @@
   .iv-grid, .iv-grid.wide-left { grid-template-columns: 1fr; }
   .card { break-inside: avoid; box-shadow: none; }
 }
+
+/* The one obvious way into a video interview from a shortlist card */
+.btn.iv-cta { width: 100%; justify-content: center; margin: .5rem 0; padding: .7rem 1rem; font-size: .98rem; }
+.iv-noslots { border-color: var(--brand); }
+.iv-noslots p { margin: .3rem 0 .6rem; }
+/* On a phone the link and the Start button come first; the questions follow */
+@media (max-width: 860px) { .iv-grid > .iv-invite-card { order: -1; } }
