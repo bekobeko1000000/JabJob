@@ -37,9 +37,11 @@ class JabjobSlot(models.Model):
             'location': self.location,
             'meeting_url': self.meeting_url or None,
             'booked': bool(self.applicant_id),
+            'interview_id': self.env['jabjob.interview'].sudo().search(
+                [('slot_id', '=', self.id), ('state', '!=', 'cancelled')], limit=1).id or None,
         }
 
-    def _jj_meeting_url(self):
+    def _jj_meeting_url(self, applicant=None):
         """The link both sides open for a video interview: the employer's own (Zoom, Meet, Teams) when the
         location is a link, otherwise a private Jitsi Meet room that needs no account or app."""
         self.ensure_one()
@@ -48,6 +50,10 @@ class JabjobSlot(models.Model):
         found = re.search(r'https?://\S+', self.location or '')
         if found:
             return found.group(0)
+        from .interview import rooms_enabled
+        if applicant and rooms_enabled():
+            # JabJob's own interview room: no account or app for the candidate, AI help for the interviewer
+            return self.env['jabjob.interview'].for_applicant(applicant, slot=self).join_url()
         base = (__import__('os').environ.get('JABJOB_MEET_BASE') or 'https://meet.jit.si').rstrip('/')
         return f'{base}/JabJob-{self.job_id.id}-{secrets.token_urlsafe(10).replace("_", "").replace("-", "")}'
 
@@ -55,7 +61,7 @@ class JabjobSlot(models.Model):
         self.ensure_one()
         job = self.job_id
         if self.mode == 'video' and not self.meeting_url:
-            self.meeting_url = self._jj_meeting_url()
+            self.meeting_url = self._jj_meeting_url(applicant)
         partners = applicant.partner_id | (job.employer_user_id.partner_id if job.employer_user_id else self.env['res.partner'])
         event = self.env['calendar.event'].sudo().create({
             'name': f'Round 2: {applicant.partner_name} - {job.name}',
@@ -84,6 +90,9 @@ class JabjobSlot(models.Model):
         for slot in self:
             if slot.event_id:
                 slot.event_id.sudo().unlink()
+            rooms = self.env['jabjob.interview'].sudo().search([('slot_id', '=', slot.id)])
+            rooms.filtered(lambda r: r.state == 'scheduled').write({'state': 'cancelled'})
+            rooms.write({'slot_id': False})
         self.write({'applicant_id': False, 'event_id': False, 'meeting_url': False,
                     'reminded_day': False, 'reminded_soon': False})
 

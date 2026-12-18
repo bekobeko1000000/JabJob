@@ -352,6 +352,7 @@ class HrApplicant(models.Model):
             'withdrawn': bool(self.withdrawn_date),
             'not_selected_reason': self.not_selected_reason or None,
             'offer': self._jj_offer_api(),
+            'interview': self._jj_interview_api(),
             'odoo': {'employee_ref': self.odoo_employee_ref or None, 'error': self.odoo_push_error or None}
             if (self.odoo_employee_ref or self.odoo_push_error) else None,
         }
@@ -438,6 +439,11 @@ class HrApplicant(models.Model):
                         'state': 'stopped',
                         'reason': self.not_selected_reason or None})
         return out
+
+    def _jj_interview_api(self):
+        itv = self.env['jabjob.interview'].sudo().search(
+            [('applicant_id', '=', self.id), ('state', '!=', 'cancelled')], limit=1)
+        return {'id': itv.id, 'state': itv.state, 'has_report': bool(itv.report().get('summary'))} if itv else None
 
     def _jj_slot_api(self):
         slot = self.env['jabjob.slot'].sudo().search([('applicant_id', '=', self.id)], limit=1)

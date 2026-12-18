@@ -41,6 +41,8 @@ KINDS = {
     'super_apply': ('star', 'ttl_super_apply'),
     'invite_accepted': ('party', 'ttl_invite_accepted'),
     'referral': ('party', 'ttl_referral'),
+    'interview_pack': ('video', 'ttl_interview_pack'),
+    'interview_link': ('video', 'ttl_interview_link'),
 }
 
 KEEP_DAYS = 180

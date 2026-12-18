@@ -1,4 +1,5 @@
 import logging
+import secrets
 
 from werkzeug.exceptions import NotFound
 
@@ -19,6 +20,14 @@ def _can_view_video(video):
         job = video.job_id
         return job.jabjob_state == 'published' or (
             role == 'employer' and job.employer_id == user.partner_id.commercial_partner_id)
+    if video.kind == 'interview':
+        # the hiring team, or a manager holding the interview pack link
+        itv = request.env['jabjob.interview'].sudo().search([('video_id', '=', video.id)], limit=1)
+        rt = request.httprequest.args.get('rt')
+        if itv and rt and itv.report_token and secrets.compare_digest(rt, itv.report_token) and \
+                itv.report_expires and itv.report_expires > fields.Datetime.now():
+            return True
+        return role == 'employer' and video.applicant_id.job_id.employer_id == user.partner_id.commercial_partner_id
     if video.candidate_id.user_id == user:
         return True
     if role == 'employer':
@@ -238,6 +247,8 @@ class JabjobPublicApi(http.Controller):
         video = request.env['jabjob.video'].sudo().browse(video_id).exists()
         if video and video.kind == 'job':
             owner_ok = video.job_id.employer_id == request.env.user.partner_id.commercial_partner_id
+        elif video and video.kind == 'interview':
+            owner_ok = video.applicant_id.job_id.employer_id == request.env.user.partner_id.commercial_partner_id
         else:
             owner_ok = bool(video) and video.candidate_id.user_id == request.env.user
         if not video or not owner_ok or video.state == 'deleted':
@@ -248,7 +259,7 @@ class JabjobPublicApi(http.Controller):
         data = upload.read() if upload else request.httprequest.get_data()
         if not data:
             raise ApiError('Empty upload.')
-        if len(data) > 150 * 1024 * 1024:
+        if len(data) > (600 if video.kind == 'interview' else 150) * 1024 * 1024:
             raise ApiError('Video is too large.')
         ctype = (upload.mimetype if upload else request.httprequest.content_type) or video.mime_type
         video.store_local(data, ctype)

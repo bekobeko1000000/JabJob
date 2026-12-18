@@ -101,6 +101,17 @@ TEXTS = {
         'en': 'You have a new message from {name} about {job} on JabJob. Open the app to reply.',
         'ar': 'عندك رسالة جديدة من {name} بخصوص {job} على JabJob. افتح التطبيق ورد.',
     },
+    'interview_link': {
+        'en': '{employer} is ready for your video interview for {job}. Tap to join from your phone, nothing to install: {url}',
+        'ar': '{employer} جاهز لمقابلة الفيديو بتاعتك لوظيفة {job}. دوس على اللينك وادخل من موبايلك من غير ما تنزّل حاجة: {url}',
+    },
+    'ttl_interview_link': {'en': 'Your video interview is ready', 'ar': 'مقابلة الفيديو جاهزة'},
+    'interview_pack': {
+        'en': '{sender} sent you the interview of {name} for {job}: profile, recording, summary and scores.',
+        'ar': '{sender} بعتلك مقابلة {name} لوظيفة {job}: البروفايل والتسجيل والملخص والتقييم.',
+    },
+    'ttl_interview_pack': {'en': 'Interview to review', 'ar': 'مقابلة محتاجة مراجعتك'},
+    'interview_pack_open': {'en': 'Open the interview', 'ar': 'افتح المقابلة'},
     'interview_reminder': {
         'en': 'Reminder: your interview for {job} is {when}. {location}',
         'ar': 'تذكير: مقابلتك لوظيفة {job} {when}. {location}',

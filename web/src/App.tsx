@@ -42,6 +42,9 @@ import ClipNew from './pages/candidate/ClipNew';
 import RecordHub from './pages/candidate/RecordHub';
 import Interested from './pages/candidate/Interested';
 import { PageSkeleton } from './components/ui';
+import InterviewRoom from './pages/employer/InterviewRoom';
+import InterviewJoin from './pages/public/InterviewJoin';
+import InterviewReport from './pages/public/InterviewReport';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
   const { me, loading } = useAuth();
@@ -81,6 +84,8 @@ export default function App() {
         <Route path="/j/:token" element={<JobLink />} />
         <Route path="/card/:slug" element={<SkillCard />} />
         <Route path="/c/:slug" element={<CompanyPage />} />
+        <Route path="/i/:token" element={<InterviewJoin />} />
+        <Route path="/r/interview/:token" element={<InterviewReport />} />
 
         <Route path="/me" element={<Guard role="candidate"><CandidateHome /></Guard>} />
         <Route path="/me/profile" element={<Guard role="candidate"><Profile /></Guard>} />
@@ -106,6 +111,7 @@ export default function App() {
         <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />
         <Route path="/employer/jobs/:id/deck" element={<Guard role="employer"><Deck /></Guard>} />
         <Route path="/employer/jobs" element={<Guard role="employer"><EmployerJobs /></Guard>} />
+        <Route path="/employer/interviews/:id" element={<Guard role="employer"><InterviewRoom /></Guard>} />
         <Route path="/employer/calendar" element={<Guard role="employer"><Calendar /></Guard>} />
         <Route path="/employer/plan" element={<Guard role="employer"><EmployerPlan /></Guard>} />
         <Route path="/employer/jobs/:id/shortlist" element={<Guard role="employer"><Shortlist /></Guard>} />
