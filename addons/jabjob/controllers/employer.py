@@ -146,6 +146,11 @@ class JabjobEmployerApi(http.Controller):
         for key in ('pay_min', 'pay_max'):
             if key in data:
                 vals[key] = max(0.0, float(data[key] or 0))
+        if data.get('pay_currency'):
+            currency = env['res.currency'].sudo().with_context(active_test=False).search(
+                [('name', '=', str(data['pay_currency']).upper())], limit=1)
+            if currency:
+                vals['pay_currency_id'] = currency.id
         for key in ('benefits', 'requirements'):
             if key in data:
                 items = data[key] if isinstance(data[key], list) else str(data[key] or '').splitlines()

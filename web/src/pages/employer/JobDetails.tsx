@@ -16,7 +16,7 @@ export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; 
     title: job.title, category_id: job.category?.id || '', role_id: job.role?.id || '', area_id: job.area?.id || '',
     career_level: job.career_level || '', education_level: job.education_level || '', workplace: job.workplace || 'onsite',
     availability: job.availability || '', years_min: job.years_min ?? '', years_max: job.years_max ?? '',
-    pay_min: job.pay.min || '', pay_max: job.pay.max || '', pay_period: job.pay.period, hide_pay: !!job.hide_pay,
+    pay_min: job.pay.min || '', pay_max: job.pay.max || '', pay_period: job.pay.period, pay_currency: job.pay.currency, hide_pay: !!job.hide_pay,
     benefits: (job.benefits || []).join('\n'), requirements: (job.requirements || []).join('\n'),
     description: htmlToText(job.description),
     confidential: !!job.confidential, close_date: job.close_date || '', start_by: job.start_by || '', headcount: job.headcount,
@@ -66,6 +66,7 @@ export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; 
         <label>{t('years_experience')} ({t('to')})<input type="number" min={0} value={f.years_max} onChange={(e) => set({ years_max: e.target.value })} /></label>
         <label>{t('pay')} ({t('from')})<input type="number" min={0} value={f.pay_min} onChange={(e) => set({ pay_min: e.target.value })} /></label>
         <label>{t('pay')} ({t('to')})<input type="number" min={0} value={f.pay_max} onChange={(e) => set({ pay_max: e.target.value })} /></label>
+        <label>{t('currency')}{sel('pay_currency', [...new Set([job.pay.currency, 'EGP', 'AED', 'SAR', 'USD', 'EUR'])].filter(Boolean).map((c) => ({ id: c, name: c })), false)}</label>
         <label>{t('close_date')}<input type="date" value={f.close_date} onChange={(e) => set({ close_date: e.target.value })} /></label>
         <label>{t('start_date')}<input type="date" value={f.start_by} onChange={(e) => set({ start_by: e.target.value })} /></label>
       </div>
