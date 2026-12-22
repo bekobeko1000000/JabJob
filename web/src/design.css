@@ -409,3 +409,10 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
 .deck-actions .round.no { background: #fffdf9; color: #141310; }
 .deck-actions.float .round:is(.undo, .small) { background: #fffdf9; color: #141310; }
 .apply-bar.done { position: static; background: none; }
+
+/* Desktop: one readable column instead of a hero with an empty half */
+@media (min-width: 900px) {
+  .home-rich { max-width: 760px; margin-inline: auto; }
+  .home-rich .next-stack { max-width: none; }
+  .job-panels { max-width: none; margin: 0; }
+}

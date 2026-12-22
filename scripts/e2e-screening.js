@@ -95,6 +95,7 @@ async function take(page, seconds) {
 
     // Stops halfway: the employer sees "not finished", and the link goes on from there
     await emp.goto(BASE + jobPath);
+    await emp.click('.segmented button:has-text("Share kit")');
     await emp.waitForSelector('.screening-link:has-text("Started but not finished: 1")');
     await emp.goto(`${BASE}${jobPath}/pipeline`);
     await emp.waitForSelector('.board-card:has-text("Mona Outside"):has-text("Not finished")');

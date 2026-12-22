@@ -1,5 +1,6 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { api, track, type Job } from '../../api';
 import { useI18n, tr } from '../../i18n';
@@ -63,6 +64,7 @@ export default function JobChat() {
     }
   };
 
+  const canPublish = !!job && ready && job.state === 'draft';
   return (
     <div className="page chat-page">
       <div className="chat">
@@ -83,13 +85,17 @@ export default function JobChat() {
           />
           <button className="btn primary" disabled={busy || !text.trim()}>{t('send')}</button>
         </form>
-        <ErrorNote error={error} />
-        {/verif/i.test(error) && <Link className="btn small-btn" to="/employer/company#verify">{t('verify_company')}</Link>}
+        {!canPublish && <ErrorNote error={error} />}
       </div>
       <aside>
         {job ? <JobCardView job={job} /> : <div className="card muted">{tr('card_appears')}</div>}
-        {job && ready && job.state === 'draft' && (
-          <button className="btn primary block big" onClick={publish}>✓ {t('publish_job')}</button>
+        {canPublish && (
+          <>
+            {/* next to the button, so a refusal is seen without scrolling back up */}
+            <ErrorNote error={error} />
+            {/verif/i.test(error) && <Link className="btn block" to="/employer/company#verify">{t('verify_company')}</Link>}
+            <button className="btn primary block big" onClick={publish}><Check size={18} /> {t('publish_job')}</button>
+          </>
         )}
         {job && job.state !== 'draft' && (
           <button className="btn block" onClick={() => nav(`/employer/jobs/${job.id}`)}>{tr('back_to_job')}</button>
