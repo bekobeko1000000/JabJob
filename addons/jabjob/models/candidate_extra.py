@@ -100,7 +100,7 @@ class JabjobJobAlert(models.Model):
                 alert.checked_until = now
                 continue
             lang = texts.lang_of(cand.partner_id)
-            titles = ', '.join(f'{j.name} ({j.employer_id.name})' for j in jobs[:3]) + (' …' if len(jobs) > 3 else '')
+            titles = ', '.join(j.name if j.confidential else f'{j.name} ({j.employer_id.name})' for j in jobs[:3]) + (' …' if len(jobs) > 3 else '')
             self.env['jabjob.notification'].notify(
                 cand.partner_id, 'job_alert',
                 texts.text('job_alert', lang, count=len(jobs), name=alert.name, titles=titles))

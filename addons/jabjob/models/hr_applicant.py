@@ -16,6 +16,12 @@ STAGE_XMLIDS = {
     'hired': 'jabjob.stage_hired',
 }
 
+# After the deadline, answers that are being sent are still accepted for this long.
+DEADLINE_GRACE = timedelta(minutes=60)
+# A "not this time" from the swipe deck reaches the candidate after this long, so Undo still helps.
+REJECT_DELAY = timedelta(minutes=15)
+CLOSED = ('not_selected', 'withdrawn', 'offer_declined')
+
 # What the candidate sees on "My applications" (screen C6).
 CANDIDATE_STATUS = [
     ('sent', 'Sent'),
@@ -50,6 +56,8 @@ class HrApplicant(models.Model):
              'shortlisting. Kept out of the deck until every answer is sent.')
     questions_sent_date = fields.Datetime()
     questions_deadline = fields.Datetime()
+    questions_reminded = fields.Boolean(help='The candidate was reminded before the deadline.', copy=False)
+    questions_expired_told = fields.Boolean(help='The employer was told that no answers came in time.', copy=False)
     answers_date = fields.Datetime()
     employer_rating = fields.Integer('Employer rating (1-5)')
     employer_notes = fields.Text()
@@ -67,6 +75,9 @@ class HrApplicant(models.Model):
         ('no_answer', 'Did not answer the questions in time'),
         ('other', 'Other'),
     ], help='Shown to the candidate with "Not this time".')
+    reject_notify_at = fields.Datetime(
+        'Tell the candidate "not this time" at', copy=False, index=True,
+        help='Set by a left swipe, so an Undo stops the message before it goes out.')
     round2_invited_date = fields.Datetime()
     hired_date = fields.Datetime(index=True)
     viewed_date = fields.Datetime('First seen by the employer')
@@ -131,19 +142,82 @@ class HrApplicant(models.Model):
         }
         if reason_key in dict(self._fields['not_selected_reason'].selection):
             vals['not_selected_reason'] = reason_key
+        later = self.env.context.get('jabjob_delay_reject')
+        vals['reject_notify_at'] = fields.Datetime.now() + REJECT_DELAY if later else False
         self.write(vals)
+        self._jj_free_slots()
+        if not later:
+            self._jj_tell_not_selected()
+
+    def _jj_tell_not_selected(self):
         for app in self:
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'not_selected',
                 texts.text('not_selected', texts.lang_of(app.partner_id), job=app.job_id.name),
                 applicant=app)
 
+    def _jj_free_slots(self):
+        """Free the interview times still to come: the calendar event, the room and the reminders go too."""
+        if self:
+            self.env['jabjob.slot'].sudo().search(
+                [('applicant_id', 'in', self.ids), ('start', '>', fields.Datetime.now())]).release()
+
+    def jabjob_employer_name(self, lang=None):
+        """The company name this candidate may see. A confidential job keeps it hidden until the interview."""
+        self.ensure_one()
+        if self.jabjob_employer_hidden():
+            return texts.text('employer_hidden', lang or texts.lang_of(self.partner_id))
+        return self.job_id.employer_id.name or ''
+
+    def jabjob_employer_hidden(self):
+        self.ensure_one()
+        return bool(self.job_id.confidential and not self.round2_invited_date
+                    and self.jabjob_status not in ('round2', 'offer', 'hired', 'offer_declined'))
+
+    def jabjob_bring_back(self):
+        """The employer changed their mind about someone they turned down."""
+        for app in self:
+            if app.jabjob_status != 'not_selected':
+                raise UserError('Only candidates you turned down can be brought back.')
+            app.write({'active': True, 'refuse_reason_id': False, 'refuse_date': False,
+                       'not_selected_reason': False, 'reject_notify_at': False, 'swipe': False,
+                       'stage_id': self._jj_stage('answered' if app.answers_date else 'shortlisted').id})
+            app.jabjob_shortlist()
+
+    def jabjob_reapply(self, vesume=None):
+        """The candidate withdrew and applies again: a new applicant for the employer to review."""
+        self.ensure_one()
+        if self.jabjob_status != 'withdrawn':
+            raise UserError('You already applied to this job.')
+        self.reply_video_ids.filtered(lambda v: not v.sent_date and v.state != 'deleted').action_delete()
+        self.env['jabjob.swipe'].sudo().search(
+            [('job_id', '=', self.job_id.id), ('candidate_id', '=', self.jabjob_candidate_id.id)]).undone = True
+        vals = {'withdrawn_date': False, 'active': True, 'swipe': False, 'swipe_date': False,
+                'stage_id': self._jj_stage('applied').id, 'jabjob_origin': 'applied', 'jabjob_screening': False,
+                'refuse_reason_id': False, 'refuse_date': False, 'questions_sent_date': False,
+                'questions_deadline': False, 'answers_date': False, 'round2_invited_date': False,
+                'offer_date': False, 'viewed_date': False, 'jabjob_match_seen': False}
+        if vesume:
+            vals['vesume_id'] = vesume.id
+        self.write(vals)
+        if self.job_id.employer_id and not self.env.context.get('jabjob_no_new_applicant_post'):
+            self.env['jabjob.inbox'].post_employer(
+                self.job_id.employer_id, 'new_applicant', link=f'/employer/jobs/{self.job_id.id}/deck',
+                applicant=self, push=True, values={'name': self.partner_name, 'job': self.job_id.name})
+
     def jabjob_shortlist(self):
         """Shortlist, and tell the candidate (once)."""
         for app in self:
+            if app.jabjob_status == 'not_selected':
+                app.jabjob_bring_back()
+                continue
+            if app.jabjob_status == 'withdrawn':
+                raise UserError(f'{app.partner_name} withdrew from this job.')
+            if app.jabjob_status not in ('sent', 'shortlisted', 'answers_sent'):
+                continue  # already further along
             first = app.swipe != 'right'
             # screening link: the answers are already here, so go straight to "compare answers"
-            answered = app.jabjob_screening and app.answers_date
+            answered = app.answers_date
             app.write({'stage_id': self._jj_stage('answered' if answered else 'shortlisted').id, 'swipe': 'right',
                        'swipe_date': fields.Datetime.now()})
             if first and not self.env.context.get('jabjob_quiet_shortlist'):
@@ -151,10 +225,14 @@ class HrApplicant(models.Model):
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'shortlisted',
                     texts.text('shortlisted', lang, job=app.job_id.name,
-                               employer=app.job_id.employer_id.name or texts.text('employer_fallback_cap', lang)),
+                               employer=(not app.jabjob_employer_hidden() and app.job_id.employer_id.name)
+                               or texts.text('employer_fallback_cap', lang)),
                     applicant=app)
 
     def jabjob_reject(self, reason=None):
+        hired = self.filtered(lambda a: a.jabjob_status == 'hired')
+        if hired:
+            raise UserError(f'{hired[0].partner_name} is already hired.')
         self.write({'swipe': 'left', 'swipe_date': fields.Datetime.now()})
         self._jj_refuse(reason_key=reason)
 
@@ -167,19 +245,65 @@ class HrApplicant(models.Model):
                 raise UserError(f'{app.partner_name} is no longer in the running.')
             if not app.job_id.question_ids:
                 raise UserError('Add questions to the job first.')
+            if app.jabjob_status in ('round2', 'offer', 'hired'):
+                raise UserError(f'{app.partner_name} is already past the video questions.')
+            if app.answers_date and not app.jabjob_missing_questions():
+                raise UserError(f'{app.partner_name} already answered these questions.')
+            again = app.jabjob_status == 'answer_questions'
             hours = int(hours or app.job_id.reply_deadline_hours or 72)
             app.write({
                 'stage_id': self._jj_stage('questions').id,
                 'questions_sent_date': now,
                 'questions_deadline': now + timedelta(hours=hours),
+                'questions_reminded': False, 'questions_expired_told': False,
             })
             lang = texts.lang_of(app.partner_id)
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'questions',
-                texts.text('questions', lang, job=app.job_id.name, count=len(app.job_id.question_ids),
-                           hours=hours, employer=app.job_id.employer_id.name
+                texts.text('questions_more_time' if again else 'questions', lang, job=app.job_id.name,
+                           count=len(app.job_id.question_ids), hours=hours,
+                           employer=(not app.jabjob_employer_hidden() and app.job_id.employer_id.name)
                            or texts.text('employer_fallback', lang)),
                 applicant=app)
+
+    def jabjob_questions_expired(self):
+        """The time to answer is over. The employer can give more time (send the questions again)."""
+        self.ensure_one()
+        return bool(self.jabjob_status == 'answer_questions' and self.questions_deadline
+                    and self.questions_deadline + DEADLINE_GRACE < fields.Datetime.now())
+
+    @api.model
+    def _cron_followups(self):
+        """Every few minutes: late "not this time" messages, a reminder before the question deadline,
+        and a word to the employer when nothing came in time."""
+        now = fields.Datetime.now()
+        Applicant = self.sudo().with_context(active_test=False)
+        due = Applicant.search([('reject_notify_at', '!=', False), ('reject_notify_at', '<=', now)])
+        due.filtered(lambda a: a.jabjob_status == 'not_selected')._jj_tell_not_selected()
+        due.write({'reject_notify_at': False})
+
+        waiting = self.sudo().search([
+            ('stage_id', '=', self._jj_stage('questions').id), ('questions_deadline', '!=', False),
+            ('questions_expired_told', '=', False)]).filtered(lambda a: a.jabjob_status == 'answer_questions')
+        for app in waiting:
+            org = app.job_id.employer_id
+            if app.jabjob_questions_expired():
+                app.questions_expired_told = True
+                if org:
+                    self.env['jabjob.inbox'].post_employer(
+                        org, 'no_answers', link=f'/employer/jobs/{app.job_id.id}/shortlist', applicant=app,
+                        push=True, values={'name': app.partner_name, 'job': app.job_id.name})
+                continue
+            window = app.questions_deadline - (app.questions_sent_date or app.questions_deadline)
+            left = app.questions_deadline - now
+            # a day before, or for short deadlines when a third of the time is left
+            if not app.questions_reminded and timedelta(0) < left <= min(timedelta(hours=24), window / 3):
+                app.questions_reminded = True
+                lang = texts.lang_of(app.partner_id)
+                self.env['jabjob.notification'].notify(
+                    app.partner_id, 'questions_reminder',
+                    texts.text('questions_reminder', lang, job=app.job_id.name,
+                               when=texts.when(app.questions_deadline, lang)), applicant=app)
 
     def jabjob_screening_open(self):
         """Came by the screening link and has not sent the answers yet."""
@@ -189,7 +313,8 @@ class HrApplicant(models.Model):
 
     def jabjob_can_answer(self):
         self.ensure_one()
-        return self.jabjob_status == 'answer_questions' or self.jabjob_screening_open()
+        return (self.jabjob_status == 'answer_questions' and not self.jabjob_questions_expired()) \
+            or self.jabjob_screening_open()
 
     def jabjob_start_screening(self, vesume=None):
         """Opened from the screening link: the questions follow the Vesume right away."""
@@ -243,11 +368,20 @@ class HrApplicant(models.Model):
         for app in self:
             if not app.active:
                 raise UserError(f'{app.partner_name} is no longer in the running.')
+            if app.jabjob_status in ('offer', 'hired'):
+                raise UserError(f'{app.partner_name} is already past the interview.')
             app.write({'stage_id': self._jj_stage('round2').id,
                        'round2_invited_date': fields.Datetime.now()})
             self.env['jabjob.notification'].notify(
                 app.partner_id, 'round2',
                 texts.text('round2', texts.lang_of(app.partner_id), job=app.job_id.name), applicant=app)
+
+    def jabjob_tell_new_times(self):
+        """Interview times were added for people who had none to pick from."""
+        for app in self:
+            self.env['jabjob.notification'].notify(
+                app.partner_id, 'round2',
+                texts.text('new_times', texts.lang_of(app.partner_id), job=app.job_id.name), applicant=app)
 
     def jabjob_book_slot(self, slot):
         self.ensure_one()
@@ -257,9 +391,16 @@ class HrApplicant(models.Model):
             raise UserError('This slot was just taken. Please pick another one.')
         if self.jabjob_status != 'round2':
             raise UserError('You can book a slot once you are invited to round 2.')
+        if slot.start <= fields.Datetime.now():
+            raise UserError('This time has passed. Please pick another one.')
         # free any slot this applicant held before
         self.env['jabjob.slot'].search([('applicant_id', '=', self.id), ('id', '!=', slot.id)]).release()
         slot.book(self)
+        job = self.job_id
+        if job.employer_id and not job.jabjob_free_slots() and job.jabjob_waiting_for_times():
+            self.env['jabjob.inbox'].post_employer(
+                job.employer_id, 'slots_needed', link=f'/employer/jobs/{job.id}/shortlist', job=job, push=True,
+                values={'job': job.name, 'n': len(job.jabjob_waiting_for_times())})
         return slot
 
     def jabjob_make_offer(self, pay=None, pay_period=None, start_date=None, place=None, note=None):
@@ -339,7 +480,7 @@ class HrApplicant(models.Model):
         for app in self:
             if app.jabjob_status in ('hired', 'not_selected', 'withdrawn', 'offer_declined'):
                 raise UserError('This application is already closed.')
-            self.env['jabjob.slot'].sudo().search([('applicant_id', '=', app.id)]).write({'applicant_id': False})
+            app._jj_free_slots()
             app.write({'withdrawn_date': fields.Datetime.now(), 'active': False})
             if app.job_id.employer_id:
                 self.env['jabjob.inbox'].post_employer(
@@ -348,11 +489,16 @@ class HrApplicant(models.Model):
 
     def jabjob_decide(self, hired, reason=None):
         for app in self:
+            if app.jabjob_status == 'hired':
+                if hired:
+                    continue
+                raise UserError(f'{app.partner_name} is already hired.')
             if hired:
                 vals = {'stage_id': self._jj_stage('hired').id, 'hired_date': fields.Datetime.now()}
                 if app.offer_date and not app.offer_answer:
                     vals.update(offer_answer='accepted', offer_answer_date=fields.Datetime.now())
                 app.write(vals)
+                app._jj_free_slots()
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'hired',
                     texts.text('hired', texts.lang_of(app.partner_id), job=app.job_id.name),
@@ -360,6 +506,7 @@ class HrApplicant(models.Model):
                 org = app.job_id.employer_id
                 if org and org.jabjob_odoo_url and org.jabjob_odoo_auto:
                     self.env['jabjob.odoo.connector'].push_hire(app)
+                app.job_id.jabjob_close_if_filled()
             else:
                 app._jj_refuse(reason_key=reason)
 
@@ -377,6 +524,7 @@ class HrApplicant(models.Model):
             'rating': self.employer_rating,
             'notes': self.employer_notes,
             'questions_deadline': fields.Datetime.to_string(self.questions_deadline) if self.questions_deadline else None,
+            'questions_expired': self.jabjob_questions_expired(),
             'replies': [v.to_api() for v in self.reply_video_ids.filtered(
                 lambda v: v.sent_date and v.state != 'deleted').sorted(lambda v: v.question_id.sequence)],
             'slot': self._jj_slot_api(),
@@ -408,7 +556,7 @@ class HrApplicant(models.Model):
                 lambda s: (not s.applicant_id or s.applicant_id == self) and s.start > fields.Datetime.now())]
         return {
             'id': self.id,
-            'job': {'id': job.id, 'title': job.name, 'employer': job.employer_id.name,
+            'job': {'id': job.id, 'title': job.name, 'employer': self.jabjob_employer_name(),
                     'area': job.area_id.display_name or None},
             'status': self.jabjob_status,
             'applied': fields.Datetime.to_string(self.create_date),
@@ -417,14 +565,16 @@ class HrApplicant(models.Model):
             'can_withdraw': self.jabjob_status not in ('hired', 'not_selected', 'withdrawn', 'offer_declined'),
             'offer': self._jj_offer_api(),
             'questions_deadline': fields.Datetime.to_string(self.questions_deadline) if self.questions_deadline else None,
+            'questions_expired': self.jabjob_questions_expired(),
             'questions': questions,
             'screening_open': screening_open,
             'slots': slots,
             'booked_slot': self._jj_slot_api(),
             'timeline': self._jj_timeline(),
             'can_chat': self.env['jabjob.message'].can_chat(self),
-            'employer_photo': f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None,
-            'employer_verified': bool(job.employer_id.jabjob_verified),
+            'employer_photo': f'/api/jabjob/public/photo/{job.employer_id.id}'
+            if job.employer_id.image_128 and not self.jabjob_employer_hidden() else None,
+            'employer_verified': bool(job.employer_id.jabjob_verified) and not self.jabjob_employer_hidden(),
             'job_token': job.share_token,
             'can_review': self.env['jabjob.employer.review'].sudo().can_review(self),
             'my_review': self._jj_my_review(),

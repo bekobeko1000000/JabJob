@@ -101,9 +101,11 @@ class ResPartnerCompany(models.Model):
                 job.jabjob_state = 'draft'
 
     def action_jabjob_reject_verification(self):
+        """The papers were not accepted. Finished jobs keep waiting, so they go live once new papers pass."""
         self.sudo().write({'jabjob_verify_state': 'rejected'})
-        self.env['hr.job'].sudo().search([('employer_id', 'in', self.ids), ('jabjob_state', '=', 'pending')]).write(
-            {'jabjob_state': 'draft'})
+        for org in self:
+            self.env['jabjob.inbox'].post_employer(org, 'verify_rejected', link='/employer/company', push=True,
+                                                   values={'company': org.name})
 
     def action_jabjob_unverify(self):
         self.jabjob_set_verified(False)

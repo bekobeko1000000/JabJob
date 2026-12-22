@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { api, type Job } from '../../api';
-import { label, useI18n, tr } from '../../i18n';
+import { jobStateText, label, useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
 import Recommended from './Recommended';
 import { PageSkeleton } from '../../components/ui';
@@ -48,7 +48,12 @@ export default function JobOverview() {
   const link = job ? `${shareOrigin()}/j/${job.share_token}` : '';
   useEffect(() => {
     if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link + '?src=qr', { width: 180, margin: 1 });
-  }, [link]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link, job?.state]);
+  useEffect(() => {
+    if (job && window.location.hash === '#slots') { setTab('times'); setTimeout(() => document.getElementById('slots')?.scrollIntoView({ block: 'center' })); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id]);
 
   if (!job) return <PageSkeleton />;
   const c = job.counts || {};
@@ -58,14 +63,24 @@ export default function JobOverview() {
     [c.answer_questions || 0, tr('cnt_answering'), 'shortlist?tab=asked'],
     [c.answers_sent || 0, tr('cnt_answered'), 'shortlist?tab=answered'],
     [c.round2 || 0, tr('cnt_round2'), 'shortlist?tab=round2'],
+    ...(c.offer ? [[c.offer, t('tab_offer'), 'shortlist?tab=offer'] as [number, string, string]] : []),
     [c.hired || 0, tr('cnt_hired'), 'shortlist?tab=hired'],
   ];
   // A job nobody has applied to yet needs sharing; after that its details matter more
-  const tab = picked || (job.state === 'published' && !stages.some(([n]) => n) ? 'share' : 'job');
+  const tab = (picked === 'share' && job.state !== 'published' ? '' : picked) || (job.state === 'published' && !stages.some(([n]) => n) ? 'share' : 'job');
   const duplicate = async () => {
     try {
       const out = await api<{ job: Job }>(`/employer/jobs/${job.id}/duplicate`, {});
       nav(`/employer/jobs/${out.job.id}/chat`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const change = async (what: 'finish' | 'publish' | 'close') => {
+    setError('');
+    try {
+      setJob((await api<{ job: Job }>(`/employer/jobs/${job.id}/${what}`, {})).job);
     } catch (e: any) {
       setError(e.message);
     }
@@ -194,12 +209,25 @@ export default function JobOverview() {
         <div>
           <h1 className="page-title">{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</h1>
           <div className="screen-sub">
-            <span className={'tag ' + (job.state === 'published' ? 'good' : 'muted')}>{tr(job.state === 'published' ? 'job_open' : job.state === 'draft' ? 'job_draft' : 'job_closed_tag')}</span>
+            <span className={'tag ' + (job.state === 'published' ? 'good' : job.state === 'pending' ? 'warn' : 'muted')}>{jobStateText(job.state)}</span>
             {job.area?.name}
           </div>
         </div>
       </div>
-      {job.state === 'pending' && <PendingBanner />}
+      {job.state === 'pending' && <PendingBanner check={job.company_check} />}
+      {job.state === 'closed' && (
+        <div className="card warn-card">
+          <strong>{job.filled ? tr('filled_title').replace('{n}', String(job.hired || 0)) : tr('closed_title')}</strong>
+          <p className="small">{job.waiting ? tr('filled_waiting').replace('{n}', String(job.waiting)) : tr('closed_text')}</p>
+          <div className="row">
+            {!!job.waiting && (
+              <button className="btn primary" onClick={() => confirm(tr('finish_q').replace('{n}', String(job.waiting))) && change('finish')}>{tr('finish_job')}</button>
+            )}
+            <button className="btn" onClick={() => change('publish')}>{tr('reopen_job')}</button>
+          </div>
+          <ErrorNote error={error} />
+        </div>
+      )}
       <Link className={'btn block ' + (c.sent ? 'primary' : '')} to={`/employer/jobs/${job.id}/deck`}>
         <Layers size={18} /> {t('review')}{c.sent ? ` · ${t('cnt_new').replace('{n}', String(c.sent))}` : ''}
       </Link>
@@ -213,7 +241,7 @@ export default function JobOverview() {
         ))}
       </div>
       <div className="segmented">
-        <button className={tab === 'share' ? 'on' : ''} onClick={() => setTab('share')}>{t('share_kit')}</button>
+        {job.state === 'published' && <button className={tab === 'share' ? 'on' : ''} onClick={() => setTab('share')}>{t('share_kit')}</button>}
         <button className={tab === 'job' ? 'on' : ''} onClick={() => setTab('job')}>{t('tab_job_details')}</button>
         <button className={tab === 'times' ? 'on' : ''} onClick={() => setTab('times')}>{t('tab_times')}</button>
       </div>
@@ -257,7 +285,7 @@ export default function JobOverview() {
           <div className="list-card">
             <button className="list-row" onClick={duplicate}><span className="row-icon"><Copy size={18} /></span><span className="row-main"><span className="row-title">{t('duplicate')}</span></span></button>
             {job.state === 'published' && (
-              <button className="list-row danger" onClick={async () => { if (confirm(tr('close_job_q'))) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>
+              <button className="list-row danger" onClick={() => confirm(tr('close_job_q')) && change('close')}>
                 <span className="row-icon"><Archive size={18} /></span><span className="row-main"><span className="row-title">{tr('close_job')}</span></span>
               </button>
             )}
@@ -285,7 +313,7 @@ export default function JobOverview() {
           {job.state === 'published' && <Recommended jobId={job.id} />}
         </div>
         <div hidden={tab !== 'times'}>
-          <div className="card">
+          <div className="card" id="slots">
             <h3>{tr('round2_slots')}</h3>
             {(job.slots || []).map((s) => (
               <div key={s.id} className="row between small">
@@ -306,7 +334,7 @@ export default function JobOverview() {
           </div>
         </div>
       </div>
-      <ErrorNote error={error} />
+      {job.state !== 'closed' && <ErrorNote error={error} />}
     </div>
   );
 }

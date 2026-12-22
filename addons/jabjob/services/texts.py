@@ -294,3 +294,42 @@ TEXTS.update({
     },
     'ttl_referral': {'en': 'Referral reward', 'ar': 'مكافأة دعوة'},
 })
+
+
+# Closing every loop of the workflow (Dec 2026).
+TEXTS.update({
+    'employer_hidden': {'en': 'Confidential company', 'ar': 'شركة سرية'},
+    'questions_more_time': {
+        'en': 'You have more time for {job}: please answer {count} short video questions within {hours} hours.',
+        'ar': 'معاك وقت زيادة لوظيفة {job}: جاوب على {count} أسئلة بفيديو قصير خلال {hours} ساعة.',
+    },
+    'questions_reminder': {
+        'en': 'Reminder: your video answers for {job} are still waiting. The deadline is {when}.',
+        'ar': 'تذكير: إجاباتك بالفيديو لوظيفة {job} لسه مستنية. آخر ميعاد {when}.',
+    },
+    'no_answers': {
+        'en': '{name} did not answer the video questions for {job} in time. You can give more time or move on.',
+        'ar': '{name} ماجاوبش على أسئلة الفيديو لوظيفة {job} في الميعاد. تقدر تديله وقت زيادة أو تكمّل مع غيره.',
+    },
+    'new_times': {
+        'en': 'New interview times are open for {job}. Open JabJob to choose one.',
+        'ar': 'فيه مواعيد مقابلات جديدة لوظيفة {job}. افتح JabJob واختار ميعاد.',
+    },
+    'slots_needed': {
+        'en': 'All interview times for {job} are taken and {n} more are waiting. Add more times.',
+        'ar': 'كل مواعيد المقابلات لوظيفة {job} اتحجزت، ولسه {n} مستنيين. ضيف مواعيد تانية.',
+    },
+    'job_filled': {
+        'en': '{job} is filled: {n} hired. We closed it to new applicants. Let the others know from the job page.',
+        'ar': 'وظيفة {job} اكتملت: اتعيّن {n}. قفلناها على المتقدمين الجداد. بلّغ الباقيين من صفحة الوظيفة.',
+    },
+    'verify_rejected': {
+        'en': 'We could not verify {company} with the papers you sent. Send them again so your jobs can go live.',
+        'ar': 'ماقدرناش نوثّق {company} بالورق اللي بعتّه. ابعته تاني عشان وظايفك تتنشر.',
+    },
+    'ttl_verify_rejected': {'en': 'Company papers needed', 'ar': 'محتاجين ورق الشركة'},
+    'ttl_questions_reminder': {'en': 'Your answers are due soon', 'ar': 'ميعاد إجاباتك قرّب'},
+    'ttl_no_answers': {'en': 'No answers in time', 'ar': 'مفيش إجابات في الميعاد'},
+    'ttl_slots_needed': {'en': 'Add interview times', 'ar': 'ضيف مواعيد مقابلات'},
+    'ttl_job_filled': {'en': 'Position filled', 'ar': 'الوظيفة اكتملت'},
+})

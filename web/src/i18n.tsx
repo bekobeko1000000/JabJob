@@ -1265,6 +1265,36 @@ const en = {
   years_plus: '{n}+ years',
   fact_start: 'Start by',
   km: 'km',
+  // closing every loop of the workflow
+  chat_hello: 'Hi! Tell me who you need, where and when. For example: "3 receptionists in Dubai Marina, fluent English, full time, 9,000 to 11,000 a month".',
+  job_waiting_tag: 'Waiting for company check',
+  cnt_offer_n: '{n} offer',
+  job_papers_title: 'One last step: your company papers',
+  job_papers_text: 'Your job is ready. Send your commercial register number and it goes live by itself once we check it, usually within a working day.',
+  job_papers_again: 'We could not verify the papers you sent. Please send them again, then your job goes live by itself.',
+  filled_title: 'Position filled: {n} hired',
+  filled_waiting: '{n} still waiting for your answer.',
+  filled_next: 'Finish this job',
+  closed_title: 'This job is closed',
+  closed_text: 'Nobody new can apply. Open it again if you need more people.',
+  finish_job: 'Tell them the position is filled',
+  finish_q: 'Send a kind "position filled" message to {n} people?',
+  reopen_job: 'Open again',
+  hire_q: 'Hire {name}? We tell them right away.',
+  give_more_time: 'Give 24 more hours',
+  msg_more_time: 'They have 24 more hours and were told on WhatsApp.',
+  time_over: 'Time is over',
+  cand_time_over: 'The time to answer these questions has passed. If the employer gives you more time, we will tell you.',
+  more_slots_title: 'Not enough interview times',
+  more_slots_text: 'Still need a time: {n}. Free times: {free}. Add more so everyone can choose.',
+  casting_ok: 'Casting role: approved. You can filter by gender, playing age and look.',
+  casting_wait: 'Casting role: gender, playing age and look filters switch on after JabJob approves this job.',
+  todo_offer: 'You have a job offer. Read and answer it',
+  dash_no_new: 'No new candidates to review',
+  dash_todo_no_answers: '{n} did not answer in time',
+  dash_todo_slots: 'Add interview times: {n} waiting',
+  dash_todo_filled: 'Position filled: tell {n} still waiting',
+  dash_todo_verify: 'Send your company papers so this job goes live',
 };
 
 export type Key = keyof typeof en;
@@ -2528,6 +2558,36 @@ const ar: Partial<Record<Key, string>> = {
   years_plus: '{n}+ سنين',
   fact_start: 'يبدأ قبل',
   km: 'كم',
+  // closing every loop of the workflow
+  chat_hello: 'أهلاً! قولي محتاج مين وفين وإمتى. مثلاً: "محتاج 3 موظفين استقبال في المعادي، إنجليزي كويس، دوام كامل، من 9,000 لـ 11,000 في الشهر".',
+  job_waiting_tag: 'مستنية مراجعة الشركة',
+  cnt_offer_n: '{n} عرض',
+  job_papers_title: 'آخر خطوة: ورق الشركة',
+  job_papers_text: 'الوظيفة جاهزة. ابعت رقم السجل التجاري وهتتنشر لوحدها أول ما نراجعه، غالباً خلال يوم شغل.',
+  job_papers_again: 'ماقدرناش نوثّق الورق اللي بعتّه. ابعته تاني والوظيفة هتتنشر لوحدها.',
+  filled_title: 'الوظيفة اكتملت: اتعيّن {n}',
+  filled_waiting: 'لسه {n} مستنيين ردك.',
+  filled_next: 'اقفل الموضوع',
+  closed_title: 'الوظيفة دي مقفولة',
+  closed_text: 'محدش جديد يقدر يقدّم. افتحها تاني لو محتاج ناس أكتر.',
+  finish_job: 'بلّغهم إن الوظيفة اكتملت',
+  finish_q: 'نبعت رسالة لطيفة إن الوظيفة اكتملت لـ {n}؟',
+  reopen_job: 'افتحها تاني',
+  hire_q: 'تعيّن {name}؟ هنبلّغه على طول.',
+  give_more_time: 'اديله 24 ساعة كمان',
+  msg_more_time: 'بقى معاهم 24 ساعة كمان واتبلّغوا على الواتساب.',
+  time_over: 'الوقت خلص',
+  cand_time_over: 'وقت الإجابة على الأسئلة خلص. لو صاحب الشغل اداك وقت زيادة هنبلّغك.',
+  more_slots_title: 'مواعيد المقابلات مش كفاية',
+  more_slots_text: 'محتاجين ميعاد: {n}. مواعيد فاضية: {free}. ضيف مواعيد عشان الكل يختار.',
+  casting_ok: 'دور كاستينج: اتوافق عليه. تقدر تفلتر بالنوع والسن والشكل.',
+  casting_wait: 'دور كاستينج: فلاتر النوع والسن والشكل هتشتغل بعد ما JabJob يوافق على الوظيفة.',
+  todo_offer: 'عندك عرض شغل. اقراه ورد عليه',
+  dash_no_new: 'مفيش متقدمين جداد تراجعهم',
+  dash_todo_no_answers: '{n} ماجاوبوش في الميعاد',
+  dash_todo_slots: 'ضيف مواعيد مقابلات: {n} مستنيين',
+  dash_todo_filled: 'الوظيفة اكتملت: بلّغ {n} لسه مستنيين',
+  dash_todo_verify: 'ابعت ورق الشركة عشان الوظيفة تتنشر',
 };
 
 type Lang = 'en' | 'ar';
@@ -2558,6 +2618,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 }
 
 export const useI18n = () => useContext(Ctx);
+
+/** "Open", "Draft", "Waiting for company check" or "Closed". */
+export const jobStateText = (state: string) =>
+  tr(state === 'published' ? 'job_open' : state === 'draft' ? 'job_draft' : state === 'pending' ? 'job_waiting_tag' : 'job_closed_tag');
 
 export const LABELS: Record<string, string> = {
   basic: 'Basic',

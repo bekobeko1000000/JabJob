@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useI18n, type Key } from '../i18n';
+import { jobStateText, useI18n, type Key } from '../i18n';
 
 export interface JobRowData { id: number; title: string; state: string; headcount?: number; area?: string | null; applicants?: number; stages: { new: number; shortlisted: number; interview: number; hired: number } }
 const STAGES = ['new', 'shortlisted', 'interview', 'hired'] as const;
@@ -17,7 +17,7 @@ export default function JobRow({ job }: { job: JobRowData }) {
           <span className="row-title">{(job.headcount || 0) > 1 ? `${job.headcount} × ` : ''}{job.title}</span>
           {sub && <span className="row-sub">{sub}</span>}
         </span>
-        {job.state !== 'published' ? <span className="tag muted">{t(draft ? 'job_draft' : 'job_closed_tag')}</span>
+        {job.state !== 'published' ? <span className={'tag ' + (job.state === 'pending' ? 'warn' : 'muted')}>{jobStateText(job.state)}</span>
           : job.stages.new > 0 && <span className="new-pill">{t('cnt_new').replace('{n}', String(job.stages.new))}</span>}
         <ChevronRight size={18} className="chev" />
       </span>

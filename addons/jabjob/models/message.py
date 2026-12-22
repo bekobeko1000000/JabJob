@@ -66,7 +66,7 @@ class JabjobMessage(models.Model):
         Push = self.env['jabjob.push.device'].sudo()
         if self.side == 'employer':
             partner = app.partner_id
-            name = job.employer_id.name or self.author_id.name
+            name = app.jabjob_employer_name() or self.author_id.name
             lang = texts.lang_of(partner)
             pushed = Push.notify_partner(partner, 'chat', texts.text('chat', lang, name=name, text=preview),
                                          title=texts.text('ttl_chat', lang), path=link)

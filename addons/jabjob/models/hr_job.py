@@ -6,6 +6,7 @@ from odoo.tools import html2plaintext, plaintext2html
 
 from .catalog import (AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, GENDER, LANGUAGE_LEVELS,
                       PAY_PERIOD, WORKPLACE)
+from .hr_applicant import CLOSED
 
 
 class HrJob(models.Model):
@@ -126,14 +127,20 @@ class HrJob(models.Model):
             org = job.employer_id
             if org and not org.jabjob_verified and verification_required(self.env) \
                     and not self.env.context.get('jabjob_skip_verify') and not job.jabjob_published_date:
-                if not org.jabjob_verify_state == 'pending':
-                    raise UserError('Verify your company first: send your commercial register number '
-                                    'from the Company tab. Your job goes live as soon as we check it.')
+                # Ready on the employer's side. It goes live by itself when the company is verified; the job
+                # page asks for the company papers when they are still missing.
                 job.jabjob_state = 'pending'
                 continue
             if not job._plain(job.description):
                 job.jabjob_write_description()
             vals = {'jabjob_state': 'published'}
+            if job.jabjob_state == 'closed':
+                # Open again: an old closing date or a full team would close it right back
+                if job.close_date and job.close_date < fields.Date.context_today(job):
+                    vals['close_date'] = False
+                hired = len(job.jabjob_hired())
+                if hired >= (job.headcount or 1):
+                    vals.update(headcount=hired + 1, no_of_recruitment=hired + 1)
             if 'is_published' in job._fields:
                 vals['is_published'] = True
             if not job.jabjob_published_date:
@@ -147,6 +154,63 @@ class HrJob(models.Model):
 
     def action_jabjob_close(self):
         self.write({'jabjob_state': 'closed'})
+
+    # -- questions, hires and interview times --------------------------------------
+    def jabjob_set_questions(self, items):
+        """Save the job's questions (texts, or dicts with ``text`` and ``max_seconds``). A question that stays
+        keeps its record, so answers already recorded for it are not lost."""
+        self.ensure_one()
+        Question = self.env['jabjob.job.question'].sudo()
+        old = self.sudo().question_ids
+        keep = Question
+        for i, item in enumerate(items):
+            item = item if isinstance(item, dict) else {'text': item}
+            text = item['text'].strip()
+            question = (old - keep).filtered(lambda q: (q.text or '').strip() == text)[:1]
+            vals = {'sequence': i}
+            if item.get('max_seconds'):
+                vals['max_seconds'] = item['max_seconds']
+            if question:
+                question.write(vals)
+            else:
+                question = Question.create(dict(vals, job_id=self.id, text=text))
+            keep |= question
+        (old - keep).unlink()
+        self.invalidate_recordset(['question_ids'])
+
+    def jabjob_hired(self):
+        self.ensure_one()
+        return self.env['hr.applicant'].sudo().search([('job_id', '=', self.id)]).filtered(
+            lambda a: a.jabjob_status == 'hired')
+
+    def jabjob_still_waiting(self):
+        """People who still wait for a yes or no. An open offer is not one of them: it is theirs to answer."""
+        self.ensure_one()
+        return self.env['hr.applicant'].sudo().search([('job_id', '=', self.id)]).filtered(
+            lambda a: a.jabjob_status not in CLOSED + ('hired', 'offer'))
+
+    def jabjob_close_if_filled(self):
+        """Everyone is hired: stop taking applications and tell the team. Nobody is turned down by this."""
+        for job in self.filtered(lambda j: j.is_jabjob and j.jabjob_state == 'published'):
+            hired = len(job.jabjob_hired())
+            if hired < (job.headcount or 1):
+                continue
+            job.action_jabjob_close()
+            if job.employer_id:
+                self.env['jabjob.inbox'].post_employer(
+                    job.employer_id, 'job_filled', link=f'/employer/jobs/{job.id}', job=job, push=True,
+                    values={'job': job.name, 'n': hired})
+
+    def jabjob_free_slots(self):
+        self.ensure_one()
+        return self.sudo().slot_ids.filtered(lambda s: not s.applicant_id and s.start > fields.Datetime.now())
+
+    def jabjob_waiting_for_times(self):
+        """Invited to an interview, without a time yet."""
+        self.ensure_one()
+        apps = self.env['hr.applicant'].sudo().search([('job_id', '=', self.id)]).filtered(
+            lambda a: a.jabjob_status == 'round2')
+        return apps - self.env['jabjob.slot'].sudo().search([('applicant_id', 'in', apps.ids)]).applicant_id
 
     @api.model
     def _cron_close_expired(self):

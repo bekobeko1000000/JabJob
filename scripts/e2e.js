@@ -336,7 +336,8 @@ async function record(page, seconds) {
   // Employer: dashboard, pipeline board, company page, public page, team invite
   await emp.goto(`${BASE}/employer`);
   await emp.waitForSelector('.dashboard .week-strip');
-  await emp.waitForSelector('.list-row:has-text("Front desk")');
+  // Sara is hired, so the interview time she had booked is free again
+  if (await emp.locator('.list-row:has-text("Sara Test")').count()) throw new Error('hired, but the interview is still planned');
   await shot(emp, '20-employer-dashboard');
   await emp.goto(`${BASE}${jobPathSaved}/pipeline`);
   await emp.click('.pipe-tabs .chip:has-text("Hired")');

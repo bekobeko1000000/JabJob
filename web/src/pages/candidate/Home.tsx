@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bell, CalendarCheck, CalendarClock, ChevronRight, Heart, IdCard, Layers, Rocket, Sparkles, Video,
+  Bell, CalendarCheck, CalendarClock, ChevronRight, Gift, Heart, IdCard, Layers, Rocket, Sparkles, Video,
 } from 'lucide-react';
 import { api, serverUrl, type Completeness, type Job, type Slot } from '../../api';
 import { useI18n, type Key } from '../../i18n';
@@ -9,7 +9,7 @@ import JobItem, { payText } from '../../components/JobItem';
 import { Avatar, EmptyState, localTime, PageSkeleton, ProgressRing } from '../../components/ui';
 import CandidateMatches from '../../components/CandidateMatches';
 
-interface Todo { kind: 'answer' | 'interview' | 'book'; applicant_id: number; job: string; employer: string; deadline?: string | null; slot?: Slot }
+interface Todo { kind: 'offer' | 'answer' | 'interview' | 'book'; applicant_id: number; job: string; employer: string; deadline?: string | null; slot?: Slot }
 interface HomeData {
   name: string;
   photo_url: string | null;
@@ -55,7 +55,7 @@ export default function CandidateHome() {
   const greet = t(hour < 12 ? 'good_morning' : hour < 18 ? 'good_afternoon' : 'good_evening');
   const top = d.jobs[0];
   const cover = (j: Job) => serverUrl(j.job_video?.thumb_url || j.covers?.[0] || null);
-  const active = Object.entries(d.counts).filter(([k]) => !['hired', 'not_selected'].includes(k)).reduce((a, [, n]) => a + n, 0);
+  const active = Object.entries(d.counts).filter(([k]) => !['hired', 'not_selected', 'withdrawn', 'offer_declined'].includes(k)).reduce((a, [, n]) => a + n, 0);
 
   return (
     <div className="page home home-rich">
@@ -68,11 +68,11 @@ export default function CandidateHome() {
       </div>
 
       {d.todo.map((x) => (
-        <Link key={x.kind + x.applicant_id} className={'todo-card ' + x.kind}
+        <Link key={x.kind + x.applicant_id} className={'todo-card ' + (x.kind === 'offer' ? 'answer' : x.kind)}
           to={x.kind === 'answer' ? `/me/applications/${x.applicant_id}/answer` : `/me/applications/${x.applicant_id}`}>
-          <span className="todo-icon">{x.kind === 'answer' ? <Video size={22} /> : x.kind === 'interview' ? <CalendarCheck size={22} /> : <CalendarClock size={22} />}</span>
+          <span className="todo-icon">{x.kind === 'offer' ? <Gift size={22} /> : x.kind === 'answer' ? <Video size={22} /> : x.kind === 'interview' ? <CalendarCheck size={22} /> : <CalendarClock size={22} />}</span>
           <span className="row-main">
-            <span className="row-title">{t(x.kind === 'answer' ? 'todo_answer' : x.kind === 'interview' ? 'todo_interview' : 'todo_book')}</span>
+            <span className="row-title">{t(x.kind === 'offer' ? 'todo_offer' : x.kind === 'answer' ? 'todo_answer' : x.kind === 'interview' ? 'todo_interview' : 'todo_book')}</span>
             <span className="row-sub">
               {x.job} · {x.employer}
               {x.kind === 'answer' && x.deadline && <> · {t('deadline')} {localTime(x.deadline, lang)}</>}

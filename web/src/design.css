@@ -416,3 +416,9 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
   .home-rich .next-stack { max-width: none; }
   .job-panels { max-width: none; margin: 0; }
 }
+
+/* Offers add a seventh step: it takes the full last row */
+.stage-grid > :nth-child(7):last-child { grid-column: 1 / -1; }
+.warn-card { display: grid; gap: 6px; background: var(--card); border: 1px solid var(--line); border-inline-start: 3px solid var(--warn); }
+.warn-card p { margin: 0 0 6px; color: var(--muted); }
+.warn-card .row { flex-wrap: wrap; }

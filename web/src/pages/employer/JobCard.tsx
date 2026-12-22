@@ -32,8 +32,7 @@ export default function JobCardView({ job }: { job: Job }) {
       )}
       {job.is_casting && (
         <p className="small warn-text">
-          Casting role: gender, playing-age and look filters switch on after JabJob approves this job.
-          {job.casting_approved ? ' Approved.' : ' Waiting for approval.'}
+          {t(job.casting_approved ? 'casting_ok' : 'casting_wait')}
         </p>
       )}
     </div>

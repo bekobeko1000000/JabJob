@@ -14,6 +14,7 @@ import ReportButton from '../../components/ReportButton';
 import { Avatar, PageSkeleton } from '../../components/ui';
 import { haptic } from '../../theme';
 import StoryBars from '../../components/StoryBars';
+import { PendingBanner } from './JobDetails';
 import MatchScreen from '../../components/MatchScreen';
 
 interface Filters {
@@ -127,6 +128,7 @@ export default function Deck() {
 
   const undo = async () => {
     try {
+      setError('');
       const out = await api<{ candidate: Card }>(`/employer/jobs/${id}/undo`, {});
       setCards((cs) => [out.candidate, ...cs]);
       setTotal((n) => n + 1);
@@ -158,7 +160,8 @@ export default function Deck() {
   }, [swipe, list.length]);
 
   if (!job || !filters || !catalog) return <PageSkeleton />;
-  if (job.state !== 'published')
+  if (job.state === 'pending') return <div className="page narrow-page"><PendingBanner check={job.company_check} /></div>;
+  if (job.state === 'draft')
     return <div className="card narrow">{tr('publish_first')} <Link to={`/employer/jobs/${job.id}/chat`}>{tr('open_job_chat')}</Link></div>;
 
   const setLevel = (code: string, level: Level | '') => {
@@ -263,6 +266,7 @@ export default function Deck() {
           <div className="deck-empty">
             <strong>{t('no_more')}</strong>
             <span className="muted small">{tr('deck_empty_hint')}</span>
+            {reviewed > 0 && <button className="btn" onClick={undo}><RotateCcw size={16} /> {t('undo')}</button>}
             <button className="btn soft" onClick={() => setShowFilters(true)}><SlidersHorizontal size={16} /> {t('filters')}</button>
           </div>
         )}

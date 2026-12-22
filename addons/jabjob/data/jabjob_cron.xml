@@ -45,6 +45,15 @@
         <field name="interval_type">days</field>
         <field name="active" eval="True"/>
     </record>
+    <record id="cron_applicant_followups" model="ir.cron">
+        <field name="name">JabJob: question deadlines and delayed "not this time" messages</field>
+        <field name="model_id" ref="hr_recruitment.model_hr_applicant"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_followups()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
     <record id="cron_interview_reminders" model="ir.cron">
         <field name="name">JabJob: interview reminders (day before, 2 hours before)</field>
         <field name="model_id" ref="model_jabjob_slot"/>
