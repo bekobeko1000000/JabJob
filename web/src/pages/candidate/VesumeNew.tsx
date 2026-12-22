@@ -1,8 +1,8 @@
 import { Loader2, Sparkles, Timer, Undo2 } from 'lucide-react';
 import Dictate from '../../components/Dictate';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, uploadVideo, type UploadInstructions, type Video } from '../../api';
+import { api, uploadVideo, type Application, type Job, type UploadInstructions, type Video } from '../../api';
 import { useAuth } from '../../auth';
 import { Chips } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
@@ -37,6 +37,10 @@ export default function VesumeNew() {
   const [polishing, setPolishing] = useState(false);
   const [before, setBefore] = useState<string | null>(null);
   const [aiUsed, setAiUsed] = useState(false);
+  const [job, setJob] = useState<Job | null>(null);
+  useEffect(() => {
+    if (jobToken) api<{ job: Job }>(`/public/jobs/${jobToken}`).then((o) => setJob(o.job)).catch(() => undefined);
+  }, [jobToken]);
 
   if (!catalog) return <PageSkeleton />;
   const role = catalog.roles.find((r) => r.id === roleId);
@@ -89,8 +93,10 @@ export default function VesumeNew() {
     try {
       await api(`/candidate/videos/${video.id}/publish`, { accept_skill_ids: accept });
       if (jobToken) {
-        await api('/candidate/apply', { share_token: jobToken, vesume_id: video.id });
-        nav('/me/applications');
+        const out = await api<{ application: Application }>('/candidate/apply', { share_token: jobToken, vesume_id: video.id });
+        // Screening link: straight on to the job's questions. replace, so Back does not record twice.
+        if (out.application.screening_open) nav(`/me/applications/${out.application.id}/answer`, { replace: true });
+        else nav('/me/applications');
       } else nav('/me/vesumes');
     } catch (e: any) {
       setError(e.message);
@@ -105,17 +111,18 @@ export default function VesumeNew() {
         <>
           <h2>{t('script_title')}</h2>
           <div className="limit-note"><Timer size={16} className="ico" /> {t('vesume_limit').replace(/\{min\}/g, String(MIN_S)).replace(/\{max\}/g, String(MAX_S))}</div>
-          {!jobToken && (
+          {job?.screening && <p className="muted small"><b>{t('screen_part').replace('{n}', '1')}</b> · {job.title}</p>}
+          {(!jobToken || (job && !job.role)) && (
             <section>
               <h4>{t('pick_role')}</h4>
               <SearchPicker name="role" title={t('pick_role')} options={titleOptions(catalog)} categories={catalog.categories}
                 value={roleId ? [roleId] : []} onChange={(v) => setRoleId((v[0] as number) || null)} />
             </section>
           )}
-          {role && (
+          {(role || job?.vesume_prompt) && (
             <div className="prompt-box">
               <div className="muted small">{tr('prompt')}</div>
-              {role.vesume_prompt || t('generic_prompt').replace('{role}', role.name)}
+              {job?.vesume_prompt || role?.vesume_prompt || t('generic_prompt').replace('{role}', role?.name || '')}
             </div>
           )}
           <p className="muted small">{t('script_help')}</p>
@@ -178,7 +185,7 @@ export default function VesumeNew() {
           <div className="row">
             <button className="btn ghost" onClick={() => setStep('record')}>↺ {t('retake')}</button>
             <button className="btn primary" disabled={busy} onClick={publish}>
-              {jobToken ? `${t('publish')} + ${t('apply_with_video')}` : t('publish')}
+              {job?.screening ? t('screen_next_questions') : jobToken ? `${t('publish')} + ${t('apply_with_video')}` : t('publish')}
             </button>
           </div>
           {error && <p className="error">{error}</p>}

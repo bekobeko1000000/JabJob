@@ -88,16 +88,21 @@ class JabjobSwipe(models.Model):
         ])
         applied = self.env['hr.applicant'].search([
             ('job_id', '=', job.id), ('jabjob_candidate_id', 'not in', swiped.ids),
-        ]).jabjob_candidate_id
+        ])
+        # Screening link: hidden until the answers are in, then shown whatever the job's filters say.
+        # The employer picked these people, and they often have no languages or area on their profile yet.
+        unfinished = applied.filtered(lambda a: a.jabjob_screening_open()).jabjob_candidate_id
+        screened = applied.filtered(lambda a: a.jabjob_screening and a.answers_date).jabjob_candidate_id
+        applied = applied.jabjob_candidate_id
         from .talent import talent_filter_domain
         extra = talent_filter_domain((filters or {}).get('extra') or {})
-        people = pool | applied
+        people = (pool | applied) - unfinished
         if extra:
             people = Candidate.with_context(active_test=False).search(extra + [('id', 'in', people.ids)])
         filters = matching.normalise_filters(job, filters or {})
         rows = []
         for cand in people:
-            if not matching.passes_filters(cand, job, filters):
+            if cand not in screened and not matching.passes_filters(cand, job, filters):
                 continue
             score, reasons = matching.score(cand, job)
             rows.append((cand in applied, score, cand, reasons))

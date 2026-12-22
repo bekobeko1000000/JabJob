@@ -62,12 +62,32 @@ class HrJob(models.Model):
     casting_age_max = fields.Integer('Playing age to')
 
     share_token = fields.Char(default=lambda s: secrets.token_urlsafe(9), copy=False, index=True)
+    screen_token = fields.Char('Screening link token', copy=False, index=True,
+                               help='Second link of the job: the Vesume and the video questions in one sitting.')
     chat_message_ids = fields.One2many('jabjob.chat.message', 'job_id', string='Job chat')
     slot_ids = fields.One2many('jabjob.slot', 'job_id', string='Round 2 slots')
     jabjob_published_date = fields.Datetime('First published', copy=False, index=True)
     swipe_ids = fields.One2many('jabjob.swipe', 'job_id', string='Swipes')
 
     _share_token_uniq = models.Constraint('unique(share_token)', 'Share link must be unique.')
+    _screen_token_uniq = models.Constraint('unique(screen_token)', 'Screening link must be unique.')
+
+    def jabjob_ensure_screen_token(self):
+        for job in self.filtered(lambda j: not j.screen_token):
+            job.screen_token = secrets.token_urlsafe(9)
+        return self[:1].screen_token
+
+    @api.model
+    def jabjob_by_token(self, token):
+        """The job behind a /j/<token> link, and whether it is the screening link."""
+        token = str(token or '')
+        if not token:
+            return self.browse(), False
+        job = self.search([('share_token', '=', token)], limit=1)
+        if job:
+            return job, False
+        job = self.search([('screen_token', '=', token)], limit=1)
+        return job, bool(job.question_ids)
 
     def casting_filters_active(self):
         self.ensure_one()

@@ -174,15 +174,16 @@ export default function Deck() {
     if (drag.x > 110) return swipe('right');
     if (drag.x < -110) return swipe('left');
     if (drag.y < -130 && Math.abs(drag.x) < 80) return swipe('invite');
-    if (Math.abs(drag.x) < 6 && Math.abs(drag.y) < 6 && !tapVideo.current) {
-      // tap: left or right edge steps through the stories, the middle opens the profile
+    if (Math.abs(drag.x) < 6 && Math.abs(drag.y) < 6) {
+      // tap: left or right edge steps through the stories, the middle plays the video
+      // (a tap on it) or opens the profile (a tap below it)
       const box = cardRef.current?.getBoundingClientRect();
       if (box) {
         const f = (e.clientX - box.left) / box.width;
         const rtl = document.documentElement.dir === 'rtl';
         if (f < 0.3) step(rtl ? 1 : -1);
         else if (f > 0.7) step(rtl ? -1 : 1);
-        else if (e.clientY - box.top > box.height * 0.55) setInfo(true);
+        else if (!tapVideo.current && e.clientY - box.top > box.height * 0.55) setInfo(true);
       }
     }
     setDrag({ x: 0, y: 0 });

@@ -323,9 +323,9 @@ class JabjobCandidateApi(http.Controller):
                         script_ai_tidied=bool(data.get('script') and data.get('script_ai')))
         elif kind == 'reply':
             _cand, app = candidate_applicant(data.get('applicant_id'))
-            if app.jabjob_status != 'answer_questions':
+            if not app.jabjob_can_answer():
                 raise ApiError('This application is not waiting for answers.')
-            if app.questions_deadline and app.questions_deadline < fields.Datetime.now():
+            if app.jabjob_status == 'answer_questions' and app.questions_deadline and app.questions_deadline < fields.Datetime.now():
                 raise ApiError('The deadline for these questions has passed.')
             question = app.job_id.question_ids.filtered(lambda q: q.id == int(data.get('question_id') or 0))
             if not question:
@@ -470,9 +470,8 @@ class JabjobCandidateApi(http.Controller):
     def apply(self):
         cand = require_candidate()
         data = body()
-        job = request.env['hr.job'].sudo().search(
-            [('share_token', '=', data.get('share_token') or '-'), ('jabjob_state', '=', 'published')], limit=1)
-        if not job:
+        job, screening = request.env['hr.job'].sudo().jabjob_by_token(data.get('share_token'))
+        if not job or job.jabjob_state != 'published':
             raise ApiError('This job is closed or the link is wrong.', 404, 'not_found')
         vesume = request.env['jabjob.video'].sudo().browse(int(data.get('vesume_id') or 0)).exists()
         if vesume and (vesume.candidate_id != cand or vesume.kind != 'vesume' or vesume.state != 'published'):
@@ -486,11 +485,13 @@ class JabjobCandidateApi(http.Controller):
         Candidate = request.env['jabjob.candidate'].sudo()
         before = request.env['hr.applicant'].sudo().with_context(active_test=False).search_count(
             [('job_id', '=', job.id), ('jabjob_candidate_id', '=', cand.id)])
-        if star:
+        if star or screening:  # screening: the employer hears about it once the answers are sent
             Candidate = Candidate.with_context(jabjob_no_new_applicant_post=True)
         app = Candidate.create_application(cand, job, vesume=vesume)
         if not app.active:
             raise ApiError('You already applied to this job.')
+        if screening:
+            app.jabjob_start_screening(vesume)
         if before:
             return {'application': app.to_api_candidate(), 'super_left': cand.super_applies_left()}
         invite = request.env['jabjob.job.invite'].sudo().search(
@@ -566,7 +567,7 @@ class JabjobCandidateApi(http.Controller):
     @api
     def submit_replies(self, app_id):
         _cand, app = candidate_applicant(app_id)
-        if app.jabjob_status != 'answer_questions':
+        if not app.jabjob_can_answer():
             raise ApiError('Nothing to send for this application.')
         app.jabjob_submit_replies()
         return {'application': app.to_api_candidate()}

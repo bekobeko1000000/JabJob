@@ -43,6 +43,7 @@ def _pipeline_card(app):
         'origin': app.jabjob_origin,
         'date': fields.Datetime.to_string(app.write_date),
         'has_answers': bool(app.answers_date),
+        'screening_open': app.jabjob_screening_open(),
         'slot': app._jj_slot_api(),
         'withdrawn': bool(app.withdrawn_date),
         'labels': app.jabjob_label_ids.to_api(),
@@ -131,7 +132,8 @@ class JabjobEmployerExtraApi(http.Controller):
         apps = _apps(org)
         active = apps.filtered('active')
         week = now - timedelta(days=7)
-        to_review = active.filtered(lambda a: a.jabjob_status == 'sent' and not a.swipe)
+        to_review = active.filtered(lambda a: a.jabjob_status == 'sent' and not a.swipe
+                                    and not a.jabjob_screening_open())
         answers = active.filtered(lambda a: a.jabjob_status == 'answers_sent')
         slots = request.env['jabjob.slot'].sudo().search(
             [('job_id', 'in', jobs.ids), ('applicant_id', '!=', False), ('start', '>=', now - timedelta(hours=1))],

@@ -71,6 +71,7 @@ export default function ReplyQuestions() {
     <div className="page narrow-page">
       <span className="studio-kicker">{t('question')} · {app.questions.length}</span>
       <h1 className="page-title">{app.job.title}</h1>
+      {app.screening_open && <p className="muted small"><b>{t('screen_part').replace('{n}', '2')}</b> · {t('screen_unfinished')}</p>}
       <div className="steps">
         {app.questions.map((x, i) => (
           <button key={x.id} className={'step' + (i === index ? ' on' : '') + (x.answer ? ' done' : '')}

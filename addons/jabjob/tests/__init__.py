@@ -22,3 +22,4 @@ from . import test_script_voice
 from . import test_privacy
 from . import test_viral
 from . import test_interview
+from . import test_screening

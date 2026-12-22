@@ -193,6 +193,11 @@ INSECURE=1 BASE_URL=https://app.jabjobs.com MOBILE=1 node scripts/e2e.js`, `JABJ
 8. Employer marks **hired** or **not selected**. Odoo stages move with every step, so
    Recruitment users can work in bulk from the back office.
 
+**Screening link** (people found on other websites): every job has a second link, shown under the
+share kit. The candidate records a new Vesume for the job, goes straight on to its video questions and
+sends everything once. They stay out of the deck until the answers are in; then they are first in the
+deck with the answers as stories on the card, and shortlisting them skips the "send questions" step.
+
 ## Odoo side
 
 Module `jabjob` depends on `hr_recruitment`, `portal` and `calendar`.
@@ -350,6 +355,7 @@ scripts/runtests.sh                      # Odoo unit, flow, HTTP and video tests
 python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against a running stack
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
 MOBILE=1 NODE_PATH=$(npm root -g) node scripts/e2e.js   # the same flow on a phone screen (Pixel 7)
+NODE_PATH=$(npm root -g) node scripts/e2e-screening.js   # the screening link, on a phone screen
 ```
 
 `e2e.js` writes screenshots to `/tmp/shots`. `BASE_URL` changes the web address.

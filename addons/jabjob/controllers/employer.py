@@ -19,6 +19,8 @@ def _job_summary(job):
         counts[app.jabjob_status] = counts.get(app.jabjob_status, 0) + 1
     data['counts'] = counts
     data['share_url'] = f'/j/{job.share_token}'
+    data['screen_token'] = job.jabjob_ensure_screen_token()
+    data['screening_open'] = len(apps.filtered(lambda a: a.jabjob_screening_open()))
     return data
 
 
@@ -278,9 +280,10 @@ class JabjobEmployerApi(http.Controller):
             app = by_cand.get(cand.id)
             card['super'] = bool(app and app.jabjob_super)
             card['invited'] = cand.id in invited
-            # past answers to this job's questions: one more story on the card
-            card['answers'] = [dict(v.to_api(), question=v.question_id.text or '') for v in (
-                app.reply_video_ids.filtered(lambda v: v.state == 'published') if app else [])]
+            # answers sent for this job's questions: one more story each on the card
+            card['answers'] = [dict(v.to_api(), question=v.question_id.text or v.question_text or '') for v in (
+                app.reply_video_ids.filtered(lambda v: v.sent_date and v.state in ('uploaded', 'published')).sorted(
+                    lambda v: v.question_id.sequence) if app else [])]
             cards.append(card)
         # "Seen by the employer" on the candidate's application timeline (first look only)
         if cards:

@@ -38,6 +38,7 @@
                             </div>
                             <field name="shift_notes"/>
                             <field name="share_token"/>
+                            <field name="screen_token" readonly="1"/>
                         </group>
                         <group string="Casting guardrail" invisible="not is_casting">
                             <field name="is_casting"/>

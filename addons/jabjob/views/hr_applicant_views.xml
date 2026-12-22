@@ -18,6 +18,7 @@
                             <field name="swipe_date"/>
                         </group>
                         <group>
+                            <field name="jabjob_screening" readonly="1"/>
                             <field name="questions_sent_date"/>
                             <field name="questions_deadline"/>
                             <field name="answers_date"/>

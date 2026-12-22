@@ -165,13 +165,19 @@ class JabjobPublicApi(http.Controller):
     @route('/public/jobs/<string:token>', auth='public')
     @api
     def job(self, token):
-        job = request.env['hr.job'].sudo().search([('share_token', '=', token)], limit=1)
+        job, screening = request.env['hr.job'].sudo().jabjob_by_token(token)
         if not job or job.jabjob_state == 'draft':
             raise NotFound()
         data = _public_job(job)
+        # Screening link: the Vesume, then these questions, in one sitting
+        data['screening'] = screening
+        data['question_count'] = len(job.question_ids) if screening else 0
         if current_role() == 'candidate':
-            data['applied'] = bool(request.env['hr.applicant'].sudo().with_context(active_test=False).search_count(
-                [('jabjob_candidate_id.user_id', '=', request.env.user.id), ('job_id', '=', job.id)]))
+            app = request.env['hr.applicant'].sudo().with_context(active_test=False).search(
+                [('jabjob_candidate_id.user_id', '=', request.env.user.id), ('job_id', '=', job.id)], limit=1)
+            data['applied'] = bool(app)
+            # still has questions to answer: the link picks up where they stopped
+            data['answer_application'] = app.id if app and app.jabjob_can_answer() else None
         return {'job': data}
 
     @route('/public/card/<string:slug>', auth='public')
@@ -204,7 +210,7 @@ class JabjobPublicApi(http.Controller):
         env = request.env
         job = None
         if data.get('job_token'):
-            job = env['hr.job'].sudo().search([('share_token', '=', str(data['job_token']))], limit=1)
+            job = env['hr.job'].sudo().jabjob_by_token(data['job_token'])[0]
         platform = data.get('platform') if data.get('platform') in dict(PLATFORMS) else 'web'
         env['jabjob.event'].sudo().create({
             'name': name,
@@ -229,7 +235,7 @@ class JabjobPublicApi(http.Controller):
             if not video or video.state not in ('published', 'uploaded', 'hidden'):
                 raise NotFound()
         elif data.get('job_token'):
-            job = env['hr.job'].sudo().search([('share_token', '=', str(data['job_token']))], limit=1)
+            job = env['hr.job'].sudo().jabjob_by_token(data['job_token'])[0]
             if not job:
                 raise NotFound()
         else:
