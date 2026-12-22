@@ -11,6 +11,7 @@ runs end to end offline. Providers are switched on with settings:
   ``openai`` with ``JABJOB_STT_API_KEY``.
 """
 import datetime
+import difflib
 import json
 import logging
 import os
@@ -362,6 +363,7 @@ JOB_SCHEMA = {
                 'pay_min': {'type': 'number'},
                 'pay_max': {'type': 'number'},
                 'pay_period': {'type': 'string', 'enum': ['month', 'day', 'event']},
+                'pay_currency': {'type': 'string', 'description': 'ISO code such as EGP, AED or USD, or empty'},
                 'shift_notes': {'type': 'string'},
                 'vesume_prompt': {'type': 'string'},
                 'questions': {'type': 'array', 'items': {'type': 'string'}},
@@ -376,7 +378,7 @@ JOB_SCHEMA = {
                 'description': {'type': 'string', 'description': 'The job description, plain text'},
             },
             'required': ['title', 'role', 'skills', 'languages', 'area', 'availability', 'headcount',
-                         'start_by', 'pay_min', 'pay_max', 'pay_period', 'shift_notes',
+                         'start_by', 'pay_min', 'pay_max', 'pay_period', 'pay_currency', 'shift_notes',
                          'vesume_prompt', 'questions', 'category', 'career_level', 'education_level',
                          'workplace', 'benefits', 'requirements', 'description'],
             'additionalProperties': False,
@@ -401,6 +403,8 @@ Rules:
 - Use only role, category, skill, language and area names from the catalogue below. Leave a field empty ("" or 0) when unknown.
 - Any job can be posted: when no role template fits, leave role empty, pick the closest category and write a clear title.
 - Fill career level, minimum education, workplace (onsite, hybrid, remote) and benefits only when the employer states them.
+- Employers type fast on a phone: read through typos and short forms ("Busienss dev manager" is a Business Development Manager). Never ask again for something they already answered.
+- Set pay_currency to the currency the employer typed. Leave it empty when they did not name one.
 - Write the Vesume prompt as one instruction to the candidate (what to say on video, 30 to 60 seconds), and 2 or 3 video reply questions about the actual job.
 - Fill requirements (one short line each) only with what the employer states.
 - Once the role is known, always write the job description. {description_rules} If the current card has one the employer edited, return it unchanged unless they ask to change it.
@@ -472,6 +476,49 @@ def _job_chat_claude(env, job, history):
     return json.loads(text)
 
 
+CURRENCY_WORDS = {
+    'EGP': ('egp', 'le', 'l.e', 'egyptian pound', 'egyptian pounds', 'pounds', 'جنيه', 'ج.م'),
+    'AED': ('aed', 'dhs', 'dh', 'dirham', 'dirhams', 'درهم'),
+    'SAR': ('sar', 'riyal', 'riyals', 'ريال'),
+    'USD': ('usd', '$', 'dollar', 'dollars', 'دولار'),
+    'EUR': ('eur', '€', 'euro', 'euros', 'يورو'),
+    'GBP': ('gbp', '£', 'sterling'),
+}
+_CURRENCY_RE = {
+    code: re.compile('|'.join(
+        # symbols stand anywhere; "le" and "dh" only count next to a number ("9000 LE")
+        re.escape(w) if not w[0].isalpha()
+        else rf'(?<=\d)\s*{re.escape(w)}\b|\b{re.escape(w)}\s*(?=\d)' if len(w) <= 3 and w not in ('egp', 'aed', 'sar', 'usd', 'eur', 'gbp')
+        else rf'(?<![^\W\d_]){re.escape(w)}(?![^\W\d_])' for w in words))
+    for code, words in CURRENCY_WORDS.items()}
+
+
+def currency_in(text):
+    """The ISO code of the last currency named in the text, or ''."""
+    found, at = '', -1
+    for code, rx in _CURRENCY_RE.items():
+        for m in rx.finditer((text or '').lower()):
+            if m.start() > at:
+                found, at = code, m.start()
+    return found
+
+
+# Short forms people type on a phone, spelled out before looking for the role
+SHORT_FORMS = [(re.compile(r'\b' + k + r'\b'), v) for k, v in (
+    (r'bdm', 'business development manager'), (r'(?:business|biz|bus) dev', 'business development'),
+    (r'mgr', 'manager'), (r'asst', 'assistant'), (r'rep', 'representative'), (r'exec', 'executive'),
+    (r'dev', 'developer'))]
+
+# Words around the job title in "I need a drone pilot in Maadi, full time"
+_LEAD_IN_RE = re.compile(
+    r"^(?:(?:hi|hello|hey|please|i|we|i'm|we're|am|are|is|it|it's|its|the|this|job|role|title|position|for|need|want|"
+    r'looking|hiring|hire|to|a|an|some|of|one|\d+)\b[\s,.:!-]*)+', re.I)
+_TITLE_END_RE = re.compile(r'[,.;:!?\n]|\s(?:in|at|for|with|who|that|from|to|near|starting|full|part|\d)\b', re.I)
+_NOT_A_TITLE_RE = re.compile(
+    r"\b(?:answer(?:ed)?|already|told|said|yes|no|ok|okay|thanks?|what|why|how|help|hi|hello|hey|someone|somebody|"
+    r'people|staff|employees?|again|month(?:ly)?|salary|pay|asap)\b', re.I)
+
+
 class RuleBasedJobChat:
     """Offline assistant: pulls role, count, area, languages, pay and start
     from the employer's words, then asks for what is missing."""
@@ -480,18 +527,18 @@ class RuleBasedJobChat:
                     'eight': 8, 'nine': 9, 'ten': 10, 'a': 1, 'an': 1}
     LEVEL_WORDS = [('native', 'native'), ('fluent', 'fluent'), ('excellent', 'fluent'), ('good', 'conversational'),
                    ('conversational', 'conversational'), ('basic', 'basic')]
+    ASK_ROLE = 'Which role is this for? For example receptionist, barista or sales associate.'
+    ASK_ROLE_AGAIN = 'What should the job title say? Type just the title, for example "Sales manager".'
 
     def __init__(self, env):
         self.env = env
 
     def run(self, job, history):
-        text = ' '.join(m['body'] for m in history if m['author'] == 'employer')
-        low = text.lower()
-        card = self._extract(low, job)
-        asked = sum(1 for m in history if m['author'] == 'assistant')
+        card = self._extract(history, job)
+        said = [m['body'] for m in history if m['author'] == 'assistant']
         missing = []
-        if not card['role']:
-            missing.append('Which role is this for? For example receptionist, barista or sales associate.')
+        if not card['title']:
+            missing.append(self.ASK_ROLE_AGAIN if self.ASK_ROLE in said else self.ASK_ROLE)
         if not card['area']:
             missing.append('Which city and area is the job in?')
         if not card['availability']:
@@ -500,38 +547,112 @@ class RuleBasedJobChat:
             missing.append('What pay range can you offer, and is it per month, day or event?')
         if not card['start_by']:
             missing.append('When should they start?')
-        ready = bool(card['role']) and (not missing or asked >= 3 or (card['area'] and (card['pay_min'] or card['pay_max'])))
-        if not card['role']:
-            ready = False
+        # One try per question: an answer we could not read is fixed on the card, not asked for again.
+        # Only the title is a must.
+        to_ask = [q for q in missing if q not in said or q == self.ASK_ROLE_AGAIN]
+        ready = bool(card['title']) and (not to_ask or len(said) >= 3 or bool(
+            card['area'] and (card['pay_min'] or card['pay_max'])))
         if ready:
             reply = (f"Here is your job card: {card['headcount']} x {card['title']}"
                      f"{' in ' + card['area'] if card['area'] else ''}. Check the details and video questions, "
                      f"then publish. You can keep chatting to change anything.")
         else:
-            reply = missing[0]
+            reply = to_ask[0]
         return {'reply': reply, 'ready': ready, 'job': card}
 
-    def _extract(self, low, job):
+    # -- role and title ------------------------------------------------
+    def _role_words(self):
+        """[(role, word)] for every name (English and Arabic) and keyword that identifies a role."""
+        roles = self.env['jabjob.role'].with_context(lang='en_US').search([])
+        arabic = {r.id: r.name for r in roles.with_context(lang='ar_001')}
+        pairs = []
+        for r in roles:
+            words = [r.name, arabic.get(r.id) or ''] + (r.keywords or '').split(',')
+            pairs += [(r, w) for w in {w.strip().lower() for w in words} if w]
+        return pairs
+
+    @staticmethod
+    def _longest(pairs, text):
+        """The role whose matched word is longest, so "medical receptionist" wins over "receptionist"
+        and "call centre agent, German" over "call centre"."""
+        role, hit = None, ''
+        for r, w in pairs:
+            if len(w) > len(hit) and re.search(r'(?<!\w)' + re.escape(w) + r's?(?!\w)', text):
+                role, hit = r, w
+        return role, hit
+
+    @staticmethod
+    def _fix_typos(pairs, text):
+        """Spell out short forms and correct words that are nearly a word of a job title."""
+        for rx, full in SHORT_FORMS:
+            text = rx.sub(full, text)
+        vocab = {t for _r, w in pairs for t in re.findall(r'[a-z]{5,}', w)}
+
+        def fix(m):
+            word = m.group(0)
+            if word in vocab or word.rstrip('s') in vocab:
+                return word
+            near = [n for n in difflib.get_close_matches(word, vocab, n=3, cutoff=0.84) if n[0] == word[0]]
+            return near[0] if near else word
+        return re.sub(r'[a-z]{5,}', fix, text)
+
+    def _find_role(self, messages):
+        """(role, matched word, text it was found in)."""
+        pairs = self._role_words()
+        text = ' '.join(messages)
+        role, hit = self._longest(pairs, text)
+        # Long sentences are full of ordinary words, so there a corrected reading only helps when
+        # nothing was found; in a short message it may also find a fuller title.
+        fixed = ' '.join(self._fix_typos(pairs, m) if not role or len(m.split()) <= 6 else m for m in messages)
+        role2, hit2 = self._longest(pairs, fixed)
+        if len(hit2) > len(hit):
+            return role2, hit2, fixed
+        return role, hit, text
+
+    def _typed_title(self, history):
+        """The job title in the employer's own words, for a job that is not in the catalogue."""
+        asked = insist = False
+        for m in history:
+            if m['author'] == 'assistant':
+                asked = m['body'] in (self.ASK_ROLE, self.ASK_ROLE_AGAIN)
+                insist = m['body'] == self.ASK_ROLE_AGAIN
+                continue
+            title = _LEAD_IN_RE.sub('', m['body'].strip())
+            title = _TITLE_END_RE.split(title, maxsplit=1)[0].strip(' "\'-')
+            # A first message or an answer to "which role"; the second time we ask, take what they type.
+            if asked and insist and title and not re.search(r'\banswer(?:ed)?\b|\balready\b', title, re.I):
+                return title[:1].upper() + title[1:80]
+            if (asked or m is history[0]) and 1 <= len(title.split()) <= 5 and len(title) >= 3 \
+                    and not _NOT_A_TITLE_RE.search(title) and not self._is_place(title):
+                return title[:1].upper() + title[1:80]
+        return ''
+
+    def _suggested(self, role):
+        """(Vesume prompt, video questions) for a role, or for a title the catalogue does not have."""
+        if isinstance(role, str):
+            role = self.env['jabjob.role'].new({'name': role})
+        return role.jj_prompt(), role.jj_questions()
+
+    def _is_place(self, text):
+        low = text.lower()
+        return any(low in (a.name.lower(), a.city.lower()) for a in self.env['jabjob.area'].search([]))
+
+    def _extract(self, history, job):
         env = self.env
         card = job.to_api(detail=True)
-        # Pick the role whose matched word is longest, so "medical receptionist"
-        # wins over "receptionist" and "call centre agent, German" over "call centre".
-        role, hit = None, ''
-        for r in env['jabjob.role'].search([]):
-            words = [r.name.lower()] + [w.strip().lower() for w in (r.keywords or '').split(',') if w.strip()]
-            for w in words:
-                if len(w) > len(hit) and re.search(r'\b' + re.escape(w) + r's?\b', low):
-                    role, hit = r, w
+        messages = [m['body'].lower() for m in history if m['author'] == 'employer']
+        low = ' '.join(messages)
+        role, hit, role_text = self._find_role(messages)
         if not role:
             role = job.jabjob_role_id
             hit = role.name.lower() if role else ''
         stem = re.escape(hit.split()[0][:5]) if hit else r'\w'
         headcount = card.get('headcount') or 1
-        m = re.search(r'\b(\d{1,3})\s+(?:\w+\s+){0,3}?' + stem, low)
+        m = re.search(r'\b(\d{1,3})\s+(?:\w+\s+){0,3}?' + stem, role_text)
         if m:
             headcount = int(m.group(1))
         else:
-            m = re.search(r'\b(' + '|'.join(self.NUMBER_WORDS) + r')\s+(?:\w+\s+)?(?:' + (stem if hit else 'xxxx') + ')', low)
+            m = re.search(r'\b(' + '|'.join(self.NUMBER_WORDS) + r')\s+(?:\w+\s+)?(?:' + (stem if hit else 'xxxx') + ')', role_text)
             if m:
                 headcount = self.NUMBER_WORDS[m.group(1)]
         area = None
@@ -563,7 +684,10 @@ class RuleBasedJobChat:
                 availability = key
                 break
         pay_min, pay_max = card['pay']['min'], card['pay']['max']
-        nums = [float(n.replace(',', '')) for n in re.findall(r'(\d[\d,]{2,})\s*(?:egp|aed|usd|\$|pounds|dirham|k)?', low)]
+        # "15k" and "15-20k" are thousands
+        pay_text = re.sub(r'\b(\d{1,3})(?=\s*(?:-|–|to)\s*\d{1,3}\s*k\b)', r'\g<1>000', low)
+        pay_text = re.sub(r'\b(\d{1,3})\s*k\b', r'\g<1>000', pay_text)
+        nums = [float(n.replace(',', '')) for n in re.findall(r'\d[\d,]{2,}', pay_text)]
         nums = [n for n in nums if n >= 100]
         if nums:
             pay_min, pay_max = min(nums), max(nums)
@@ -585,9 +709,22 @@ class RuleBasedJobChat:
             for s in role.skill_ids:
                 if any(kw in low for kw in s.keyword_list()) and s.name not in skills:
                     skills.append(s.name)
-        questions = [q['text'] for q in card.get('questions', [])] or (
-            role.jj_questions() if role else [])
-        title = role.name if role else (card.get('title') if card.get('title') not in (None, 'New job') else '')
+        questions = [q['text'] for q in card.get('questions', [])]
+        title = card['title'] if card.get('title') not in (None, 'New job') else ''
+        if role and (role != job.jabjob_role_id or not title):
+            title = role.name  # a role named in the chat; otherwise keep a title edited on the card
+        title = title or self._typed_title(history)
+        # Suggested texts follow the title; the employer's own are never replaced.
+        prompt = card.get('vesume_prompt') or ''
+        old = job.jabjob_role_id or job.name
+        if title and title != job.name:
+            old_prompt, old_questions = self._suggested(old)
+            prompt = '' if prompt == old_prompt else prompt
+            questions = [] if questions == old_questions else questions
+        if title:
+            new_prompt, new_questions = self._suggested(role or title)
+            prompt = prompt or new_prompt
+            questions = questions or new_questions
         return {
             'title': title or '',
             'role': role.name if role else '',
@@ -600,10 +737,26 @@ class RuleBasedJobChat:
             'pay_min': pay_min or 0,
             'pay_max': pay_max or 0,
             'pay_period': pay_period,
+            'pay_currency': currency_in(low),
+            'category': '' if role or job.category_id or not title else 'Other',
             'shift_notes': card.get('shift_notes') or '',
-            'vesume_prompt': card.get('vesume_prompt') or (role.jj_prompt() if role else '') or '',
+            'vesume_prompt': prompt,
             'questions': questions,
         }
+
+
+def _pay_currency(env, code, area, job):
+    """The currency the employer named. If they named none on a new job, the currency of the job's country."""
+    # most currencies are archived in Odoo until someone turns them on
+    Currency = env['res.currency'].with_context(active_test=False)
+    code = (code or '').strip().upper()
+    if code:
+        found = Currency.search([('name', '=', code)], limit=1)
+        if found:
+            return found
+    if not (job.pay_min or job.pay_max) or (job.jabjob_state == 'draft' and area != job.area_id):
+        return area.country_id.currency_id
+    return Currency
 
 
 def apply_job_card(env, job, card):
@@ -628,7 +781,8 @@ def apply_job_card(env, job, card):
         cat = env['jabjob.category'].search([('name', '=ilike', card['category'])], limit=1)
         if cat:
             vals['category_id'] = cat.id
-    elif role and role.category_id and not job.category_id:
+    elif role and role.category_id and job.category_id in (
+            env['jabjob.category'], env.ref('jabjob.cat_other', raise_if_not_found=False)):
         vals['category_id'] = role.category_id.id
     for key in ('career_level', 'education_level', 'workplace'):
         if card.get(key):
@@ -648,6 +802,9 @@ def apply_job_card(env, job, card):
     vals['pay_max'] = float(card.get('pay_max') or 0)
     if card.get('pay_period'):
         vals['pay_period'] = card['pay_period']
+    currency = _pay_currency(env, card.get('pay_currency'), env['jabjob.area'].browse(vals.get('area_id')) or job.area_id, job)
+    if currency:
+        vals['pay_currency_id'] = currency.id
     vals['shift_notes'] = card.get('shift_notes') or False
     if card.get('vesume_prompt'):
         vals['vesume_prompt'] = card['vesume_prompt']

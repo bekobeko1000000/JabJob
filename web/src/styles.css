@@ -272,7 +272,10 @@ section { margin-bottom: 1rem; }
 .job-link h2 { margin-top: .2rem; }
 
 /* ---- Phone layout (also used inside the Android and iOS app) ---- */
-.app { padding-top: env(safe-area-inset-top); }
+/* The top bar sticks to the top of the screen, so it carries the status bar's space itself:
+   on .app that space scrolled away and the bar slid under the clock and battery. */
+.app { --safe-top: env(safe-area-inset-top, 0px); }
+.app .topbar { padding-top: calc(.55rem + var(--safe-top)); }
 .two-col > *, .chat-page > *, .grid > *, .row > * { min-width: 0; }
 .row input { flex: 1 1 160px; }
 a, p, li, .card { overflow-wrap: anywhere; }

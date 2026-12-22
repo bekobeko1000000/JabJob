@@ -23,11 +23,12 @@ export default function JobChat() {
     if (id) api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => {
       setJob(o.job);
       setChat(o.job.chat || []);
-      setReady(!!o.job.role);
+      setReady(!!(o.job.role || o.job.category));
     });
   }, [id]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Mid-screen: the last reply stays in view between the top bar and the message box
+    if (chat.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [chat]);
 
   const send = async () => {
