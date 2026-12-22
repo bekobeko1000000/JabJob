@@ -4,12 +4,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, serverUrl, type CandidateStatus, type EmployerApplicant, type Job, type Label as JLabel } from '../../api';
 import HintBox from '../../components/HintBox';
 import VideoPlayer from '../../components/VideoPlayer';
+import { useVideoThumb } from '../../components/VideoThumb';
 import { label, useI18n, tr, type Key } from '../../i18n';
-import { PageSkeleton } from '../../components/ui';
+import { EmptyState, PageSkeleton } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { activeCount, CandidateFilterFields, Sheet, toParams, type FilterValues } from '../../components/Filters';
 import { LabelPicker, OfferSheet, ReasonSheet, ScorecardPanel, ScorePill } from '../../components/ApplicantTools';
-import { CalendarDays, Download, Layers, MessageCircle, PartyPopper, Phone, SlidersHorizontal, UploadCloud, Video } from 'lucide-react';
+import { CalendarDays, Download, Layers, MessageCircle, PartyPopper, Phone, SlidersHorizontal, UploadCloud, Users, Video } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -38,6 +39,9 @@ export default function Shortlist() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [noSlots, setNoSlots] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const ready = !!job;
+  useEffect(() => { tabsRef.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [tab, ready]);
   const noSlotsRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (noSlots) noSlotsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [noSlots]);
   const { catalog } = useAuth();
@@ -98,19 +102,15 @@ export default function Shortlist() {
   if (!job) return <PageSkeleton />;
   return (
     <div className="page">
-      <div className="page-head">
+      <div className="screen-head">
         <div>
-          <Link to={`/employer/jobs/${job.id}`} className="link">← {job.title}</Link>
-          <h2>{t('shortlist')}</h2>
+          <h1 className="page-title">{t('shortlist')}</h1>
+          <div className="screen-sub">{job.title}</div>
         </div>
-        <div className="row">
-          <button className={'btn' + (activeCount(f) ? ' soft' : '')} onClick={() => setSheet(true)}>
-            <SlidersHorizontal size={15} className="ico" /> {t('filters')}{activeCount(f) ? ` · ${activeCount(f)}` : ''}
-          </button>
-          <Link className="btn" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
-          <a className="btn" href={serverUrl(`/api/jabjob/employer/jobs/${job.id}/export?scope=shortlist`)} target="_blank" rel="noreferrer">
-            <Download size={15} className="ico" /> {t('export_excel')}
-          </a>
+        <div className="screen-actions">
+          <button className={'btn icon-only' + (activeCount(f) ? ' primary' : '')} onClick={() => setSheet(true)} aria-label={t('filters')} title={t('filters')}><SlidersHorizontal size={18} /></button>
+          <a className="btn icon-only" href={serverUrl(`/api/jabjob/employer/jobs/${job.id}/export?scope=shortlist`)} target="_blank" rel="noreferrer" aria-label={t('export_excel')} title={t('export_excel')}><Download size={18} /></a>
+          <Link className="btn icon-only" to={`/employer/jobs/${job.id}/deck`} aria-label={t('review')} title={t('review')}><Layers size={18} /></Link>
         </div>
       </div>
       {catalog && (
@@ -123,7 +123,7 @@ export default function Shortlist() {
         onSent={(a) => { setOffering(null); update(a); setInfo(tr('msg_offer_sent').replace('{name}', a.candidate?.name || '')); setTab('offer'); }} />
       <ReasonSheet open={!!rejecting} name={rejecting?.candidate?.name || ''} onClose={() => setRejecting(null)}
         onPick={(reason) => { const a = rejecting!; setRejecting(null); act(() => api(`/employer/applicants/${a.id}/decide`, { hired: false, reason }), tr('msg_rejected').replace('{name}', a.candidate?.name || '')); }} />
-      <div className="tabs">
+      <div className="tabs" ref={tabsRef}>
         {TABS.map((x) => (
           <button key={x.key} className={'tab' + (tab === x.key ? ' on' : '')} onClick={() => { setTab(x.key); setSelected([]); }}>
             {tr(x.title)} <span className="count">{count(x.statuses)}</span>
@@ -131,33 +131,32 @@ export default function Shortlist() {
         ))}
       </div>
 
-      {list.length > 0 && (
-        <div className="bulk row">
-          {tab === 'short' && (
-            <>
+      {list.length > 0 && ['short', 'answered'].includes(tab) && (
+        <div className="bulk">
+          <div className="bulk-note">
+            <span>{selected.length ? tr('n_selected').replace('{n}', String(selected.length)) : tr('applies_all')}</span>
+            {tab === 'short' ? (
               <select className="deadline-select" value={qHours} onChange={(e) => setQHours(+e.target.value)} aria-label={t('answer_within')}>
                 <option value={2}>{t('answer_2h')}</option>
                 <option value={24}>{t('answer_24h')}</option>
                 <option value={72}>{t('answer_72h')}</option>
               </select>
-              <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids, hours: qHours }), tr('msg_q_sent'))}>
-                <Video size={15} className="ico" /> {t('send_questions')} ({ids.length})
-              </button>
-            </>
-          )}
-          {(tab === 'answered' || tab === 'short') && (
-            <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), tr('msg_round2'))}>
-              <CalendarDays size={15} className="ico" /> {t('invite_round2')} ({ids.length})
+            ) : (
+              <label>{t('play_speed')}
+                <select value={rate} onChange={(e) => setRate(+e.target.value)}>
+                  <option value={1}>1x</option><option value={1.25}>1.25x</option><option value={1.5}>1.5x</option><option value={2}>2x</option>
+                </select>
+              </label>
+            )}
+          </div>
+          {tab === 'short' && (
+            <button className="btn primary" onClick={() => act(() => api(`/employer/jobs/${job.id}/questions/send`, { applicant_ids: ids, hours: qHours }), tr('msg_q_sent'))}>
+              <Video size={17} /> {t('send_questions')} ({ids.length})
             </button>
           )}
-          {tab === 'answered' && (
-            <label className="small">Speed
-              <select value={rate} onChange={(e) => setRate(+e.target.value)}>
-                <option value={1}>1x</option><option value={1.25}>1.25x</option><option value={1.5}>1.5x</option><option value={2}>2x</option>
-              </select>
-            </label>
-          )}
-          <span className="muted small">{selected.length ? tr('n_selected').replace('{n}', String(selected.length)) : tr('applies_all')}</span>
+          <button className={'btn' + (tab === 'answered' ? ' primary' : '')} onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), tr('msg_round2'))}>
+            <CalendarDays size={17} /> {t('invite_round2')} ({ids.length})
+          </button>
         </div>
       )}
       {noSlots && (
@@ -177,23 +176,21 @@ export default function Shortlist() {
       {tab === 'short' && !!job.questions?.length && (
         <details className="small"><summary>{tr('questions_to_send')}</summary><ol>{job.questions.map((q) => <li key={q.id}>{q.text}</li>)}</ol></details>
       )}
-      {list.length === 0 && <p className="muted">{tr('nobody_yet')}</p>}
+      {list.length === 0 && <EmptyState icon={<Users size={28} />} title={t('no_answer_yet')} />}
 
       <div className={tab === 'answered' ? 'compare' : 'grid'}>
         {list.map((a) => {
           const c = a.candidate!;
           return (
             <div key={a.id} className={'card applicant' + (selected.includes(a.id) ? ' selected' : '')}>
-              <div className="row between">
-                <label className="check"><input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} /> <strong>{c.name}</strong></label>
-                <span className="match">{a.match_score}%</span>
+              <CandidateTop a={a} video={tab !== 'answered'} picked={selected.includes(a.id)} onPick={['short', 'answered'].includes(tab) ? () => toggle(a.id) : undefined} />
+              <div className="cand-actions">
+                <button className={'btn iv-cta ' + (a.interview?.state === 'ended' ? 'soft' : '')} onClick={() => openInterview(a)}>
+                  <Video size={17} /> {a.interview?.state === 'ended' ? t('iv_open_report') : a.interview ? t('iv_open_room') : t('iv_interview_now')}
+                </button>
+                <Link className="btn icon-only chat-btn" to={`/messages/${a.id}`} aria-label={t('message')} title={t('message')}><MessageCircle size={18} /></Link>
               </div>
-              <div className="row wrap gap-s"><ScorePill app={a} />{(a.labels || []).map((l) => <span key={l.id} className={'chip label-chip on c' + (l.color % 6)}>{l.name}</span>)}</div>
-              <div className="muted small">{c.area} · {c.languages.map((l) => `${l.name} ${label(l.level)}`).join(', ')}</div>
-              <button className={'btn iv-cta ' + (a.interview?.state === 'ended' ? 'soft' : 'iv-btn')} onClick={() => openInterview(a)}>
-                <Video size={16} /> {a.interview?.state === 'ended' ? t('iv_open_report') : a.interview ? t('iv_open_room') : t('iv_interview_now')}
-              </button>
-              {tab === 'answered' ? (
+              {tab === 'answered' && (
                 <div className="answers">
                   {a.replies.map((r) => (
                     <div key={r.id} className="answer">
@@ -203,8 +200,6 @@ export default function Shortlist() {
                     </div>
                   ))}
                 </div>
-              ) : (
-                <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} processing={c.vesume?.processing} stamp={c.vesume?.created} />
               )}
               <LabelPicker app={a} labels={labels} onLabels={setLabels} onUpdate={update} />
               {(tab === 'answered' || tab === 'round2' || tab === 'hired') && <ScorecardPanel app={a} onUpdate={update} />}
@@ -263,11 +258,37 @@ export default function Shortlist() {
                   )}
                 </div>
               )}
-              <Link className="btn small-btn soft chat-btn" to={`/messages/${a.id}`}><MessageCircle size={15} /> {t('message')}</Link>
             </div>
           );
         })}
       </div>
     </div>
+  );
+}
+
+/** Face, name, match and languages; the Vesume opens from its picture. */
+function CandidateTop({ a, video, picked, onPick }: { a: EmployerApplicant; video: boolean; picked: boolean; onPick?: () => void }) {
+  const c = a.candidate!;
+  const { thumb, player } = useVideoThumb(c.vesume);
+  return (
+    <>
+      <div className="cand-top">
+        {video && thumb}
+        <div className="cand-main">
+          <div className="cand-name">
+            <strong>{c.name}</strong>
+            {onPick && <label className="check cand-pick"><input type="checkbox" checked={picked} onChange={onPick} aria-label={c.name} /></label>}
+          </div>
+          <span className="muted small">{[c.headline, c.area].filter(Boolean).join(' · ')}</span>
+          <span className="small">{c.languages.map((l) => `${l.name} ${label(l.level)}`).join(' · ')}</span>
+          <div className="cand-tags">
+            {a.match_score > 0 && <span className="tag good">{tr('pct_match').replace('{n}', String(Math.round(a.match_score)))}</span>}
+            <ScorePill app={a} />
+            {(a.labels || []).map((l) => <span key={l.id} className={'chip label-chip on c' + (l.color % 6)}>{l.name}</span>)}
+          </div>
+        </div>
+      </div>
+      {video && player}
+    </>
   );
 }

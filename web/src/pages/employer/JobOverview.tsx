@@ -1,4 +1,4 @@
-import { Columns3, Copy, Layers, PencilLine, Sparkles, Star } from 'lucide-react';
+import { Archive, Columns3, Copy, Layers, PencilLine, Sparkles, Star } from 'lucide-react';
 import ScreeningLink from '../../components/ScreeningLink';
 import { htmlToText } from '../../text';
 import { shareOrigin } from '../../native';
@@ -24,6 +24,7 @@ export default function JobOverview() {
   const { catalog } = useAuth();
   const nav = useNavigate();
   const [details, setDetails] = useState(false);
+  const [picked, setTab] = useState<'' | 'share' | 'job' | 'times'>('');
   const [job, setJob] = useState<Job | null>(null);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -50,6 +51,16 @@ export default function JobOverview() {
 
   if (!job) return <PageSkeleton />;
   const c = job.counts || {};
+  const stages: [number, string, string][] = [
+    [c.sent || 0, tr('cnt_applied'), 'deck'],
+    [c.shortlisted || 0, tr('cnt_shortlisted'), 'shortlist'],
+    [c.answer_questions || 0, tr('cnt_answering'), 'shortlist?tab=asked'],
+    [c.answers_sent || 0, tr('cnt_answered'), 'shortlist?tab=answered'],
+    [c.round2 || 0, tr('cnt_round2'), 'shortlist?tab=round2'],
+    [c.hired || 0, tr('cnt_hired'), 'shortlist?tab=hired'],
+  ];
+  // A job nobody has applied to yet needs sharing; after that its details matter more
+  const tab = picked || (job.state === 'published' && !stages.some(([n]) => n) ? 'share' : 'job');
   const duplicate = async () => {
     try {
       const out = await api<{ job: Job }>(`/employer/jobs/${job.id}/duplicate`, {});
@@ -178,26 +189,35 @@ export default function JobOverview() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h2>{job.title}</h2>
-        <div className="row">
-          <Link className="btn primary" to={`/employer/jobs/${job.id}/deck`}><Layers size={15} className="ico" /> {t('review')}</Link>
-          <Link className="btn" to={`/employer/jobs/${job.id}/shortlist`}><Star size={15} className="ico" /> {t('shortlist')}</Link>
-          <Link className="btn" to={`/employer/jobs/${job.id}/pipeline`}><Columns3 size={16} /> {t('pipeline')}</Link>
-          <button className="btn ghost" onClick={duplicate}><Copy size={15} /> {t('duplicate')}</button>
+      <div className="screen-head">
+        <div>
+          <h1 className="page-title">{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</h1>
+          <div className="screen-sub">
+            <span className={'tag ' + (job.state === 'published' ? 'good' : 'muted')}>{tr(job.state === 'published' ? 'job_open' : job.state === 'draft' ? 'job_draft' : 'job_closed_tag')}</span>
+            {job.area?.name}
+          </div>
         </div>
       </div>
       {job.state === 'pending' && <PendingBanner />}
-      <div className="pipeline">
-        <div><b>{c.sent || 0}</b>{tr('cnt_applied')}</div>
-        <div><b>{c.shortlisted || 0}</b>{tr('cnt_shortlisted')}</div>
-        <div><b>{c.answer_questions || 0}</b>{tr('cnt_answering')}</div>
-        <div><b>{c.answers_sent || 0}</b>{tr('cnt_answered')}</div>
-        <div><b>{c.round2 || 0}</b>{tr('cnt_round2')}</div>
-        <div><b>{c.hired || 0}</b>{tr('cnt_hired')}</div>
+      <Link className={'btn block ' + (c.sent ? 'primary' : '')} to={`/employer/jobs/${job.id}/deck`}>
+        <Layers size={18} /> {t('review')}{c.sent ? ` · ${t('cnt_new').replace('{n}', String(c.sent))}` : ''}
+      </Link>
+      <div className="btn-pair">
+        <Link className="btn" to={`/employer/jobs/${job.id}/shortlist`}><Star size={17} /> {t('shortlist')}</Link>
+        <Link className="btn" to={`/employer/jobs/${job.id}/pipeline`}><Columns3 size={17} /> {t('pipeline')}</Link>
       </div>
-      <div className="two-col top">
-        <div>
+      <div className="card stage-grid">
+        {stages.map(([n, name, to]) => (
+          <Link key={name} to={`/employer/jobs/${job.id}/${to}`} className={n ? '' : 'zero'}><b>{n}</b>{name}</Link>
+        ))}
+      </div>
+      <div className="segmented">
+        <button className={tab === 'share' ? 'on' : ''} onClick={() => setTab('share')}>{t('share_kit')}</button>
+        <button className={tab === 'job' ? 'on' : ''} onClick={() => setTab('job')}>{t('tab_job_details')}</button>
+        <button className={tab === 'times' ? 'on' : ''} onClick={() => setTab('times')}>{t('tab_times')}</button>
+      </div>
+      <div className="narrow-page job-panels">
+        <div hidden={tab !== 'job'}>
           {details && catalog ? (
             <JobDetailsForm job={job} catalog={catalog} onCancel={() => setDetails(false)} onSaved={(j) => { setJob(j); setDetails(false); }} />
           ) : editing ? (
@@ -232,10 +252,18 @@ export default function JobOverview() {
               </div>
             </>
           )}
+          <JobVideoCard job={job} onChange={setJob} />
+          <div className="list-card">
+            <button className="list-row" onClick={duplicate}><span className="row-icon"><Copy size={18} /></span><span className="row-main"><span className="row-title">{t('duplicate')}</span></span></button>
+            {job.state === 'published' && (
+              <button className="list-row danger" onClick={async () => { if (confirm(tr('close_job_q'))) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>
+                <span className="row-icon"><Archive size={18} /></span><span className="row-main"><span className="row-title">{tr('close_job')}</span></span>
+              </button>
+            )}
+          </div>
         </div>
-        <div>
-          <div className="card">
-            <h3>{t('share_kit')}</h3>
+        <div hidden={tab !== 'share'}>
+          <div className="card share-kit">
             <div className="row">
               <input readOnly value={link} />
               <button className="btn" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>{copied ? t('copied') : t('copy_link')}</button>
@@ -252,8 +280,9 @@ export default function JobOverview() {
             </div>
           </div>
           {job.state === 'published' && <ScreeningLink job={job} />}
-          <JobVideoCard job={job} onChange={setJob} />
           {job.state === 'published' && <Recommended jobId={job.id} />}
+        </div>
+        <div hidden={tab !== 'times'}>
           <div className="card">
             <h3>{tr('round2_slots')}</h3>
             {(job.slots || []).map((s) => (
@@ -273,9 +302,6 @@ export default function JobOverview() {
               <button className="btn" disabled={!slot.start} onClick={addSlot}>{t('add_slot')}</button>
             </div>
           </div>
-          {job.state === 'published' && (
-            <button className="link danger" onClick={async () => { if (confirm(tr('close_job_q'))) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>{tr('close_job')}</button>
-          )}
         </div>
       </div>
       <ErrorNote error={error} />

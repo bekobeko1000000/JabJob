@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, BadgeCheck, Banknote, Building, Check, Clock, Flame, Heart, MapPin, Sparkle } from 'lucide-react';
+import { Award, BadgeCheck, Building, Check, Clock, Flame, Heart, MapPin, Sparkle } from 'lucide-react';
 import { api, serverUrl, type Job } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n } from '../i18n';
 import { haptic } from '../theme';
 import { ago, Avatar, useToast } from './ui';
 
-export const payText = (j: Job) =>
-  !j.hide_pay && j.pay && (j.pay.min || j.pay.max)
-    ? `${[j.pay.min, j.pay.max].filter(Boolean).map((n) => n.toLocaleString()).join('–')} ${j.pay.currency} ${label(j.pay.period)}`
+/** "8,000–12,000 EGP per month". The numbers are kept left to right so a range never reads backwards in Arabic. */
+export const payText = (j: Job, evenHidden = false) =>
+  (evenHidden || !j.hide_pay) && j.pay && (j.pay.min || j.pay.max)
+    ? `\u2066${[j.pay.min, j.pay.max].filter(Boolean).map((n) => n.toLocaleString('en')).join('–')}\u2069 ${label('cur_' + j.pay.currency)} ${label(j.pay.period)}`
     : '';
 
 /** A job in a list: logo, title, employer, facts, match and a heart to save it. */
@@ -50,11 +51,11 @@ export default function JobItem({ job, compact, onSaved }: { job: Job; compact?:
           </button>
         )}
       </div>
+      {payText(job) && <div className="job-pay">{payText(job)}</div>}
       <div className="job-facts">
         {job.area && <span><MapPin size={14} /> {job.area.name}</span>}
         {job.availability && <span><Clock size={14} /> {label(job.availability)}</span>}
         {job.workplace && job.workplace !== 'onsite' && <span><Building size={14} /> {label('wp_' + job.workplace)}</span>}
-        {payText(job) && <span><Banknote size={14} /> {payText(job)}</span>}
       </div>
       <div className="job-item-foot">
         {job.applied ? (

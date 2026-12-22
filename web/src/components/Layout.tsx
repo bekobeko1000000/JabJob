@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, Briefcase, Layers, ClipboardList, House, LayoutDashboard, MessageCircle, Building2, Search, User,
-  Languages, RefreshCw, Plus, Video,
+  ChevronLeft, Languages, RefreshCw, Plus, Video,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
@@ -36,6 +36,8 @@ export function tabsFor(role: string | undefined): Tab[] {
 
 // Full-screen tasks (swiping, recording, answering, a chat) hide the bottom tabs on phones.
 const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|^\/messages\/\d+|^\/employer\/interviews\/\d+|^\/i\//;
+// Screens with a header of their own: on phones the app bar steps aside so there is only one.
+const BARE = /\/deck$|^\/messages\/\d+/;
 // Pages where pulling down must not reload (own gestures or unsaved input).
 const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/answer$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
 
@@ -45,6 +47,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const focus = FOCUS.test(pathname);
   const tabs = tabsFor(me?.role);
+  const nav = useNavigate();
+  const home = me ? (me.role === 'employer' ? '/employer' : '/me') : '/';
+  // Every screen that is not a tab itself gets a way back in place of the logo (phones)
+  const inner = pathname !== '/' && pathname !== home && !tabs.some((x) => x.to === pathname);
+  const back = () => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav(home));
   const [refreshKey, setRefreshKey] = useState(0);
   const pull = usePullToRefresh(!NO_PULL.test(pathname), () => {
     haptic(15);
@@ -66,9 +73,15 @@ export default function Layout({ children }: { children: ReactNode }) {
   }, [tabIndex]);
 
   return (
-    <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '') + (focus ? ' focus-mode' : '')}>
+    <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '') + (focus ? ' focus-mode' : '')
+      + (inner ? ' inner' : '') + (BARE.test(pathname) ? ' bare' : '') + (me ? ' role-' + me.role : '')}>
       <header className="topbar">
-        <Link to={me ? (me.role === 'employer' ? '/employer' : '/me') : '/'} className="brand" aria-label="JabJob">
+        {inner && (
+          <button type="button" className="icon-btn topbar-back" onClick={back} aria-label={t('back')}>
+            <ChevronLeft size={26} className="flip-rtl" />
+          </button>
+        )}
+        <Link to={home} className="brand" aria-label="JabJob">
           <LogoMark size={30} />
           <Wordmark height={17} />
         </Link>
@@ -82,7 +95,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="topbar-right">
-          <button className="icon-btn" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} title={lang === 'en' ? 'عربي' : 'English'}>
+          <button className={'icon-btn lang-btn' + (me ? ' signed' : '')} onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} title={lang === 'en' ? 'عربي' : 'English'}>
             <Languages size={20} />
             <span className="icon-btn-text">{lang === 'en' ? 'عربي' : 'EN'}</span>
           </button>

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  BadgeCheck, CalendarCheck, Check, ChevronRight, Eye, FileEdit, MapPin, Plus, Sparkles, Star, ThumbsUp, Trophy, Video, X,
+  BadgeCheck, CalendarCheck, ChevronRight, Eye, FileEdit, MapPin, Plus, Sparkles, Star, ThumbsUp, Trophy, Video,
 } from 'lucide-react';
 import { api, serverUrl } from '../../api';
 import { useAuth } from '../../auth';
 import { useI18n, type Key } from '../../i18n';
 import { haptic } from '../../theme';
+import JobRow from '../../components/JobRow';
 import { Avatar, PageSkeleton, ago, localTime } from '../../components/ui';
 
 type Funnel = { new: number; shortlisted: number; interview: number; hired: number };
@@ -24,13 +25,10 @@ interface Dash {
   week?: { views: number; shortlisted: number };
 }
 
-const FUNNEL_KEYS: (keyof Funnel)[] = ['new', 'shortlisted', 'interview', 'hired'];
-
 /** Employer home: who to look at next (a card stack you can act on), new faces, today, and every job at a glance. */
 export default function EmployerDashboard() {
   const { me } = useAuth();
   const { t, lang } = useI18n();
-  const nav = useNavigate();
   const [d, setD] = useState<Dash | null>(null);
   useEffect(() => { api<Dash>('/employer/dashboard').then(setD); }, []);
   if (!d) return <PageSkeleton />;
@@ -42,7 +40,6 @@ export default function EmployerDashboard() {
   const next = d.next_up || [];
   const top = next[0];
   const deckLink = top ? `/employer/jobs/${top.job_id}/deck` : '/employer/talent';
-  const go = (to: string, buzz = 10) => { haptic(buzz); nav(to); };
   const others = d.todo.filter((x) => x.kind !== 'review');
   const today = d.interviews.filter((s) => new Date(s.start).toDateString() === new Date().toDateString());
   const max = Math.max(1, ...d.chart.map((c) => c.count));
@@ -60,28 +57,7 @@ export default function EmployerDashboard() {
         <Link to="/employer/company" aria-label={t('tab_company')}><Avatar name={d.company.name} src={serverUrl(d.company.logo)} size={44} /></Link>
       </div>
 
-      {/* New faces, like a stories row: tap one to see them in the deck */}
-      <div className="story-row" aria-label={t('dash_new_faces')}>
-        <Link className="story story-add" to="/employer/jobs/new">
-          <span className="story-ring"><span className="story-plus"><Plus size={22} /></span></span>
-          <span className="story-name">{t('tab_post')}</span>
-        </Link>
-        {d.recent.map((r) => (
-          <Link key={r.id} className={'story' + (r.status === 'sent' ? ' fresh' : '')} to={r.status === 'sent' ? `/employer/jobs/${r.job_id}/deck` : `/employer/jobs/${r.job_id}/pipeline`}>
-            <span className="story-ring"><Avatar name={r.name} src={serverUrl(r.photo)} size={58} /></span>
-            <span className="story-name">{r.name.split(' ')[0]}</span>
-          </Link>
-        ))}
-        <Link className="story" to="/employer/talent">
-          <span className="story-ring talent"><span className="story-plus"><Sparkles size={22} /></span></span>
-          <span className="story-name">{t('tab_talent')}</span>
-        </Link>
-      </div>
-
       {/* Next up: a stack of the Vesumes waiting, with the deck's own buttons */}
-      <div className="section-head"><h3>{top ? t('dash_next_up') : t('dash_all_caught_up')}</h3>
-        {d.stats.to_review > 0 && <Link className="link" to={deckLink}>{t('dash_swipe_all').replace('{n}', String(d.stats.to_review))}</Link>}
-      </div>
       {top ? (
         <div className="next-stack">
           {next.slice(1, 3).reverse().map((n, i) => (
@@ -98,10 +74,10 @@ export default function EmployerDashboard() {
               <span className="next-job">{top.job}{top.area ? <> · <MapPin size={12} /> {top.area}</> : null}</span>
             </span>
           </Link>
-          <div className="next-actions">
-            <button className="round-act pass" aria-label={t('reject')} onClick={() => go(deckLink)}><X size={26} strokeWidth={2.6} /></button>
-            <button className="round-act star" aria-label={t('super_apply')} onClick={() => go(deckLink)}><Star size={22} strokeWidth={2.4} /></button>
-            <button className="round-act like" aria-label={t('shortlist')} onClick={() => go(deckLink, 16)}><Check size={28} strokeWidth={2.6} /></button>
+          <div className="next-cta">
+            <Link className="btn lime" to={deckLink} onClick={() => haptic(14)}>
+              {d.stats.to_review === 1 ? t('review_one') : t('review_n').replace('{n}', String(d.stats.to_review))}
+            </Link>
           </div>
         </div>
       ) : (
@@ -133,69 +109,7 @@ export default function EmployerDashboard() {
         </>
       )}
 
-      <div className="week-strip">
-        <Link className="week-tile" to={deckLink}>
-          <Eye size={18} /><b>{d.stats.to_review}</b><span>{t('to_review')}</span>
-        </Link>
-        <Link className="week-tile" to="/employer/jobs">
-          <ThumbsUp size={18} /><b>{d.week?.shortlisted ?? d.stats.shortlisted}</b><span>{t('dash_shortlisted_week')}</span>
-        </Link>
-        <Link className="week-tile" to="/employer/calendar">
-          <CalendarCheck size={18} /><b>{d.stats.interviews}</b><span>{t('interviews')}</span>
-        </Link>
-        <div className="week-tile">
-          <Trophy size={18} /><b>{d.stats.hired}</b><span>{t('hired_30d')}</span>
-        </div>
-      </div>
-      <div className="spark-card">
-        <div className="spark-text"><b>{total14}</b><span>{t('applicants_14d')}</span></div>
-        <div className="spark-bars" aria-hidden>
-          {d.chart.map((c) => <span key={c.day} className={c.count ? 'on' : ''} style={{ height: `${Math.max(8, (c.count / max) * 100)}%` }} />)}
-        </div>
-      </div>
-
-      {!d.company.complete && (
-        <Link to="/employer/company" className="todo-card book slim">
-          <span className="todo-icon"><Sparkles size={20} /></span>
-          <span className="row-main">
-            <span className="row-title">{t('complete_company')}</span>
-            <span className="row-sub">{t('complete_company_text')}</span>
-          </span>
-          <ChevronRight size={20} className="chev" />
-        </Link>
-      )}
-
-      <div className="section-head"><h3>{t('dash_your_jobs')}</h3><Link className="link" to="/employer/jobs">{t('see_all')}</Link></div>
-      <div className="job-carousel">
-        {d.jobs.map((j) => {
-          const f = j.funnel || { new: 0, shortlisted: 0, interview: 0, hired: 0 };
-          const sum = Math.max(1, FUNNEL_KEYS.reduce((a, k) => a + f[k], 0));
-          return (
-            <Link key={j.id} className={'job-tile s-' + j.state} to={j.state === 'draft' ? `/employer/jobs/${j.id}/chat` : `/employer/jobs/${j.id}/pipeline`}>
-              <span className="job-tile-cover" style={j.cover ? { backgroundImage: `url(${serverUrl(j.cover)})` } : undefined}>
-                <span className={'job-tile-state ' + j.state}>{j.state === 'published' ? t('job_open') : j.state === 'draft' ? t('job_draft') : t('job_closed_tag')}</span>
-                {!!j.new_today && <span className="job-tile-new">{t('new_today_n').replace('{n}', String(j.new_today))}</span>}
-              </span>
-              <span className="job-tile-body">
-                <span className="job-tile-title">{j.title}</span>
-                <span className="job-tile-sub">{t('n_applicants').replace('{n}', String(j.applicants))}{j.area ? ` · ${j.area}` : ''}</span>
-                <span className="funnel-bar">
-                  {FUNNEL_KEYS.map((k) => <span key={k} className={'f-' + k} style={{ flexGrow: f[k] || 0.0001, flexBasis: f[k] ? `${(f[k] / sum) * 100}%` : 0 }} />)}
-                </span>
-                <span className="funnel-legend">
-                  {FUNNEL_KEYS.map((k) => <span key={k}><i className={'f-' + k} />{f[k]} {t(('funnel_' + k) as Key)}</span>)}
-                </span>
-              </span>
-            </Link>
-          );
-        })}
-        <Link className="job-tile add" to="/employer/jobs/new">
-          <span className="job-add-plus"><Plus size={28} /></span>
-          <span className="job-tile-title">{t('dash_post_cta')}</span>
-        </Link>
-      </div>
-
-      {others.length > 0 && <h4 className="section-label">{t('to_do')}</h4>}
+      {(others.length > 0 || !d.company.complete) && <div className="section-head"><h3>{t('to_do')}</h3></div>}
       {others.map((x) => (
         <Link key={x.kind + x.job_id} to={todoLink(x)} className={'todo-card ' + (x.kind === 'answers' ? 'interview' : 'book')}>
           <span className="todo-icon">{x.kind === 'answers' ? <Video size={22} /> : <FileEdit size={22} />}</span>
@@ -220,6 +134,61 @@ export default function EmployerDashboard() {
           </div>
         </>
       )}
+      {!d.company.complete && (
+        <Link to="/employer/company" className="todo-card book slim">
+          <span className="todo-icon"><Sparkles size={20} /></span>
+          <span className="row-main">
+            <span className="row-title">{t('complete_company')}</span>
+            <span className="row-sub">{t('complete_company_text')}</span>
+          </span>
+          <ChevronRight size={20} className="chev" />
+        </Link>
+      )}
+
+      <div className="section-head"><h3>{t('dash_your_jobs')}</h3><Link className="link" to="/employer/jobs">{t('see_all')}</Link></div>
+      <div className="list-card">
+        {d.jobs.map((j) => (
+          <JobRow key={j.id} job={{ ...j, stages: j.funnel || { new: 0, shortlisted: 0, interview: 0, hired: 0 } }} />
+        ))}
+        <Link className="job-tile add job-add" to="/employer/jobs/new"><Plus size={20} /> {t('dash_post_cta')}</Link>
+      </div>
+
+      <div className="section-head"><h3>{t('dash_new_faces')}</h3></div>
+      <div className="story-row" aria-label={t('dash_new_faces')}>
+        {d.recent.map((r) => (
+          <Link key={r.id} className={'story' + (r.status === 'sent' ? ' fresh' : '')} to={r.status === 'sent' ? `/employer/jobs/${r.job_id}/deck` : `/employer/jobs/${r.job_id}/pipeline`}>
+            <span className="story-ring"><Avatar name={r.name} src={serverUrl(r.photo)} size={58} /></span>
+            <span className="story-name">{r.name.split(' ')[0]}</span>
+          </Link>
+        ))}
+        <Link className="story" to="/employer/talent">
+          <span className="story-ring talent"><span className="story-plus"><Sparkles size={22} /></span></span>
+          <span className="story-name">{t('tab_talent')}</span>
+        </Link>
+      </div>
+
+      <div className="section-head"><h3>{t('your_numbers')}</h3></div>
+      <div className="week-strip">
+        <Link className="week-tile" to={deckLink}>
+          <Eye size={18} /><b>{d.stats.to_review}</b><span>{t('to_review')}</span>
+        </Link>
+        <Link className="week-tile" to="/employer/jobs">
+          <ThumbsUp size={18} /><b>{d.week?.shortlisted ?? d.stats.shortlisted}</b><span>{t('dash_shortlisted_week')}</span>
+        </Link>
+        <Link className="week-tile" to="/employer/calendar">
+          <CalendarCheck size={18} /><b>{d.stats.interviews}</b><span>{t('interviews')}</span>
+        </Link>
+        <div className="week-tile">
+          <Trophy size={18} /><b>{d.stats.hired}</b><span>{t('hired_30d')}</span>
+        </div>
+      </div>
+      <div className="spark-card">
+        <div className="spark-text"><b>{total14}</b><span>{t('applicants_14d')}</span></div>
+        <div className="spark-bars" aria-hidden>
+          {d.chart.map((c) => <span key={c.day} className={c.count ? 'on' : ''} style={{ height: `${Math.max(8, (c.count / max) * 100)}%` }} />)}
+        </div>
+      </div>
+
       {d.recent.length > 0 && <p className="muted small home-foot">{t('dash_last_applicant').replace('{when}', ago(d.recent[0].date, lang))}</p>}
     </div>
   );

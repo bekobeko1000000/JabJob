@@ -1,12 +1,14 @@
-import { Banknote, Briefcase, Building, CalendarX, Clock, Flame, GraduationCap, Gift, Languages, MapPin, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
+import { BadgeCheck, Flame, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, linkSource, track, type Job, type Video } from '../api';
+import { api, ApiError, serverUrl, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
-import { label, useI18n, tr } from '../i18n';
+import { useI18n, tr } from '../i18n';
 import { htmlToText } from '../text';
 import ReportButton from '../components/ReportButton';
-import { ago, PageSkeleton } from '../components/ui';
+import JobFacts from '../components/JobFacts';
+import { payText } from '../components/JobItem';
+import { ago, Avatar, PageSkeleton } from '../components/ui';
 import VideoPlayer from '../components/VideoPlayer';
 
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
@@ -51,13 +53,20 @@ export default function JobLink() {
   const startLabel = job.screening ? t('screen_start') : t('apply_with_video');
   const record = `/me/vesume/new?role=${job.role?.id || ''}&job=${token}`;
 
+  const company = (
+    <>
+      <Avatar name={job.employer || '?'} src={serverUrl(job.employer_photo || null)} size={48} />
+      <span className="row-main">
+        <span className="row-title">{job.employer || t('confidential_company')} {job.employer_verified && <BadgeCheck size={15} className="verified" />}</span>
+        <span className="row-sub">{[job.category?.name, job.posted && ago(job.posted, lang)].filter(Boolean).join(' · ')}</span>
+      </span>
+    </>
+  );
   return (
     <div className="card narrow job-link">
-      <div className="muted small">
-        {job.employer_slug ? <Link to={`/c/${job.employer_slug}`}>{job.employer}</Link> : job.employer || t('confidential_company')}
-        {job.posted && <> · {ago(job.posted, lang)}</>}
-      </div>
+      {job.employer_slug ? <Link className="job-hero" to={`/c/${job.employer_slug}`}>{company}</Link> : <div className="job-hero">{company}</div>}
       <h2>{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</h2>
+      {payText(job) && <div className="job-pay">{payText(job)}</div>}
       {(job.label || job.applicants !== undefined) && (
         <div className="row wrap gap-s">
           {job.label === 'first' && <span className="tag info"><Sparkle size={12} /> {t('be_the_first')}</span>}
@@ -68,38 +77,25 @@ export default function JobLink() {
       {job.job_video && (
         <VideoPlayer src={job.job_video.play_url} poster={job.job_video.thumb_url} vtt={job.job_video.captions_vtt} className="job-video" />
       )}
-      <div className="facts">
-        {job.area && <span><MapPin size={15} className="ico" /> {job.area.name}</span>}
-        {job.workplace && <span><Building size={15} className="ico" /> {label('wp_' + job.workplace)}</span>}
-        {job.availability && <span><Clock size={15} className="ico" /> {label(job.availability)}</span>}
-        {job.pay && (job.pay.min || job.pay.max) ? (
-          <span><Banknote size={15} className="ico" /> {job.pay.min ? job.pay.min.toLocaleString() : ''}{job.pay.max ? `–${job.pay.max.toLocaleString()}` : ''} {job.pay.currency} {label(job.pay.period)}</span>
-        ) : null}
-        {job.career_level && <span><Briefcase size={15} className="ico" /> {label('cl_' + job.career_level)}</span>}
-        {(job.years_min || job.years_max) ? <span><Briefcase size={15} className="ico" /> {t('years_range').replace('{min}', String(job.years_min || 0)).replace('{max}', job.years_max ? String(job.years_max) : '+')}</span> : null}
-        {job.education_level && job.education_level !== 'none' && <span><GraduationCap size={15} className="ico" /> {label('edu_' + job.education_level)}</span>}
-        {job.languages.map((l) => <span key={l.code}><Languages size={15} className="ico" /> {l.name} ({label(l.min_level)})</span>)}
-        {job.close_date && <span><CalendarX size={15} className="ico" /> {t('apply_by')} {job.close_date}</span>}
-      </div>
-      {job.category && <div className="muted small">{job.category.name}{job.role ? ' · ' + job.role.name : ''}</div>}
+      <div className="card job-block"><JobFacts job={job} /></div>
       {about && <section><h4>{t('about_job')}</h4><p className="job-desc" dir="auto">{about}</p></section>}
       {job.requirements && job.requirements.length > 0 && (
         <section><h4>{t('requirements')}</h4><ul className="ticks">{job.requirements.map((r) => <li key={r}>{r}</li>)}</ul></section>
       )}
       {job.skills.length > 0 && (
-        <div className="chips">{job.skills.map((s) => <span key={s.id} className="chip">{s.name}</span>)}</div>
+        <section><h4>{t('skills')}</h4><div className="chips">{job.skills.map((s) => <span key={s.id} className="chip soft">{s.name}</span>)}</div></section>
       )}
       {job.benefits && job.benefits.length > 0 && (
-        <section><h4><Gift size={15} className="ico" /> {t('benefits')}</h4><div className="chips">{job.benefits.map((b) => <span key={b} className="chip soft">{b}</span>)}</div></section>
+        <section><h4>{t('benefits')}</h4><div className="chips">{job.benefits.map((b) => <span key={b} className="chip soft">{b}</span>)}</div></section>
       )}
       {job.vesume_prompt && (
-        <div className="prompt-box">
+        <div className="prompt-box job-block">
           <div className="muted small">{tr('what_to_say')}</div>
           {job.vesume_prompt}
         </div>
       )}
       {job.screening && job.open && !done && (
-        <div className="card soft-card">
+        <div className="card soft-card job-block">
           <strong>{t('screen_steps_title')}</strong>
           <ol className="small">
             <li>{t('screen_step_vesume')}</li>
@@ -108,6 +104,7 @@ export default function JobLink() {
           <p className="small muted">{t('screen_steps_note')}</p>
         </div>
       )}
+      <div className="apply-bar">
       {!job.open && <p className="error">{tr('job_closed')}</p>}
       {job.open && done && (
         <p className="success">
@@ -138,7 +135,6 @@ export default function JobLink() {
         // A screening link always asks for a new Vesume about this job
         forRole && !job.screening ? (
           <>
-            <p className="muted small">{t('apply_with_vesume')}: {forRole.role?.name}</p>
             <button className="btn primary block big" onClick={apply}>{t('apply_with_video')}</button>
             <Link className="link" to={record}>{tr('record_for_job')}</Link>
           </>
@@ -148,6 +144,7 @@ export default function JobLink() {
           </button>
         )
       )}
+      </div>
       {me?.role === 'employer' && <p className="muted">{tr('signed_in_employer')}</p>}
       {token && <ReportButton jobToken={token} />}
     </div>

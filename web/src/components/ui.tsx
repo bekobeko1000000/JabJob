@@ -40,15 +40,18 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
   );
 }
 
+// Quiet, related tones that sit well on the paper background and keep white initials readable
+const TONES = ['#1f3a5f', '#6b4a2f', '#2f5d50', '#7a3b3f', '#4a4478', '#5b5a2e', '#2d5f73', '#6d3f63'];
+
 /** Round photo, or initials on a colour picked from the name. */
 export function Avatar({ name, src, size = 40 }: { name: string; src?: string | null; size?: number }) {
   const initials = (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   let hash = 0;
-  for (const ch of name || '') hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  for (const ch of name || '') hash = (hash * 31 + ch.charCodeAt(0)) % 9973;
   const style = { width: size, height: size, fontSize: size * 0.38 };
   if (src) return <img className="avatar" src={src} alt="" style={style} loading="lazy" />;
   return (
-    <span className="avatar" style={{ ...style, background: `hsl(${hash} 55% 46%)` }} aria-hidden>
+    <span className="avatar" style={{ ...style, background: TONES[hash % TONES.length] }} aria-hidden>
       {initials}
     </span>
   );
