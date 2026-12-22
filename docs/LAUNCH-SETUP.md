@@ -28,6 +28,10 @@ Check that jabjobs.com forwards shared links to the app (expect `301` or `308` a
 curl -sI https://jabjobs.com/j/test | head -3
 ```
 
+A `200` instead means jabjobs.com still shows the registrar's parking page: point its `@` and `www`
+DNS records at the server. Shared links use app.jabjobs.com until you set
+`JABJOB_SHARE_ORIGIN=https://jabjobs.com` in `deploy/.env`.
+
 ---
 
 ## 1. Videos to Cloudflare R2 (with backups)

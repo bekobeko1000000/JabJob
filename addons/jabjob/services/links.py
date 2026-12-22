@@ -2,9 +2,9 @@
 
 * app_base(): the web app (JABJOB_APP_ORIGIN, e.g. https://app.jabjobs.com).
 * share_base(): links people share or scan: job links, skill cards, invite and referral links,
-  the QR code on shared videos. JABJOB_SHARE_ORIGIN, by default https://jabjobs.com when the app
-  runs on a jabjobs.com address: shorter and the brand, and jabjobs.com forwards every path to
-  the app (deploy/install.sh, JABJOB_REDIRECT_DOMAINS).
+  the QR code on shared videos. The app's own address, which is always live. Set
+  JABJOB_SHARE_ORIGIN=https://jabjobs.com for the shorter one, only once that domain really
+  forwards to the app (docs/LAUNCH-SETUP.md): until then it opens the registrar's parking page.
 
 The installed app's own address (https://localhost, capacitor://localhost) is never used for a
 link, since it only exists inside the phone.
@@ -45,8 +45,4 @@ def share_base(env=None):
     base = os.environ.get('JABJOB_SHARE_ORIGIN')
     if base:
         return base.rstrip('/')
-    app = app_base(env)
-    host = urlparse(app).hostname or ''
-    if host == 'jabjobs.com' or host.endswith('.jabjobs.com'):
-        return 'https://jabjobs.com'
-    return app
+    return app_base(env)
