@@ -29,7 +29,10 @@ export default function Shortlist() {
   const [qHours, setQHours] = useState(72);
   const [job, setJob] = useState<Job | null>(null);
   const [apps, setApps] = useState<EmployerApplicant[]>([]);
-  const [tab, setTab] = useState('short');
+  const [tab, setTab] = useState(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    return TABS.some((x) => x.key === wanted) ? wanted! : 'short';
+  });
   const [selected, setSelected] = useState<number[]>([]);
   const [rate, setRate] = useState(1.5);
   const [error, setError] = useState('');

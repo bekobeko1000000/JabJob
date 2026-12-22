@@ -61,6 +61,7 @@ export default function Deck() {
   const [error, setError] = useState('');
   const [reviewed, setReviewed] = useState(0);
   const [match, setMatch] = useState<Card | null>(null);
+  const [matchAnswered, setMatchAnswered] = useState(false);
   const [help, setHelp] = useState(() => !localStorage.getItem(HELP_KEY));
   const start = useRef<{ x: number; y: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -103,9 +104,12 @@ export default function Deck() {
     haptic(direction === 'invite' ? 20 : 12);
     setLeaving(direction);
     try {
-      const out = await api<{ match?: boolean }>(`/employer/jobs/${id}/swipe`, { candidate_id: current.id, direction });
+      const out = await api<{ match?: boolean; answered?: boolean }>(`/employer/jobs/${id}/swipe`, { candidate_id: current.id, direction });
       setReviewed((n) => n + 1);
-      if (out.match) setMatch(current);
+      if (out.match) {
+        setMatch(current);
+        setMatchAnswered(!!out.answered);
+      }
       setTimeout(() => {
         setCards((cs) => cs.slice(1));
         setTotal((n) => n - 1);
@@ -363,7 +367,9 @@ export default function Deck() {
           left={<Avatar name={me?.company?.name || job.employer || ''} size={96} />}
           right={match.vesume?.thumb_url ? <img src={serverUrl(match.vesume.thumb_url)} alt="" className="match-face" /> : <Avatar name={match.name} size={96} />}
           text={tr('match_employer').replace('{name}', match.name)}
-          primary={{ label: tr('match_next_employer'), onClick: () => nav(`/employer/jobs/${job.id}/shortlist`) }}
+          primary={matchAnswered
+            ? { label: tr('compare'), onClick: () => nav(`/employer/jobs/${job.id}/shortlist?tab=answered`) }
+            : { label: tr('match_next_employer'), onClick: () => nav(`/employer/jobs/${job.id}/shortlist`) }}
           secondary={{ label: tr('keep_swiping'), onClick: () => setMatch(null) }}
         />
       )}

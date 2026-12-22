@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, cvInvite, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n, tr } from '../i18n';
+import { htmlToText } from '../text';
 import ReportButton from '../components/ReportButton';
 import { ago, PageSkeleton } from '../components/ui';
 import VideoPlayer from '../components/VideoPlayer';
@@ -47,6 +48,7 @@ export default function JobLink() {
     }
   };
   const here = `/j/${token}`;
+  const about = htmlToText(job.description);
   const startLabel = job.screening ? t('screen_start') : t('apply_with_video');
   const record = `/me/vesume/new?role=${job.role?.id || ''}&job=${token}`;
 
@@ -81,7 +83,7 @@ export default function JobLink() {
         {job.close_date && <span><CalendarX size={15} className="ico" /> {t('apply_by')} {job.close_date}</span>}
       </div>
       {job.category && <div className="muted small">{job.category.name}{job.role ? ' · ' + job.role.name : ''}</div>}
-      {job.description && job.description.replace(/<[^>]+>/g, " ").trim() && <p className="job-desc">{job.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}</p>}
+      {about && <section><h4>{t('about_job')}</h4><p className="job-desc" dir="auto">{about}</p></section>}
       {job.requirements && job.requirements.length > 0 && (
         <section><h4>{t('requirements')}</h4><ul className="ticks">{job.requirements.map((r) => <li key={r}>{r}</li>)}</ul></section>
       )}

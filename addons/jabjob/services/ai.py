@@ -372,17 +372,26 @@ JOB_SCHEMA = {
                                     'enum': ['', 'none', 'secondary', 'diploma', 'bachelor', 'master', 'phd']},
                 'workplace': {'type': 'string', 'enum': ['', 'onsite', 'hybrid', 'remote']},
                 'benefits': {'type': 'array', 'items': {'type': 'string'}},
+                'requirements': {'type': 'array', 'items': {'type': 'string'}},
+                'description': {'type': 'string', 'description': 'The job description, plain text'},
             },
             'required': ['title', 'role', 'skills', 'languages', 'area', 'availability', 'headcount',
                          'start_by', 'pay_min', 'pay_max', 'pay_period', 'shift_notes',
                          'vesume_prompt', 'questions', 'category', 'career_level', 'education_level',
-                         'workplace', 'benefits'],
+                         'workplace', 'benefits', 'requirements', 'description'],
             'additionalProperties': False,
         },
     },
     'required': ['reply', 'ready', 'job'],
     'additionalProperties': False,
 }
+
+DESCRIPTION_RULES = (
+    'Write 60 to 130 words of plain text in the language the employer writes in (Egyptian Arabic stays simple and '
+    'friendly): one or two sentences on the job, then 3 to 5 lines starting with "- " on the usual daily work of this '
+    'job title, then one line on who it suits. Use only what the employer said plus the everyday duties anyone in this '
+    'job has. No company name, pay, invented benefits, requirements, numbers or promises, and nothing about gender, '
+    'age or looks.')
 
 SYSTEM_PROMPT = """You are the JabJob hiring assistant. An employer describes a job in plain words and you turn it into a structured job card for a "No CV" hiring app where candidates apply with short videos.
 
@@ -393,6 +402,8 @@ Rules:
 - Any job can be posted: when no role template fits, leave role empty, pick the closest category and write a clear title.
 - Fill career level, minimum education, workplace (onsite, hybrid, remote) and benefits only when the employer states them.
 - Write the Vesume prompt as one instruction to the candidate (what to say on video, 30 to 60 seconds), and 2 or 3 video reply questions about the actual job.
+- Fill requirements (one short line each) only with what the employer states.
+- Once the role is known, always write the job description. {description_rules} If the current card has one the employer edited, return it unchanged unless they ask to change it.
 - Never filter on gender, age or looks unless the role is a casting role. Do not invent requirements the employer did not state.
 - Reply in the employer's language (English or Arabic).
 Today is {today}.
@@ -450,7 +461,8 @@ def _job_chat_claude(env, job, history):
         max_tokens=4000,
         betas=['server-side-fallback-2026-07-01'],
         fallbacks='default',
-        system=SYSTEM_PROMPT.format(today=datetime.date.today().isoformat(), catalogue=_catalogue(env)),
+        system=SYSTEM_PROMPT.format(today=datetime.date.today().isoformat(), catalogue=_catalogue(env),
+                                    description_rules=DESCRIPTION_RULES),
         messages=messages,
         output_config={'effort': 'low', 'format': {'type': 'json_schema', 'schema': JOB_SCHEMA}},
     )
@@ -623,6 +635,8 @@ def apply_job_card(env, job, card):
             vals[key] = card[key]
     if card.get('benefits'):
         vals['benefits'] = '\n'.join(b.strip() for b in card['benefits'] if b and b.strip())[:3000] or False
+    if card.get('requirements'):
+        vals['requirements'] = '\n'.join(r.strip()[:120] for r in card['requirements'] if r and r.strip())[:3000] or False
     vals['headcount'] = max(1, int(card.get('headcount') or 1))
     vals['no_of_recruitment'] = vals['headcount']
     if card.get('start_by'):
@@ -638,6 +652,8 @@ def apply_job_card(env, job, card):
     if card.get('vesume_prompt'):
         vals['vesume_prompt'] = card['vesume_prompt']
     job.write(vals)
+    if isinstance(card.get('description'), str) and card['description'].strip():
+        job.jabjob_set_description(card['description'])
     # languages
     job.language_req_ids.unlink()
     for item in card.get('languages') or []:
@@ -651,6 +667,75 @@ def apply_job_card(env, job, card):
         for i, q in enumerate(questions[:5]):
             env['jabjob.job.question'].create({'job_id': job.id, 'sequence': i, 'text': q})
     return job
+
+
+# ----------------------------------------------------------------------
+# Job description
+# ----------------------------------------------------------------------
+_AVAILABILITY_AR = {'full_time': 'دوام كامل', 'part_time': 'دوام جزئي', 'shifts': 'شيفتات',
+                    'event_days': 'أيام فعاليات', 'internship': 'تدريب', 'freelance': 'فريلانس'}
+_AVAILABILITY_EN = {'full_time': 'full time', 'part_time': 'part time', 'shifts': 'shifts',
+                    'event_days': 'event days', 'internship': 'internship', 'freelance': 'freelance'}
+
+
+def _basic_description(job, arabic=False):
+    """A plain description from the job card alone. No company name (the job may be confidential) and no pay
+    (it may be hidden); both are shown by the job page itself when allowed."""
+    job = job.with_context(lang='ar_001' if arabic else 'en_US')
+    role = job.jabjob_role_id
+    title = role.name if role and role.with_context(lang='en_US').name == job.with_context(lang='en_US').name else job.name
+    area = job.area_id.display_name
+    skills = (job.jabjob_skill_ids or role.skill_ids).mapped('name')[:5]
+    i = 1 if arabic else 0
+    langs = [f"{l.language_id.name} ({LEVEL_NAMES[l.min_level][i]})" for l in job.language_req_ids]
+    when = (_AVAILABILITY_AR if arabic else _AVAILABILITY_EN).get(job.availability)
+    if arabic:
+        lines = [f"مطلوب {title}{f' (العدد: {job.headcount})' if job.headcount > 1 else ''}{f' في {area}' if area else ''}."]
+        lines += [f'- الشغل اليومي فيه: {"، ".join(skills)}'] if skills else []
+        lines += [f'- اللغات: {"، ".join(langs)}'] if langs else []
+        lines += [f'- المواعيد: {when}'] if when else []
+        lines += [f'- {job.shift_notes}'] if job.shift_notes else []
+        lines.append('من غير CV: قدّم بفيديو قصير تعرّفنا فيه عليك وعلى خبرتك.')
+    else:
+        lines = [f"We are hiring{f' {job.headcount} people' if job.headcount > 1 else ''} for the job of {title}"
+                 f"{f' in {area}' if area else ''}."]
+        lines += [f'- Your daily work includes: {", ".join(skills)}'] if skills else []
+        lines += [f'- Languages: {", ".join(langs)}'] if langs else []
+        lines += [f'- Working time: {when}'] if when else []
+        lines += [f'- {job.shift_notes}'] if job.shift_notes else []
+        lines.append('No CV needed: apply with a short video about you and your experience.')
+    return '\n'.join(lines)
+
+
+def write_description(env, job, use_ai=True):
+    """The job description as plain text, from the job card and what the employer said in the chat."""
+    said = '\n'.join(m.body for m in job.chat_message_ids if m.author == 'employer')
+    arabic = bool(re.search('[\u0600-\u06ff]', said or job.name or ''))
+    if use_ai and _claude_key(env):
+        try:
+            import anthropic
+            client = anthropic.Anthropic(api_key=_claude_key(env), timeout=40.0)
+            card = job.to_api(detail=True)
+            for key in ('employer', 'pay', 'share_token', 'description'):
+                card.pop(key, None)
+            response = client.beta.messages.create(
+                model=os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL,
+                max_tokens=2000,
+                betas=['server-side-fallback-2026-07-01'],
+                fallbacks='default',
+                system='You write job descriptions for JabJob, a hiring app with no CVs. ' + DESCRIPTION_RULES
+                       + ' Return only the description.',
+                messages=[{'role': 'user', 'content': f'What the employer said:\n{said or "(nothing)"}\n\nJob card:\n'
+                           + json.dumps(card, ensure_ascii=False, default=str)}],
+                output_config={'effort': 'low'},
+            )
+            if response.stop_reason != 'refusal':
+                text = ''.join(b.text for b in response.content if b.type == 'text').strip()
+                if text:
+                    return text[:4000]
+        except Exception:
+            _logger.exception('Claude job description failed; using the basic one')
+    return _basic_description(job, arabic)
 
 
 # ----------------------------------------------------------------------

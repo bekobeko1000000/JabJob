@@ -2,10 +2,12 @@ import { Banknote, Briefcase, Building, CalendarDays, CalendarX, Clock, EyeOff, 
 import type { Job } from '../../api';
 import { Tag } from '../../components/Chips';
 import { label, useI18n, tr } from '../../i18n';
+import { htmlToText } from '../../text';
 
 // The structured job card built by the job chat (screen E1).
 export default function JobCardView({ job }: { job: Job }) {
   const { t } = useI18n();
+  const about = htmlToText(job.description);
   return (
     <div className="card job-summary">
       <div className="muted small">{t('job_card')}</div>
@@ -25,6 +27,7 @@ export default function JobCardView({ job }: { job: Job }) {
         {job.shift_notes && <span><NotebookPen size={15} className="ico" /> {job.shift_notes}</span>}
       </div>
       {job.category && <div className="muted small">{job.category.name}</div>}
+      {about && <div><div className="muted small">{t('about_job')}</div><p className="job-desc" dir="auto">{about}</p></div>}
       <div className="tags">
         {job.languages.map((l) => <Tag key={l.code} tone="good">{l.name}: {label(l.min_level)}+</Tag>)}
         {job.skills.map((s) => <Tag key={s.id}>{s.name}</Tag>)}

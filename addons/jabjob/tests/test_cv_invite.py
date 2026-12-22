@@ -172,7 +172,7 @@ class TestCvInvite(HttpCase):
         self.assertFalse(self.cron())  # nobody is emailed twice
         inv = self.Invite.search([('email', '=', 'mona.ali@example.com')])
         link = next(c.args[4] for c in calls if c.args[1] == inv.email)
-        self.assertEqual(link, f'https://jabjobs.com/j/{self.job.screen_token}?inv={inv.token}')
+        self.assertEqual(link, f'https://app.jabjobs.com/j/{self.job.screen_token}?inv={inv.token}')
 
         make_candidate(self.env, '+201001120002', 'Mona Ali')
         self.login('+201001120002')
