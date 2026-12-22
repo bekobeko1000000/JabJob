@@ -43,6 +43,7 @@ def _pipeline_card(app):
         'origin': app.jabjob_origin,
         'date': fields.Datetime.to_string(app.write_date),
         'has_answers': bool(app.answers_date),
+        'questions_expired': app.jabjob_questions_expired(),
         'screening_open': app.jabjob_screening_open(),
         'slot': app._jj_slot_api(),
         'withdrawn': bool(app.withdrawn_date),
@@ -147,6 +148,22 @@ class JabjobEmployerExtraApi(http.Controller):
             n = len(answers.filtered(lambda a: a.job_id == job))
             if n:
                 todo.append({'kind': 'answers', 'job_id': job.id, 'job': job.name, 'count': n})
+        for job in jobs:
+            mine = active.filtered(lambda a: a.job_id == job)
+            late = len(mine.filtered(lambda a: a.jabjob_questions_expired()))
+            if late:
+                todo.append({'kind': 'no_answers', 'job_id': job.id, 'job': job.name, 'count': late})
+            no_time = mine and not job.jabjob_free_slots() and len(job.jabjob_waiting_for_times())
+            if no_time:
+                todo.append({'kind': 'slots', 'job_id': job.id, 'job': job.name, 'count': no_time})
+            hired = len(mine.filtered(lambda a: a.jabjob_status == 'hired'))
+            if job.jabjob_state == 'closed' and hired and hired >= (job.headcount or 1):
+                waiting = len(job.jabjob_still_waiting())
+                if waiting:
+                    todo.append({'kind': 'filled', 'job_id': job.id, 'job': job.name, 'count': waiting})
+        for job in jobs.filtered(lambda j: j.jabjob_state == 'pending')[:1]:
+            if org.jabjob_verify_state != 'pending':
+                todo.append({'kind': 'verify', 'job_id': job.id, 'job': job.name, 'count': 0})
         drafts = jobs.filtered(lambda j: j.jabjob_state == 'draft')
         for job in drafts[:2]:
             todo.append({'kind': 'draft', 'job_id': job.id, 'job': job.name, 'count': 0})
@@ -203,6 +220,8 @@ class JabjobEmployerExtraApi(http.Controller):
         return {
             'job': {'id': job.id, 'title': job.name, 'state': job.jabjob_state,
                     'has_questions': bool(job.question_ids),
+                    'pay': job.pay_max or job.pay_min or None, 'pay_period': job.pay_period,
+                    'place': job.area_id.display_name or None,
                     'free_slots': len(job.slot_ids.filtered(
                         lambda s: not s.applicant_id and s.start > fields.Datetime.now()))},
             'columns': [{'key': k, 'cards': cols[k]} for k in PIPELINE],
@@ -217,14 +236,19 @@ class JabjobEmployerExtraApi(http.Controller):
         status = app.jabjob_status
         if to == status:
             return {'card': _pipeline_card(app)}
-        if status in ('hired', 'not_selected', 'withdrawn', 'offer_declined'):
+        if status == 'not_selected' and to == 'shortlisted':
+            app.jabjob_bring_back()
+            return {'card': _pipeline_card(app)}
+        if status == 'hired':
+            raise ApiError('This candidate is already hired.')
+        if status in ('not_selected', 'withdrawn', 'offer_declined'):
             raise ApiError('This candidate is no longer in the running.')
         if status == 'sent' and to not in ('shortlisted', 'not_selected'):
             raise ApiError('Shortlist new applicants first.')
         try:
             if to == 'shortlisted':
                 if status != 'sent':
-                    raise ApiError('Only new applicants can be moved to Shortlisted.')
+                    raise ApiError('This candidate is already past the shortlist.')
                 app.jabjob_shortlist()
             elif to == 'answer_questions':
                 if not app.job_id.question_ids:
@@ -241,7 +265,7 @@ class JabjobEmployerExtraApi(http.Controller):
             elif to == 'hired':
                 app.jabjob_decide(True)
             elif to == 'not_selected':
-                if app.swipe != 'left':
+                if app.active:
                     app.jabjob_reject(reason=body().get('reason'))
             else:
                 raise ApiError('This move is not possible.')

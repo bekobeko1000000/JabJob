@@ -20,6 +20,11 @@ def _job_summary(job):
     data['counts'] = counts
     data['share_url'] = f'/j/{job.share_token}'
     data['screen_token'] = job.jabjob_ensure_screen_token()
+    hired = len(apps.filtered(lambda a: a.jabjob_status == 'hired'))
+    data['hired'] = hired
+    data['filled'] = bool(hired and hired >= (job.headcount or 1))
+    data['waiting'] = len(job.jabjob_still_waiting())
+    data['company_check'] = job.employer_id.jabjob_verify_state or 'missing' if job.jabjob_state == 'pending' else None
     data['screening_open'] = len(apps.filtered(lambda a: a.jabjob_screening_open()))
     return data
 
@@ -193,9 +198,7 @@ class JabjobEmployerApi(http.Controller):
             texts = [q.strip() for q in data['questions'] or [] if isinstance(q, str) and q.strip()]
             if not texts:
                 raise ApiError('Keep at least one question.')
-            job.question_ids.unlink()
-            for i, text in enumerate(texts[:5]):
-                request.env['jabjob.job.question'].sudo().create({'job_id': job.id, 'sequence': i, 'text': text})
+            job.jabjob_set_questions(texts[:5])
         return {'job': _job_detail(job)}
 
     @route('/employer/jobs/<int:job_id>/description', methods=['POST'])
@@ -421,9 +424,7 @@ class JabjobEmployerApi(http.Controller):
         if data.get('questions'):
             texts = [q.strip() for q in data['questions'] if isinstance(q, str) and q.strip()]
             if texts:
-                job.question_ids.unlink()
-                for i, text in enumerate(texts[:5]):
-                    request.env['jabjob.job.question'].sudo().create({'job_id': job.id, 'sequence': i, 'text': text})
+                job.jabjob_set_questions(texts[:5])
         apps.jabjob_send_questions(hours=data.get('hours'))
         return {'applicants': [a.to_api_employer() for a in apps]}
 
@@ -441,6 +442,7 @@ class JabjobEmployerApi(http.Controller):
     def add_slots(self, job_id):
         job = employer_job(job_id)
         Slot = request.env['jabjob.slot'].sudo()
+        had_times = bool(job.jabjob_free_slots())
         for item in body().get('slots') or []:
             start = fields.Datetime.to_datetime(item.get('start'))
             if not start or start < fields.Datetime.now():
@@ -449,6 +451,8 @@ class JabjobEmployerApi(http.Controller):
                          'duration_minutes': int(item.get('duration_minutes') or 30),
                          'mode': item.get('mode') if item.get('mode') in ('in_person', 'video') else 'in_person',
                          'location': item.get('location') or False})
+        if not had_times and job.jabjob_free_slots():
+            job.jabjob_waiting_for_times().jabjob_tell_new_times()
         return {'slots': [s.to_api() for s in job.slot_ids]}
 
     @route('/employer/jobs/<int:job_id>/slots/<int:slot_id>/delete', methods=['POST'])
@@ -491,8 +495,27 @@ class JabjobEmployerApi(http.Controller):
         apps = request.env['hr.applicant'].sudo()
         for app_id in ids:
             apps |= employer_applicant(app_id)
-        apps.filtered('active').jabjob_reject(reason=body().get('reason'))
+        apps = apps.filtered(lambda a: a.active and a.jabjob_status != 'hired')
+        apps.jabjob_reject(reason=body().get('reason'))
         return {'rejected': apps.ids}
+
+    @route('/employer/jobs/<int:job_id>/finish', methods=['POST'])
+    @api
+    def finish(self, job_id):
+        """The team is complete: close the job and tell everyone still waiting that the position is filled."""
+        job = employer_job(job_id)
+        waiting = job.jabjob_still_waiting()
+        waiting.jabjob_reject(reason='position_filled')
+        if job.jabjob_state == 'published':
+            job.action_jabjob_close()
+        return {'job': _job_detail(job), 'told': len(waiting)}
+
+    @route('/employer/applicants/<int:app_id>/bring-back', methods=['POST'])
+    @api
+    def bring_back(self, app_id):
+        app = employer_applicant(app_id)
+        app.jabjob_bring_back()
+        return {'applicant': _with_contact(app, app.to_api_employer())}
 
     def _job_apps(self, job, ids):
         ids = to_ids(ids)

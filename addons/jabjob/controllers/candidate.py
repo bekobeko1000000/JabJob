@@ -323,10 +323,10 @@ class JabjobCandidateApi(http.Controller):
                         script_ai_tidied=bool(data.get('script') and data.get('script_ai')))
         elif kind == 'reply':
             _cand, app = candidate_applicant(data.get('applicant_id'))
+            if app.jabjob_questions_expired():
+                raise ApiError('The time to answer has passed. The employer can give you more time.')
             if not app.jabjob_can_answer():
                 raise ApiError('This application is not waiting for answers.')
-            if app.jabjob_status == 'answer_questions' and app.questions_deadline and app.questions_deadline < fields.Datetime.now():
-                raise ApiError('The deadline for these questions has passed.')
             question = app.job_id.question_ids.filtered(lambda q: q.id == int(data.get('question_id') or 0))
             if not question:
                 raise ApiError('Unknown question.')
@@ -488,6 +488,9 @@ class JabjobCandidateApi(http.Controller):
         if star or screening:  # screening: the employer hears about it once the answers are sent
             Candidate = Candidate.with_context(jabjob_no_new_applicant_post=True)
         app = Candidate.create_application(cand, job, vesume=vesume)
+        if app.jabjob_status == 'withdrawn':
+            app.jabjob_reapply(vesume)
+            before = 0
         if not app.active:
             raise ApiError('You already applied to this job.')
         if screening:
@@ -569,6 +572,8 @@ class JabjobCandidateApi(http.Controller):
     @api
     def submit_replies(self, app_id):
         _cand, app = candidate_applicant(app_id)
+        if app.jabjob_questions_expired():
+            raise ApiError('The time to answer has passed. The employer can give you more time.')
         if not app.jabjob_can_answer():
             raise ApiError('Nothing to send for this application.')
         app.jabjob_submit_replies()

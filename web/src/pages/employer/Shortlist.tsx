@@ -9,7 +9,7 @@ import { PageSkeleton } from '../../components/ui';
 import { useAuth } from '../../auth';
 import { activeCount, CandidateFilterFields, Sheet, toParams, type FilterValues } from '../../components/Filters';
 import { LabelPicker, OfferSheet, ReasonSheet, ScorecardPanel, ScorePill } from '../../components/ApplicantTools';
-import { CalendarDays, Download, Layers, MessageCircle, PartyPopper, Phone, SlidersHorizontal, UploadCloud, Video } from 'lucide-react';
+import { CalendarDays, Clock, Download, Layers, MessageCircle, PartyPopper, Phone, SlidersHorizontal, UploadCloud, Video } from 'lucide-react';
 
 const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'short', statuses: ['shortlisted'], title: 'tab_short' },
@@ -88,6 +88,16 @@ export default function Shortlist() {
       else setError(e.message);
     }
   };
+  const late = list.filter((a) => a.questions_expired);
+  const moreTime = (who: number[]) =>
+    act(() => api(`/employer/jobs/${id}/questions/send`, { applicant_ids: who, hours: 24 }), tr('msg_more_time'));
+  const hire = (a: EmployerApplicant) => {
+    const name = a.candidate?.name || '';
+    if (confirm(t('hire_q').replace('{name}', name)))
+      act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', name));
+  };
+  const freeSlots = (job?.slots || []).filter((s) => !s.booked && new Date(s.start.replace(' ', 'T') + 'Z') > new Date()).length;
+  const noTime = apps.filter((a) => a.status === 'round2' && !a.slot).length;
   const ids = selected.length ? selected : list.map((a) => a.id);
   const toggle = (aid: number) => setSelected((s) => (s.includes(aid) ? s.filter((x) => x !== aid) : [...s, aid]));
   const saveRating = (a: EmployerApplicant, rating?: number, notes?: string) =>
@@ -131,7 +141,7 @@ export default function Shortlist() {
         ))}
       </div>
 
-      {list.length > 0 && (
+      {list.length > 0 && (tab === 'short' || tab === 'answered' || (tab === 'asked' && (selected.length > 0 || late.length > 0))) && (
         <div className="bulk row">
           {tab === 'short' && (
             <>
@@ -145,19 +155,24 @@ export default function Shortlist() {
               </button>
             </>
           )}
+          {tab === 'asked' && (selected.length > 0 || late.length > 0) && (
+            <button className="btn primary" onClick={() => moreTime(selected.length ? selected : late.map((a) => a.id))}>
+              <Clock size={15} className="ico" /> {t('give_more_time')} ({selected.length || late.length})
+            </button>
+          )}
           {(tab === 'answered' || tab === 'short') && (
             <button className="btn" onClick={() => act(() => api(`/employer/jobs/${job.id}/round2`, { applicant_ids: ids }), tr('msg_round2'))}>
               <CalendarDays size={15} className="ico" /> {t('invite_round2')} ({ids.length})
             </button>
           )}
           {tab === 'answered' && (
-            <label className="small">Speed
+            <label className="small">{t('play_speed')}
               <select value={rate} onChange={(e) => setRate(+e.target.value)}>
                 <option value={1}>1x</option><option value={1.25}>1.25x</option><option value={1.5}>1.5x</option><option value={2}>2x</option>
               </select>
             </label>
           )}
-          <span className="muted small">{selected.length ? tr('n_selected').replace('{n}', String(selected.length)) : tr('applies_all')}</span>
+          <span className="muted small">{tab === 'asked' ? '' : selected.length ? tr('n_selected').replace('{n}', String(selected.length)) : tr('applies_all')}</span>
         </div>
       )}
       {noSlots && (
@@ -165,11 +180,25 @@ export default function Shortlist() {
           <b>{t('iv_noslots_title')}</b>
           <p className="small muted">{t('iv_noslots_body')}</p>
           <div className="row">
-            <Link className="btn" to="/employer/calendar"><CalendarDays size={15} className="ico" /> {t('iv_noslots_add')}</Link>
+            <Link className="btn" to={`/employer/jobs/${job.id}#slots`}><CalendarDays size={15} className="ico" /> {t('iv_noslots_add')}</Link>
             {list.length === 1 && (
               <button className="btn iv-btn" onClick={() => openInterview(list[0])}><Video size={15} /> {t('iv_interview_now')}</button>
             )}
           </div>
+        </div>
+      )}
+      {tab === 'round2' && noTime > freeSlots && (
+        <div className="card warn-card">
+          <strong>{t('more_slots_title')}</strong>
+          <p className="small">{t('more_slots_text').replace('{n}', String(noTime)).replace('{free}', String(freeSlots))}</p>
+          <Link className="btn small-btn" to={`/employer/jobs/${job.id}#slots`}><CalendarDays size={15} className="ico" /> {t('iv_noslots_add')}</Link>
+        </div>
+      )}
+      {job.filled && !!job.waiting && (
+        <div className="card warn-card">
+          <strong>{tr('filled_title').replace('{n}', String(job.hired || 0))}</strong>
+          <p className="small">{tr('filled_waiting').replace('{n}', String(job.waiting))}</p>
+          <Link className="btn small-btn" to={`/employer/jobs/${job.id}`}>{t('filled_next')}</Link>
         </div>
       )}
       {info && <p className="success">{info}</p>}
@@ -218,7 +247,12 @@ export default function Shortlist() {
                   <textarea rows={2} placeholder={t('notes')} defaultValue={a.notes || ''} onBlur={(e) => saveRating(a, undefined, e.target.value)} />
                 </>
               )}
-              {tab === 'asked' && a.questions_deadline && <div className="small muted">{t('answer_by')} {fmt(a.questions_deadline)}</div>}
+              {tab === 'asked' && a.questions_deadline && (a.questions_expired ? (
+                <div className="row between small">
+                  <span className="error">{t('time_over')} · {fmt(a.questions_deadline)}</span>
+                  <button className="btn small-btn" onClick={() => moreTime([a.id])}>{t('give_more_time')}</button>
+                </div>
+              ) : <div className="small muted">{t('answer_by')} {fmt(a.questions_deadline)}</div>)}
               {tab === 'round2' && (
                 <div className="small">
                   {a.slot ? <><CalendarDays size={15} className="ico" /> {fmt(a.slot.start)} · {label(a.slot.mode)} {a.slot.meeting_url ? '' : a.slot.location || ''}</> : <span className="muted">{tr('waiting_pick_time')}</span>}
@@ -240,15 +274,17 @@ export default function Shortlist() {
               {tab === 'offer' && a.status === 'offer' && (
                 <div className="row">
                   <button className="btn soft" onClick={() => setOffering(a)}>{t('offer_edit')}</button>
-                  <button className="btn primary" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('mark_hired')}</button>
+                  <button className="btn primary" onClick={() => hire(a)}>✓ {t('mark_hired')}</button>
                 </div>
               )}
               {(tab === 'round2' || tab === 'answered') && (
                 <div className="row">
                   <button className="btn primary" onClick={() => setOffering(a)}><PartyPopper size={15} /> {t('make_offer')}</button>
-                  <button className="btn soft" onClick={() => act(() => api(`/employer/applicants/${a.id}/decide`, { hired: true }), tr('msg_hired').replace('{name}', c.name))}>✓ {t('hire')}</button>
-                  <button className="btn ghost" onClick={() => setRejecting(a)}>{t('not_selected')}</button>
+                  <button className="btn soft" onClick={() => hire(a)}>✓ {t('hire')}</button>
                 </div>
+              )}
+              {!['hired', 'offer_declined'].includes(a.status) && (
+                <button className="btn ghost small-btn" onClick={() => setRejecting(a)}>{t('not_selected')}</button>
               )}
               {tab === 'hired' && a.contact && <div className="small"><Phone size={15} className="ico" /> {a.contact.phone}</div>}
               {tab === 'hired' && (

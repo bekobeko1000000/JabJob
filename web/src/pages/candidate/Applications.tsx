@@ -5,7 +5,7 @@ import { api, canAnswer, serverUrl, type Application } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
 import { Avatar, EmptyState, localTime, PageSkeleton, useToast } from '../../components/ui';
 
-const ORDER = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'hired'];
+const ORDER = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'offer', 'hired'];
 
 export function SlotPicker({ app, onBooked }: { app: Application; onBooked: () => void }) {
   const { t, lang } = useI18n();
@@ -54,7 +54,7 @@ export default function Applications() {
     load();
   }, []);
   if (!apps) return <PageSkeleton />;
-  const closed = (a: Application) => a.status === 'not_selected' || a.status === 'withdrawn';
+  const closed = (a: Application) => ['not_selected', 'withdrawn', 'offer_declined'].includes(a.status);
   const shown = apps.filter((a) => (tab === 'closed') === closed(a));
   return (
     <div className="page narrow-page">
@@ -89,6 +89,8 @@ export default function Applications() {
                 {ORDER.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}
               </div>
             )}
+            {a.questions_expired && <p className="small muted">{t('cand_time_over')}</p>}
+            {a.status === 'offer' && <Link className="btn primary block" to={`/me/applications/${a.id}`}>{t('todo_offer')}</Link>}
             {canAnswer(a) && (
               <div className="action">
                 {a.screening_open && <div className="small">{t('screen_unfinished')}</div>}

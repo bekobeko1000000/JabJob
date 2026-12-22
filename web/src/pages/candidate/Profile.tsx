@@ -188,7 +188,7 @@ export default function Profile() {
         <section>
           <h4>{tr('casting_details')} <span className="muted small">{tr('casting_note')}</span></h4>
           <div className="two-col">
-            <label>Gender
+            <label>{tr('gender_casting')}
               <select value={p.casting.gender || ''} onChange={(e) => set({ casting: { ...p.casting, gender: e.target.value || null } })}>
                 <option value="">—</option><option value="female">{tr('female')}</option><option value="male">{tr('male')}</option>
               </select>

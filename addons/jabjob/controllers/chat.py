@@ -27,8 +27,9 @@ def _header(app, side):
     job = app.job_id
     Msg = request.env['jabjob.message'].sudo()
     if side == 'candidate':
-        other = {'name': job.employer_id.name or '', 'photo': _photo(job.employer_id),
-                 'verified': bool(job.employer_id.jabjob_verified)}
+        hidden = app.jabjob_employer_hidden()
+        other = {'name': app.jabjob_employer_name(), 'photo': None if hidden else _photo(job.employer_id),
+                 'verified': bool(job.employer_id.jabjob_verified) and not hidden}
     else:
         other = {'name': app.partner_name, 'photo': _photo(app.partner_id)}
     blocked = app.jabjob_chat_blocked_by

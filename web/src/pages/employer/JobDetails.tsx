@@ -128,13 +128,14 @@ export function JobVideoCard({ job, onChange }: { job: Job; onChange: (j: Job) =
 }
 
 /** Shown while the company is not verified yet: the job goes live once JabJob checks the papers. */
-export function PendingBanner() {
+export function PendingBanner({ check }: { check?: Job['company_check'] }) {
   const { t } = useI18n();
+  const sent = check === 'pending';
   return (
     <div className="card warn-card">
-      <strong>{t('job_pending_title')}</strong>
-      <p className="small">{t('job_pending_text')}</p>
-      <Link className="btn small-btn" to="/employer/company#verify">{t('verify_company')}</Link>
+      <strong>{t(sent ? 'job_pending_title' : 'job_papers_title')}</strong>
+      <p className="small">{t(sent ? 'job_pending_text' : check === 'rejected' ? 'job_papers_again' : 'job_papers_text')}</p>
+      {!sent && <Link className="btn primary small-btn" to="/employer/company#verify">{t('verify_company')}</Link>}
     </div>
   );
 }

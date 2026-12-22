@@ -47,7 +47,12 @@ export default function JobOverview() {
   const link = job ? `${shareOrigin()}/j/${job.share_token}` : '';
   useEffect(() => {
     if (qrRef.current && link) QRCode.toCanvas(qrRef.current, link + '?src=qr', { width: 180, margin: 1 });
-  }, [link]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link, job?.state]);
+  useEffect(() => {
+    if (job && window.location.hash === '#slots') document.getElementById('slots')?.scrollIntoView({ block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job?.id]);
 
   if (!job) return <PageSkeleton />;
   const c = job.counts || {};
@@ -55,6 +60,15 @@ export default function JobOverview() {
     try {
       const out = await api<{ job: Job }>(`/employer/jobs/${job.id}/duplicate`, {});
       nav(`/employer/jobs/${out.job.id}/chat`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const change = async (what: 'finish' | 'publish' | 'close') => {
+    setError('');
+    try {
+      setJob((await api<{ job: Job }>(`/employer/jobs/${job.id}/${what}`, {})).job);
     } catch (e: any) {
       setError(e.message);
     }
@@ -188,13 +202,26 @@ export default function JobOverview() {
           <button className="btn ghost" onClick={duplicate}><Copy size={15} /> {t('duplicate')}</button>
         </div>
       </div>
-      {job.state === 'pending' && <PendingBanner />}
+      {job.state === 'pending' && <PendingBanner check={job.company_check} />}
+      {job.state === 'closed' && (
+        <div className="card warn-card">
+          <strong>{job.filled ? tr('filled_title').replace('{n}', String(job.hired || 0)) : tr('closed_title')}</strong>
+          <p className="small">{job.waiting ? tr('filled_waiting').replace('{n}', String(job.waiting)) : tr('closed_text')}</p>
+          <div className="row">
+            {!!job.waiting && (
+              <button className="btn primary small-btn" onClick={() => confirm(tr('finish_q').replace('{n}', String(job.waiting))) && change('finish')}>{tr('finish_job')}</button>
+            )}
+            <button className="btn small-btn" onClick={() => change('publish')}>{tr('reopen_job')}</button>
+          </div>
+        </div>
+      )}
       <div className="pipeline">
         <div><b>{c.sent || 0}</b>{tr('cnt_applied')}</div>
         <div><b>{c.shortlisted || 0}</b>{tr('cnt_shortlisted')}</div>
         <div><b>{c.answer_questions || 0}</b>{tr('cnt_answering')}</div>
         <div><b>{c.answers_sent || 0}</b>{tr('cnt_answered')}</div>
         <div><b>{c.round2 || 0}</b>{tr('cnt_round2')}</div>
+        {!!c.offer && <div><b>{c.offer}</b>{t('tab_offer')}</div>}
         <div><b>{c.hired || 0}</b>{tr('cnt_hired')}</div>
       </div>
       <div className="two-col top">
@@ -235,7 +262,7 @@ export default function JobOverview() {
           )}
         </div>
         <div>
-          <div className="card">
+          {job.state === 'published' && <div className="card">
             <h3>{t('share_kit')}</h3>
             <div className="row">
               <input readOnly value={link} />
@@ -251,12 +278,12 @@ export default function JobOverview() {
                 <button className="btn" onClick={tiktokCaption}>{tr('tiktok_copy')}</button>
               </div>
             </div>
-          </div>
+          </div>}
           {job.state === 'published' && <ScreeningLink job={job} />}
           {job.state === 'published' && <CvInvites job={job} />}
           <JobVideoCard job={job} onChange={setJob} />
           {job.state === 'published' && <Recommended jobId={job.id} />}
-          <div className="card">
+          <div className="card" id="slots">
             <h3>{tr('round2_slots')}</h3>
             {(job.slots || []).map((s) => (
               <div key={s.id} className="row between small">
@@ -276,7 +303,7 @@ export default function JobOverview() {
             </div>
           </div>
           {job.state === 'published' && (
-            <button className="link danger" onClick={async () => { if (confirm(tr('close_job_q'))) { await api(`/employer/jobs/${job.id}/close`, {}); load(); } }}>{tr('close_job')}</button>
+            <button className="link danger" onClick={() => confirm(tr('close_job_q')) && change('close')}>{tr('close_job')}</button>
           )}
         </div>
       </div>

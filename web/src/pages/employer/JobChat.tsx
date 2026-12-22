@@ -1,6 +1,6 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api, track, type Job } from '../../api';
 import { useI18n, tr } from '../../i18n';
 import JobCardView from './JobCard';
@@ -69,7 +69,7 @@ export default function JobChat() {
         <h2>{t('describe_job')}</h2>
         <div className="messages">
           {chat.length === 0 && (
-            <div className="msg assistant">Hi! Tell me who you need, where, and when. For example: "{t('chat_placeholder').replace('e.g. ', '')}".</div>
+            <div className="msg assistant">{t('chat_hello')}</div>
           )}
           {chat.map((m, i) => <div key={i} className={'msg ' + m.author}>{m.body}</div>)}
           {busy && <div className="msg assistant typing">…</div>}
@@ -84,13 +84,13 @@ export default function JobChat() {
           <button className="btn primary" disabled={busy || !text.trim()}>{t('send')}</button>
         </form>
         <ErrorNote error={error} />
-        {/verif/i.test(error) && <Link className="btn small-btn" to="/employer/company#verify">{t('verify_company')}</Link>}
+        {/* Right under the chat: on a phone the job card below is several screens long */}
+        {job && ready && job.state === 'draft' && (
+          <button className="btn primary block big" disabled={busy} onClick={publish}>✓ {t('publish_job')}</button>
+        )}
       </div>
       <aside>
         {job ? <JobCardView job={job} /> : <div className="card muted">{tr('card_appears')}</div>}
-        {job && ready && job.state === 'draft' && (
-          <button className="btn primary block big" onClick={publish}>✓ {t('publish_job')}</button>
-        )}
         {job && job.state !== 'draft' && (
           <button className="btn block" onClick={() => nav(`/employer/jobs/${job.id}`)}>{tr('back_to_job')}</button>
         )}

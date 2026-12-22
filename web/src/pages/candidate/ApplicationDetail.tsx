@@ -87,6 +87,12 @@ export default function ApplicationDetail() {
           )}
         </div>
       )}
+      {a.questions_expired && (
+        <div className="card soft-card">
+          <strong>{t('time_over')}</strong>
+          <p className="small">{t('cand_time_over')}</p>
+        </div>
+      )}
       {canAnswer(a) && (
         <Link className="btn primary block" to={`/me/applications/${a.id}/answer`}>
           <Video size={18} /> {t('answer_questions')} ({a.questions.filter((q) => q.answer).length}/{a.questions.length})

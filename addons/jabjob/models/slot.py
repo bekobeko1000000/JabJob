@@ -121,6 +121,9 @@ class JabjobSlot(models.Model):
                                         ('start', '>', now), ('start', '<=', now + window)])
             for slot in slots:
                 app = slot.applicant_id
+                if app.jabjob_status not in ('shortlisted', 'answers_sent', 'round2', 'offer'):
+                    slot.write({'reminded_soon': True, 'reminded_day': True})
+                    continue
                 lang = texts.lang_of(app.partner_id)
                 self.env['jabjob.notification'].notify(
                     app.partner_id, 'interview_reminder',

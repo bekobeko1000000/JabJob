@@ -54,7 +54,8 @@ class JobInvite(models.Model):
         path = f'/j/{job.share_token}'
         self.env['jabjob.notification'].sudo().notify(
             partner, 'invite',
-            texts.text('invite', texts.lang_of(partner), employer=job.employer_id.name, job=job.name,
+            texts.text('invite', texts.lang_of(partner), employer=texts.text('employer_fallback_cap', texts.lang_of(partner)) if job.confidential
+                       else job.employer_id.name, job=job.name,
                        url=app_url.rstrip('/') + path),
             link=path)
         return rec

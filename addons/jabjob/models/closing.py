@@ -48,10 +48,7 @@ class JabjobQuestionSet(models.Model):
     def apply_to(self, job):
         """Replace the job's questions with this set."""
         self.ensure_one()
-        job.question_ids.sudo().unlink()
-        for line in self.line_ids:
-            self.env['jabjob.job.question'].sudo().create(
-                {'job_id': job.id, 'sequence': line.sequence, 'text': line.text, 'max_seconds': line.max_seconds})
+        job.jabjob_set_questions([{'text': l.text, 'max_seconds': l.max_seconds} for l in self.line_ids])
         self.sudo().use_count += 1
 
     def to_api(self):

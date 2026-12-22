@@ -70,7 +70,7 @@ class JabjobNotification(models.Model):
     @api.model
     def _link_for(self, kind, applicant=None):
         if applicant and kind in ('questions', 'round2', 'round2_booked', 'hired', 'not_selected', 'shortlisted',
-                                  'interview_reminder', 'offer'):
+                                  'interview_reminder', 'offer', 'questions_reminder'):
             return f'/me/applications/{applicant.id}'
         return {'payment': '/employer/plan', 'video_hidden': '/me/vesumes'}.get(kind, '/inbox')
 

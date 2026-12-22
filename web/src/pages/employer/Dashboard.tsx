@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  BadgeCheck, CalendarCheck, Check, ChevronRight, Eye, FileEdit, MapPin, Plus, Sparkles, Star, ThumbsUp, Trophy, Video, X,
+  BadgeCheck, CalendarCheck, Check, Clock, ChevronRight, Eye, FileEdit, MapPin, Plus, Sparkles, Star, ThumbsUp, Trophy, Video, X,
 } from 'lucide-react';
 import { api, serverUrl } from '../../api';
 import { useAuth } from '../../auth';
-import { useI18n, type Key } from '../../i18n';
+import { jobStateText, useI18n, type Key } from '../../i18n';
 import { haptic } from '../../theme';
 import { Avatar, PageSkeleton, ago, localTime } from '../../components/ui';
 
+type TodoKind = 'review' | 'answers' | 'draft' | 'no_answers' | 'slots' | 'filled' | 'verify';
+const TODO_ICON = { review: Eye, answers: Video, draft: FileEdit, no_answers: Clock, slots: CalendarCheck, filled: Trophy, verify: BadgeCheck };
 type Funnel = { new: number; shortlisted: number; interview: number; hired: number };
 interface NextUp { id: number; job_id: number; job: string; name: string; photo: string | null; thumb: string | null; headline: string; match_score: number; super: boolean; area: string }
 interface Dash {
   company: { name: string; logo: string | null; verified: boolean; slug: string; complete: boolean };
   stats: { open_jobs: number; new_applicants: number; to_review: number; shortlisted: number; interviews: number; hired: number };
-  todo: { kind: 'review' | 'answers' | 'draft'; job_id: number; job: string; count: number }[];
+  todo: { kind: TodoKind; job_id: number; job: string; count: number }[];
   interviews: { id: number; start: string; job: string; candidate: string; applicant_id: number; mode: string }[];
   recent: { id: number; name: string; photo: string | null; status: string; job: string; job_id: number; date: string; match_score: number }[];
   chart: { day: string; count: number }[];
@@ -35,7 +37,15 @@ export default function EmployerDashboard() {
   useEffect(() => { api<Dash>('/employer/dashboard').then(setD); }, []);
   if (!d) return <PageSkeleton />;
   const todoLink = (x: Dash['todo'][0]) =>
-    x.kind === 'review' ? `/employer/jobs/${x.job_id}/deck` : x.kind === 'answers' ? `/employer/jobs/${x.job_id}/shortlist` : `/employer/jobs/${x.job_id}/chat`;
+    ({
+      review: `/employer/jobs/${x.job_id}/deck`,
+      answers: `/employer/jobs/${x.job_id}/shortlist?tab=answered`,
+      no_answers: `/employer/jobs/${x.job_id}/shortlist?tab=asked`,
+      slots: `/employer/jobs/${x.job_id}#slots`,
+      filled: `/employer/jobs/${x.job_id}`,
+      verify: '/employer/company#verify',
+      draft: `/employer/jobs/${x.job_id}/chat`,
+    })[x.kind];
   const hour = new Date().getHours();
   const greet = t(hour < 12 ? 'good_morning' : hour < 18 ? 'good_afternoon' : 'good_evening');
   const first = (me?.name || '').split(' ')[0];
@@ -44,7 +54,7 @@ export default function EmployerDashboard() {
   const deckLink = top ? `/employer/jobs/${top.job_id}/deck` : '/employer/talent';
   const go = (to: string, buzz = 10) => { haptic(buzz); nav(to); };
   const others = d.todo.filter((x) => x.kind !== 'review');
-  const today = d.interviews.filter((s) => new Date(s.start).toDateString() === new Date().toDateString());
+  const today = d.interviews.filter((s) => new Date(s.start.replace(' ', 'T') + 'Z').toDateString() === new Date().toDateString());
   const max = Math.max(1, ...d.chart.map((c) => c.count));
   const total14 = d.chart.reduce((a, c) => a + c.count, 0);
 
@@ -79,7 +89,7 @@ export default function EmployerDashboard() {
       </div>
 
       {/* Next up: a stack of the Vesumes waiting, with the deck's own buttons */}
-      <div className="section-head"><h3>{top ? t('dash_next_up') : t('dash_all_caught_up')}</h3>
+      <div className="section-head"><h3>{top ? t('dash_next_up') : t(others.length ? 'dash_no_new' : 'dash_all_caught_up')}</h3>
         {d.stats.to_review > 0 && <Link className="link" to={deckLink}>{t('dash_swipe_all').replace('{n}', String(d.stats.to_review))}</Link>}
       </div>
       {top ? (
@@ -118,13 +128,28 @@ export default function EmployerDashboard() {
         </Link>
       )}
 
+      {others.length > 0 && <h4 className="section-label">{t('to_do')}</h4>}
+      {others.map((x) => {
+        const TodoIcon = TODO_ICON[x.kind];
+        return (
+        <Link key={x.kind + x.job_id} to={todoLink(x)} className={'todo-card ' + (x.kind === 'answers' || x.kind === 'filled' ? 'interview' : 'book')}>
+          <span className="todo-icon"><TodoIcon size={22} /></span>
+          <span className="row-main">
+            <span className="row-title">{t(('dash_todo_' + x.kind) as Key).replace('{n}', String(x.count))}</span>
+            <span className="row-sub">{x.job}</span>
+          </span>
+          <ChevronRight size={20} className="chev" />
+        </Link>
+        );
+      })}
+
       {today.length > 0 && (
         <>
           <div className="section-head"><h3>{t('dash_today')}</h3><Link className="link" to="/employer/calendar">{t('see_all')}</Link></div>
           <div className="today-strip">
             {today.map((s) => (
               <Link key={s.id} className="today-chip" to={`/messages/${s.applicant_id}`}>
-                <span className="today-time">{new Date(s.start).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="today-time">{localTime(s.start, lang, { hour: '2-digit', minute: '2-digit' })}</span>
                 <span className="today-who">{s.candidate}</span>
                 <span className="today-job">{s.job}</span>
               </Link>
@@ -173,7 +198,7 @@ export default function EmployerDashboard() {
           return (
             <Link key={j.id} className={'job-tile s-' + j.state} to={j.state === 'draft' ? `/employer/jobs/${j.id}/chat` : `/employer/jobs/${j.id}/pipeline`}>
               <span className="job-tile-cover" style={j.cover ? { backgroundImage: `url(${serverUrl(j.cover)})` } : undefined}>
-                <span className={'job-tile-state ' + j.state}>{j.state === 'published' ? t('job_open') : j.state === 'draft' ? t('job_draft') : t('job_closed_tag')}</span>
+                <span className={'job-tile-state ' + j.state}>{jobStateText(j.state)}</span>
                 {!!j.new_today && <span className="job-tile-new">{t('new_today_n').replace('{n}', String(j.new_today))}</span>}
               </span>
               <span className="job-tile-body">
@@ -194,18 +219,6 @@ export default function EmployerDashboard() {
           <span className="job-tile-title">{t('dash_post_cta')}</span>
         </Link>
       </div>
-
-      {others.length > 0 && <h4 className="section-label">{t('to_do')}</h4>}
-      {others.map((x) => (
-        <Link key={x.kind + x.job_id} to={todoLink(x)} className={'todo-card ' + (x.kind === 'answers' ? 'interview' : 'book')}>
-          <span className="todo-icon">{x.kind === 'answers' ? <Video size={22} /> : <FileEdit size={22} />}</span>
-          <span className="row-main">
-            <span className="row-title">{t(('dash_todo_' + x.kind) as Key).replace('{n}', String(x.count))}</span>
-            <span className="row-sub">{x.job}</span>
-          </span>
-          <ChevronRight size={20} className="chev" />
-        </Link>
-      ))}
 
       {d.interviews.length > today.length && (
         <>

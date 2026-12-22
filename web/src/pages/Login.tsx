@@ -51,6 +51,8 @@ export default function Login() {
   const done = async () => {
     const me = await refresh();
     if (next) return nav(next, { replace: true });
+    // chose "I'm hiring" with a phone that so far only looked for jobs
+    if (params.get('as') === 'employer' && me?.role === 'candidate') return nav('/employer', { replace: true });
     if (me?.role === 'employer') return nav('/employer', { replace: true });
     nav(me?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });
   };

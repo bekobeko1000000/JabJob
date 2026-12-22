@@ -27,10 +27,11 @@ class JabjobSwipe(models.Model):
     def do_swipe(self, job, candidate, direction, user):
         if direction not in ('right', 'left', 'invite'):
             raise UserError('Swipe right or left.')
-        if job.jabjob_state != 'published':
-            raise UserError('Publish the job before reviewing candidates.')
         Applicant = self.env['hr.applicant'].with_context(active_test=False)
         applicant = Applicant.search([('job_id', '=', job.id), ('jabjob_candidate_id', '=', candidate.id)], limit=1)
+        # A closed job takes no new people, but those who applied in time can still be reviewed
+        if job.jabjob_state != 'published' and not (job.jabjob_state == 'closed' and applicant):
+            raise UserError('Publish the job before reviewing candidates.')
         vals = {'job_id': job.id, 'candidate_id': candidate.id, 'user_id': user.id, 'direction': direction}
         if applicant:
             vals.update(applicant_id=applicant.id, prev_stage_id=applicant.stage_id.id,
@@ -48,7 +49,7 @@ class JabjobSwipe(models.Model):
                 vals.update(applicant_id=applicant.id, created_applicant=True)
             applicant.jabjob_shortlist()
         elif applicant and applicant.active:
-            applicant.jabjob_reject()
+            applicant.with_context(jabjob_delay_reject=True).jabjob_reject()
         swipe = self.create(vals)
         return swipe, applicant
 
@@ -59,6 +60,10 @@ class JabjobSwipe(models.Model):
         if not swipe:
             raise UserError('Nothing to undo.')
         app = swipe.applicant_id.with_context(active_test=False)
+        if app:
+            before_next_step = {'right': ('shortlisted', 'answers_sent'), 'left': ('not_selected',)}
+            if app.jabjob_status not in before_next_step.get(swipe.direction, ()):
+                raise UserError(f'{app.partner_name} has already moved on, so this swipe cannot be undone.')
         if swipe.invite_id:
             swipe.invite_id.filtered(lambda i: i.state == 'open').unlink()
         if swipe.created_applicant and app:
@@ -70,6 +75,8 @@ class JabjobSwipe(models.Model):
                 'swipe': False,
                 'refuse_reason_id': False if swipe.prev_active else app.refuse_reason_id.id,
                 'refuse_date': False if swipe.prev_active else app.refuse_date,
+                'not_selected_reason': False if swipe.prev_active else app.not_selected_reason,
+                'reject_notify_at': False,
             })
         swipe.undone = True
         return swipe
@@ -94,15 +101,20 @@ class JabjobSwipe(models.Model):
         unfinished = applied.filtered(lambda a: a.jabjob_screening_open()).jabjob_candidate_id
         screened = applied.filtered(lambda a: a.jabjob_screening and a.answers_date).jabjob_candidate_id
         applied = applied.jabjob_candidate_id
+        if job.jabjob_state != 'published':
+            pool = Candidate.browse()  # closed: only the people who applied in time
         from .talent import talent_filter_domain
         extra = talent_filter_domain((filters or {}).get('extra') or {})
         people = (pool | applied) - unfinished
         if extra:
             people = Candidate.with_context(active_test=False).search(extra + [('id', 'in', people.ids)])
         filters = matching.normalise_filters(job, filters or {})
+        # People who applied are always shown, unless the employer changed a filter by hand
+        chosen = matching.chosen_filters(job, filters)
         rows = []
         for cand in people:
-            if cand not in screened and not matching.passes_filters(cand, job, filters):
+            if cand not in screened and not matching.passes_filters(
+                    cand, job, chosen if cand in applied else filters):
                 continue
             score, reasons = matching.score(cand, job)
             rows.append((cand in applied, score, cand, reasons))
