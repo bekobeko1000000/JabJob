@@ -49,6 +49,15 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   return data as T;
 }
 
+/** Token of the emailed invitation (?inv=...) that brought someone to a job link. Kept until they
+ *  apply, because signing up and recording happen on other pages. */
+export function cvInvite(jobToken: string): string | undefined {
+  const key = 'jj-inv-' + jobToken;
+  const inv = new URLSearchParams(location.search).get('inv');
+  if (inv && location.pathname === `/j/${jobToken}`) localStorage.setItem(key, inv);
+  return localStorage.getItem(key) || undefined;
+}
+
 /** Report a crash in the app to the server log (and Sentry, when the server has it on).
  *  Each message once per page load, at most 5. */
 const reported = new Set<string>();

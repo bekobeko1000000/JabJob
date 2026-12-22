@@ -492,6 +492,8 @@ class JabjobCandidateApi(http.Controller):
             raise ApiError('You already applied to this job.')
         if screening:
             app.jabjob_start_screening(vesume)
+            request.env['jabjob.cv.invite'].sudo().by_token(data.get('cv_invite')).filtered(
+                lambda i: i.job_id == job and not i.applicant_id).applicant_id = app
         if before:
             return {'application': app.to_api_candidate(), 'super_left': cand.super_applies_left()}
         invite = request.env['jabjob.job.invite'].sudo().search(

@@ -26,3 +26,4 @@ from . import tinder
 from . import privacy
 from . import viral
 from . import interview
+from . import cv_invite

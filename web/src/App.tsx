@@ -44,6 +44,7 @@ import Interested from './pages/candidate/Interested';
 import { PageSkeleton } from './components/ui';
 import InterviewRoom from './pages/employer/InterviewRoom';
 import InterviewJoin from './pages/public/InterviewJoin';
+import StopInvites from './pages/public/StopInvites';
 import InterviewReport from './pages/public/InterviewReport';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/card/:slug" element={<SkillCard />} />
         <Route path="/c/:slug" element={<CompanyPage />} />
         <Route path="/i/:token" element={<InterviewJoin />} />
+        <Route path="/stop/:token" element={<StopInvites />} />
         <Route path="/r/interview/:token" element={<InterviewReport />} />
 
         <Route path="/me" element={<Guard role="candidate"><CandidateHome /></Guard>} />

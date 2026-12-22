@@ -172,6 +172,8 @@ class JabjobPublicApi(http.Controller):
         # Screening link: the Vesume, then these questions, in one sitting
         data['screening'] = screening
         data['question_count'] = len(job.question_ids) if screening else 0
+        request.env['jabjob.cv.invite'].sudo().by_token(request.httprequest.args.get('inv')).filtered(
+            lambda i: i.job_id == job).mark_opened()
         if current_role() == 'candidate':
             app = request.env['hr.applicant'].sudo().with_context(active_test=False).search(
                 [('jabjob_candidate_id.user_id', '=', request.env.user.id), ('job_id', '=', job.id)], limit=1)
