@@ -140,7 +140,7 @@ async function record(page, seconds) {
   await emp.click('button:has-text("Publish job")');
   await emp.waitForSelector('text=Share kit');
   await shot(emp, '07-employer-job-share-kit');
-  const shareLink = await emp.inputValue('.card:has-text("Share kit") input');
+  const shareLink = await emp.inputValue('.share-kit input');
 
   // Candidate finds the job in the app's Jobs tab and applies with one tap
   await cand.goto(`${BASE}/jobs`);
@@ -229,6 +229,7 @@ async function record(page, seconds) {
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 900 });
   await emp.goto(emp.url().replace(/\/shortlist.*/, ''));
   const jobPathSaved = new URL(emp.url()).pathname;
+  await emp.click('.segmented button:has-text("Interview times")');
   await emp.fill('.slot-form input[type=datetime-local]', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 16));
   await emp.fill('.slot-form input[placeholder]', 'Hotel lobby, Dubai Marina');
   await emp.click('button:has-text("Add slot")');
@@ -250,7 +251,7 @@ async function record(page, seconds) {
   // Chat: the employer writes from the shortlist, the candidate answers from Messages
   await emp.reload();
   await emp.click('.tab:has-text("Round 2")');
-  await emp.click('.applicant a:has-text("Message")');
+  await emp.click('.applicant a[aria-label="Message"]');
   await emp.waitForSelector('.chat-compose');
   await emp.click('.quick-replies .chip >> nth=1');
   await emp.waitForSelector('.bubble.mine:not(.pending)');
@@ -469,6 +470,7 @@ async function record(page, seconds) {
   // Employer: full job details, benefits, workplace
   if (jobPathR) {
     await emp.goto(`${BASE}${jobPathR}`);
+    await emp.click('.segmented button:has-text("Job details")');
     await emp.click('button:has-text("Edit details")');
     await emp.locator('.job-details-form label:has-text("Workplace") select').selectOption('hybrid');
     await emp.locator('.job-details-form label:has-text("Career level") select').selectOption('entry');
@@ -495,7 +497,7 @@ async function record(page, seconds) {
     await emp.click('.scorecard-form button:has-text("Save")');
     await emp.waitForSelector('.scorecard:has-text("★ 4")');
     await shot(emp, '36-shortlist-labels-scorecard');
-    await emp.click('button:has-text("Filters")');
+    await emp.click('button[aria-label="Filters"]');
     await emp.waitForSelector('.sheet');
     await emp.waitForTimeout(500);
     await shot(emp, '37-applicant-filters');

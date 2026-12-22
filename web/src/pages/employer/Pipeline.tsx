@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRightLeft, ChevronLeft, Layers, MessageCircle, SlidersHorizontal, Star } from 'lucide-react';
+import { ArrowRightLeft, Layers, MessageCircle, SlidersHorizontal, Star } from 'lucide-react';
 import { api, ApiError, serverUrl, type EmployerApplicant, type Label as JLabel } from '../../api';
 import { useAuth } from '../../auth';
 import { activeCount, CandidateFilterFields, Sheet, toParams, type FilterValues } from '../../components/Filters';
@@ -66,16 +66,15 @@ export default function Pipeline() {
   const colName = (k: string) => t(('col_' + k) as Key);
   return (
     <div className="page pipeline-page">
-      <div className="page-head">
-        <Link to={`/employer/jobs/${b.job.id}`} className="icon-btn" aria-label={t('back')}><ChevronLeft size={22} className="flip-rtl" /></Link>
-        <div className="row-main">
+      <div className="screen-head">
+        <div>
           <h1 className="page-title">{t('pipeline')}</h1>
-          <div className="muted small">{b.job.title}</div>
+          <div className="screen-sub">{b.job.title}</div>
         </div>
-        <button className={'btn small-btn' + (activeCount(f) ? ' soft' : '')} onClick={() => setSheet(true)}>
-          <SlidersHorizontal size={15} /> {activeCount(f) || ''}
-        </button>
-        <Link className="btn small-btn" to={`/employer/jobs/${b.job.id}/deck`}><Layers size={15} /> {t('review')}</Link>
+        <div className="screen-actions">
+          <button className={'btn icon-only' + (activeCount(f) ? ' primary' : '')} onClick={() => setSheet(true)} aria-label={t('filters')} title={t('filters')}><SlidersHorizontal size={18} /></button>
+          <Link className="btn icon-only" to={`/employer/jobs/${b.job.id}/deck`} aria-label={t('review')} title={t('review')}><Layers size={18} /></Link>
+        </div>
       </div>
       {catalog && (
         <Sheet open={sheet} title={t('filters')} onClose={() => setSheet(false)} onReset={() => setF({})}>
@@ -113,9 +112,9 @@ export default function Pipeline() {
                     <strong>{card.name}</strong>
                     {card.headline && <span className="muted small one-line">{card.headline}</span>}
                   </div>
+                  {card.match_score > 0 && <span className="tag good">{card.match_score}%</span>}
                 </div>
                 <div className="board-card-meta">
-                  {card.match_score > 0 && <span className="match-pill high">{card.match_score}%</span>}
                   {card.rating > 0 && <span className="stars-mini"><Star size={13} fill="currentColor" /> {card.rating}</span>}
                   {card.screening_open && <span className="tag warn">{t('screen_tag')}</span>}
                   {card.questions_expired && <span className="tag warn">{t('time_over')}</span>}

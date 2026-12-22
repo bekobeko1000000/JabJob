@@ -23,6 +23,7 @@ import '@fontsource/noto-naskh-arabic/600.css';
 import './styles.css';
 import './ui.css';
 import './studio.css';
+import './design.css';
 
 applySavedTheme();
 // Referral links (?ref=CODE): remember who invited this person until they sign up

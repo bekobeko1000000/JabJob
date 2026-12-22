@@ -92,17 +92,15 @@ export default function FindJobs() {
             {(['today', 'remote', 'few', ...(isCand ? ['near'] : [])] as string[]).map((k) => (
               <button key={k} className={'chip' + (quick.has(k) ? ' on' : '')} onClick={() => toggleQuick(k)}>{t(('quick_' + k) as Key)}</button>
             ))}
+            {isCand && (
+              <button className="chip alert-btn" onClick={makeAlert} disabled={alertBusy}><BellPlus size={14} /> {t('alert_me')}</button>
+            )}
           </div>
           {catalog && (
             <Sheet open={sheet} title={t('filters')} count={jobs ? total : undefined} onClose={() => setSheet(false)}
               onReset={() => setF({ quick: f.quick })}>
               <JobFilterFields f={f} set={setOne} catalog={catalog} />
             </Sheet>
-          )}
-          {isCand && (
-            <button className="btn soft small-btn alert-btn" onClick={makeAlert} disabled={alertBusy}>
-              <BellPlus size={16} /> {t('alert_me')}
-            </button>
           )}
         </>
       )}

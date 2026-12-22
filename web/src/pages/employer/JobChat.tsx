@@ -1,5 +1,6 @@
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, track, type Job } from '../../api';
 import { useI18n, tr } from '../../i18n';
@@ -63,6 +64,7 @@ export default function JobChat() {
     }
   };
 
+  const canPublish = !!job && ready && job.state === 'draft';
   return (
     <div className="page chat-page">
       <div className="chat">
@@ -85,9 +87,7 @@ export default function JobChat() {
         </form>
         <ErrorNote error={error} />
         {/* Right under the chat: on a phone the job card below is several screens long */}
-        {job && ready && job.state === 'draft' && (
-          <button className="btn primary block big" disabled={busy} onClick={publish}>✓ {t('publish_job')}</button>
-        )}
+        {canPublish && <button className="btn primary block big" disabled={busy} onClick={publish}><Check size={18} /> {t('publish_job')}</button>}
       </div>
       <aside>
         {job ? <JobCardView job={job} /> : <div className="card muted">{tr('card_appears')}</div>}

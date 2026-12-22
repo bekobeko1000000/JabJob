@@ -120,11 +120,13 @@ const mails = async () => (await (await fetch(`${MAIL}/api/v1/messages?limit=200
     await cand.click('button:has-text("Send answers")');
     await cand.waitForSelector('.s-sent');
     await emp.goto(BASE + jobPath);
+    await emp.click('.segmented button >> nth=0');   // Share kit
     await emp.waitForSelector('.cv-list li:has-text("Mona Ali") .tag:text-is("Answered")');
     await shot(emp, '08-employer-answered', '.cv-invites');
 
     await emp.evaluate(() => localStorage.setItem('jj_lang', 'ar'));
     await emp.reload();
+    await emp.click('.segmented button >> nth=0');   // Share kit
     await emp.waitForSelector('.cv-invites');
     await shot(emp, '09-employer-ar', '.cv-invites');
     await emp.evaluate(() => localStorage.setItem('jj_lang', 'en'));
@@ -134,6 +136,7 @@ const mails = async () => (await (await fetch(`${MAIL}/api/v1/messages?limit=200
     await page.click('button:has-text("Do not contact me again")');
     await page.waitForSelector('text=You will not get more');
     await emp.reload();
+    await emp.click('.segmented button >> nth=0');   // Share kit
     await emp.waitForSelector('.cv-list .tag:text-is("Asked not to be contacted")');
   } catch (e) {
     errors.push(e.message);

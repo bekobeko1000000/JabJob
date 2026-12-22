@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft, Clock, UserPlus, X } from 'lucide-react';
+import { Clock, UserPlus, X } from 'lucide-react';
 import { api, ApiError, serverUrl } from '../../api';
 import { useI18n, type Key } from '../../i18n';
 import { Avatar, PageSkeleton, useToast } from '../../components/ui';
@@ -40,7 +39,6 @@ export default function Team() {
   return (
     <div className="page team-page">
       <div className="page-head">
-        <Link to="/employer/company" className="icon-btn" aria-label={t('back')}><ChevronLeft size={22} className="flip-rtl" /></Link>
         <h1 className="page-title">{t('hiring_team')}</h1>
       </div>
       <p className="muted">{t('team_roles_note')}</p>
