@@ -36,6 +36,7 @@ System parameters `jabjob.retention.<key>` (days) override the defaults:
 | inactive_account_days | 730 | account unused this long is deleted; warned by WhatsApp/SMS 30 days before |
 | reply_video_days | 365 | video answers deleted this long after the job closed |
 | otp_days | 7 | sign-in codes and requesting IP |
+| cv_invite_days | 90 | name and email of people invited from an employer's CVs (7 days when never sent) |
 | message_log_days | 180 | copies of WhatsApp/SMS messages |
 | event_days | 400 | analytics events |
 | consent_after_account_days | 1825 | consent and request records after the account ends |

@@ -232,6 +232,7 @@ RETENTION_DEFAULTS = {
     'inactive_account_days': 730,   # no sign-in or app use for 2 years: account deleted (warned 30 days before)
     'reply_video_days': 365,        # video answers: deleted 1 year after the job closed
     'otp_days': 7,                  # sign-in codes and the IP that asked for them
+    'cv_invite_days': 90,           # name and email of people invited from an employer's CVs
     'message_log_days': 180,        # copies of WhatsApp/SMS messages sent
     'event_days': 400,              # app analytics events
     'consent_after_account_days': 1825,  # consent and request records kept 5 years after an account ends
@@ -252,7 +253,7 @@ class JabjobRetention(models.AbstractModel):
     @api.model
     def _cron_run(self, commit=True):
         done = {}
-        for step in ('_clean_otp', '_clean_message_log', '_clean_events', '_clean_reply_videos',
+        for step in ('_clean_otp', '_clean_message_log', '_clean_events', '_clean_reply_videos', '_clean_cv_invites',
                      '_clean_inactive_accounts', '_clean_old_records'):
             try:
                 with self.env.cr.savepoint():
@@ -283,6 +284,9 @@ class JabjobRetention(models.AbstractModel):
     def _clean_events(self):
         self.env['jabjob.event'].sudo()._gc_old_events(days=self._days('event_days'))
         return True
+
+    def _clean_cv_invites(self):
+        return self.env['jabjob.cv.invite'].sudo().clean_old(self._days('cv_invite_days'))
 
     def _clean_reply_videos(self):
         """Video answers and interview recordings live only as long as the hiring they were for (plus a year)."""

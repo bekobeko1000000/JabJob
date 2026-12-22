@@ -1,7 +1,7 @@
 import { Banknote, Briefcase, Building, CalendarX, Clock, Flame, GraduationCap, Gift, Languages, MapPin, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, linkSource, track, type Job, type Video } from '../api';
+import { api, ApiError, cvInvite, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n, tr } from '../i18n';
 import ReportButton from '../components/ReportButton';
@@ -20,7 +20,8 @@ export default function JobLink() {
   const [justApplied, setDone] = useState(false);
 
   useEffect(() => {
-    api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
+    const inv = cvInvite(token || '');
+    api<{ job: Job }>(`/public/jobs/${token}` + (inv ? `?inv=${encodeURIComponent(inv)}` : '')).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
     if (token) track('job_link_view', { job_token: token, source: linkSource() });
   }, [token]);
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function JobLink() {
   const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
   const apply = async () => {
     try {
-      await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id });
+      await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id, cv_invite: cvInvite(token || '') });
       setDone(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : tr('could_not_apply'));

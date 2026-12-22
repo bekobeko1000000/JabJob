@@ -23,3 +23,4 @@ from . import test_privacy
 from . import test_viral
 from . import test_interview
 from . import test_screening
+from . import test_cv_invite
