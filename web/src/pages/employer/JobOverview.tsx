@@ -1,4 +1,6 @@
-import { Columns3, Copy, Layers, PencilLine, Star } from 'lucide-react';
+import { Columns3, Copy, Layers, PencilLine, Sparkles, Star } from 'lucide-react';
+import ScreeningLink from '../../components/ScreeningLink';
+import { htmlToText } from '../../text';
 import { shareOrigin } from '../../native';
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +31,7 @@ export default function JobOverview() {
   const [prompt, setPrompt] = useState('');
   const [slot, setSlot] = useState({ start: '', duration_minutes: 30, mode: 'in_person', location: '' });
   const [error, setError] = useState('');
+  const [writing, setWriting] = useState(false);
   const qrRef = useRef<HTMLCanvasElement>(null);
 
   const load = () => api<{ job: Job }>(`/employer/jobs/${id}`).then((o) => {
@@ -53,6 +56,17 @@ export default function JobOverview() {
       nav(`/employer/jobs/${out.job.id}/chat`);
     } catch (e: any) {
       setError(e.message);
+    }
+  };
+
+  const writeDescription = async () => {
+    setWriting(true);
+    try {
+      setJob((await api<{ job: Job }>(`/employer/jobs/${job.id}/description`, {})).job);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setWriting(false);
     }
   };
 
@@ -206,6 +220,11 @@ export default function JobOverview() {
           ) : (
             <>
               <JobCardView job={job} />
+              {!htmlToText(job.description) && (
+                <button className="btn block soft" disabled={writing} onClick={writeDescription}>
+                  <Sparkles size={15} className="ico" /> {writing ? t('writing_jd') : t('write_jd')}
+                </button>
+              )}
               <div className="row">
                 <button className="link" onClick={() => setDetails(true)}><PencilLine size={14} /> {t('edit_details')}</button>
                 <button className="link" onClick={() => setEditing(true)}>{tr('edit_prompt')}</button>
@@ -232,6 +251,7 @@ export default function JobOverview() {
               </div>
             </div>
           </div>
+          {job.state === 'published' && <ScreeningLink job={job} />}
           <JobVideoCard job={job} onChange={setJob} />
           {job.state === 'published' && <Recommended jobId={job.id} />}
           <div className="card">

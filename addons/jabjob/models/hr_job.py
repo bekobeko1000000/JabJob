@@ -2,6 +2,7 @@ import secrets
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import html2plaintext, plaintext2html
 
 from .catalog import (AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, GENDER, LANGUAGE_LEVELS,
                       PAY_PERIOD, WORKPLACE)
@@ -62,12 +63,54 @@ class HrJob(models.Model):
     casting_age_max = fields.Integer('Playing age to')
 
     share_token = fields.Char(default=lambda s: secrets.token_urlsafe(9), copy=False, index=True)
+    screen_token = fields.Char('Screening link token', copy=False, index=True,
+                               help='Second link of the job: the Vesume and the video questions in one sitting.')
+    description_auto = fields.Text(help='The description as JabJob last wrote it. While the description still says '
+                                        'this, the job chat may refresh it; an employer\'s own text is never replaced.')
     chat_message_ids = fields.One2many('jabjob.chat.message', 'job_id', string='Job chat')
     slot_ids = fields.One2many('jabjob.slot', 'job_id', string='Round 2 slots')
     jabjob_published_date = fields.Datetime('First published', copy=False, index=True)
     swipe_ids = fields.One2many('jabjob.swipe', 'job_id', string='Swipes')
 
     _share_token_uniq = models.Constraint('unique(share_token)', 'Share link must be unique.')
+    _screen_token_uniq = models.Constraint('unique(screen_token)', 'Screening link must be unique.')
+
+    def jabjob_ensure_screen_token(self):
+        for job in self.filtered(lambda j: not j.screen_token):
+            job.screen_token = secrets.token_urlsafe(9)
+        return self[:1].screen_token
+
+    @api.model
+    def jabjob_by_token(self, token):
+        """The job behind a /j/<token> link, and whether it is the screening link."""
+        token = str(token or '')
+        if not token:
+            return self.browse(), False
+        job = self.search([('share_token', '=', token)], limit=1)
+        if job:
+            return job, False
+        job = self.search([('screen_token', '=', token)], limit=1)
+        return job, bool(job.question_ids)
+
+    @staticmethod
+    def _plain(html):
+        return ' '.join(html2plaintext(html or '').split())
+
+    def jabjob_set_description(self, text):
+        """Save a description JabJob wrote, unless the employer has written their own."""
+        self.ensure_one()
+        text = (text or '').strip()[:4000]
+        current = self._plain(self.description)
+        if not text or (current and current != self._plain(self.description_auto)):
+            return False
+        html = plaintext2html(text)
+        self.write({'description': html, 'description_auto': html})
+        return True
+
+    def jabjob_write_description(self, use_ai=True):
+        from ..services import ai
+        for job in self:
+            job.jabjob_set_description(ai.write_description(self.env, job, use_ai=use_ai))
 
     def casting_filters_active(self):
         self.ensure_one()
@@ -88,6 +131,8 @@ class HrJob(models.Model):
                                     'from the Company tab. Your job goes live as soon as we check it.')
                 job.jabjob_state = 'pending'
                 continue
+            if not job._plain(job.description):
+                job.jabjob_write_description()
             vals = {'jabjob_state': 'published'}
             if 'is_published' in job._fields:
                 vals['is_published'] = True

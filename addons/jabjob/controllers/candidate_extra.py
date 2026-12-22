@@ -34,7 +34,7 @@ class JabjobCandidateExtraApi(http.Controller):
         apps = cand.applicant_ids.with_context(active_test=False)
         # Next things to do, most urgent first
         todo = []
-        for app in apps.filtered(lambda a: a.jabjob_status == 'answer_questions'):
+        for app in apps.filtered(lambda a: a.jabjob_can_answer()):
             todo.append({'kind': 'answer', 'applicant_id': app.id, 'job': app.job_id.name,
                          'employer': app.job_id.employer_id.name,
                          'deadline': fields.Datetime.to_string(app.questions_deadline) if app.questions_deadline else None})

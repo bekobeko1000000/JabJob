@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { label, useI18n, tr } from '../i18n';
+import { htmlToText } from '../text';
 import ReportButton from '../components/ReportButton';
 import { ago, PageSkeleton } from '../components/ui';
 import VideoPlayer from '../components/VideoPlayer';
@@ -32,7 +33,9 @@ export default function JobLink() {
 
   if (error) return <div className="card narrow error">{error}</div>;
   if (!job) return <PageSkeleton />;
-  const done = justApplied || (!!job.applied && me?.role === 'candidate');
+  // Screening link: the questions come right after the Vesume. Someone who stopped halfway goes on from there.
+  const pending = me?.role === 'candidate' ? job.answer_application : null;
+  const done = !pending && (justApplied || (!!job.applied && me?.role === 'candidate'));
 
   const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
   const apply = async () => {
@@ -44,6 +47,9 @@ export default function JobLink() {
     }
   };
   const here = `/j/${token}`;
+  const about = htmlToText(job.description);
+  const startLabel = job.screening ? t('screen_start') : t('apply_with_video');
+  const record = `/me/vesume/new?role=${job.role?.id || ''}&job=${token}`;
 
   return (
     <div className="card narrow job-link">
@@ -76,7 +82,7 @@ export default function JobLink() {
         {job.close_date && <span><CalendarX size={15} className="ico" /> {t('apply_by')} {job.close_date}</span>}
       </div>
       {job.category && <div className="muted small">{job.category.name}{job.role ? ' · ' + job.role.name : ''}</div>}
-      {job.description && job.description.replace(/<[^>]+>/g, " ").trim() && <p className="job-desc">{job.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}</p>}
+      {about && <section><h4>{t('about_job')}</h4><p className="job-desc" dir="auto">{about}</p></section>}
       {job.requirements && job.requirements.length > 0 && (
         <section><h4>{t('requirements')}</h4><ul className="ticks">{job.requirements.map((r) => <li key={r}>{r}</li>)}</ul></section>
       )}
@@ -92,6 +98,16 @@ export default function JobLink() {
           {job.vesume_prompt}
         </div>
       )}
+      {job.screening && job.open && !done && (
+        <div className="card soft-card">
+          <strong>{t('screen_steps_title')}</strong>
+          <ol className="small">
+            <li>{t('screen_step_vesume')}</li>
+            <li>{t('screen_step_questions').replace('{n}', String(job.question_count || 0))}</li>
+          </ol>
+          <p className="small muted">{t('screen_steps_note')}</p>
+        </div>
+      )}
       {!job.open && <p className="error">{tr('job_closed')}</p>}
       {job.open && done && (
         <p className="success">
@@ -100,7 +116,7 @@ export default function JobLink() {
       )}
       {job.open && !done && !me && (
         <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
-          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
+          <VideoIcon size={15} className="ico" /> {startLabel}
         </button>
       )}
       {job.open && !done && me?.role === 'employer' && (
@@ -110,19 +126,25 @@ export default function JobLink() {
           await api('/auth/role', { role: 'candidate' });
           await refresh();
         }}>
-          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
+          <VideoIcon size={15} className="ico" /> {startLabel}
         </button>
       )}
-      {job.open && !done && me?.role === 'candidate' && (
-        forRole ? (
+      {pending && (
+        <button className="btn primary block big" onClick={() => nav(`/me/applications/${pending}/answer`)}>
+          <VideoIcon size={15} className="ico" /> {t('screen_continue')}
+        </button>
+      )}
+      {job.open && !done && !pending && me?.role === 'candidate' && (
+        // A screening link always asks for a new Vesume about this job
+        forRole && !job.screening ? (
           <>
             <p className="muted small">{t('apply_with_vesume')}: {forRole.role?.name}</p>
             <button className="btn primary block big" onClick={apply}>{t('apply_with_video')}</button>
-            <Link className="link" to={`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`}>{tr('record_for_job')}</Link>
+            <Link className="link" to={record}>{tr('record_for_job')}</Link>
           </>
         ) : (
-          <button className="btn primary block big" onClick={() => { track('apply_start', { job_token: token }); nav(`/me/vesume/new?role=${job.role?.id || ''}&job=${token}`); }}>
-            <VideoIcon size={15} className="ico" /> {t('record_vesume')}
+          <button className="btn primary block big" onClick={() => { track('apply_start', { job_token: token }); nav(record); }}>
+            <VideoIcon size={15} className="ico" /> {job.screening ? startLabel : t('record_vesume')}
           </button>
         )
       )}

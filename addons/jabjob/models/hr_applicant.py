@@ -44,6 +44,10 @@ class HrApplicant(models.Model):
     match_score = fields.Integer(help='How well tags match the job filters, 0-100. Used for ranking only.')
     swipe = fields.Selection([('right', 'Shortlisted'), ('left', 'Rejected')], index=True)
     swipe_date = fields.Datetime()
+    jabjob_screening = fields.Boolean(
+        'Came by the screening link', copy=False,
+        help='The candidate records the Vesume and answers the job\'s questions in one sitting, before any '
+             'shortlisting. Kept out of the deck until every answer is sent.')
     questions_sent_date = fields.Datetime()
     questions_deadline = fields.Datetime()
     answers_date = fields.Datetime()
@@ -138,7 +142,9 @@ class HrApplicant(models.Model):
         """Shortlist, and tell the candidate (once)."""
         for app in self:
             first = app.swipe != 'right'
-            app.write({'stage_id': self._jj_stage('shortlisted').id, 'swipe': 'right',
+            # screening link: the answers are already here, so go straight to "compare answers"
+            answered = app.jabjob_screening and app.answers_date
+            app.write({'stage_id': self._jj_stage('answered' if answered else 'shortlisted').id, 'swipe': 'right',
                        'swipe_date': fields.Datetime.now()})
             if first and not self.env.context.get('jabjob_quiet_shortlist'):
                 lang = texts.lang_of(app.partner_id)
@@ -175,6 +181,25 @@ class HrApplicant(models.Model):
                            or texts.text('employer_fallback', lang)),
                 applicant=app)
 
+    def jabjob_screening_open(self):
+        """Came by the screening link and has not sent the answers yet."""
+        self.ensure_one()
+        return bool(self.jabjob_screening and not self.answers_date and self.job_id.question_ids
+                    and self.jabjob_status in ('sent', 'shortlisted'))
+
+    def jabjob_can_answer(self):
+        self.ensure_one()
+        return self.jabjob_status == 'answer_questions' or self.jabjob_screening_open()
+
+    def jabjob_start_screening(self, vesume=None):
+        """Opened from the screening link: the questions follow the Vesume right away."""
+        for app in self:
+            if app.answers_date or app.jabjob_status not in ('sent', 'shortlisted'):
+                continue
+            app.jabjob_screening = True
+            if vesume:
+                app.vesume_id = vesume
+
     def jabjob_missing_questions(self):
         self.ensure_one()
         answered = self.reply_video_ids.filtered(
@@ -187,8 +212,17 @@ class HrApplicant(models.Model):
             pending.write({'sent_date': fields.Datetime.now()})
             if app.jabjob_missing_questions():
                 raise UserError('Please answer every question before sending.')
-            app.write({'stage_id': self._jj_stage('answered').id, 'answers_date': fields.Datetime.now()})
-            if app.job_id.employer_id:
+            # Screening link: still a new applicant for the employer to review, now with answers
+            new = app.jabjob_screening and app.jabjob_status == 'sent'
+            vals = {'answers_date': fields.Datetime.now()}
+            if not new:
+                vals['stage_id'] = self._jj_stage('answered').id
+            app.write(vals)
+            if new and app.job_id.employer_id:
+                self.env['jabjob.inbox'].post_employer(
+                    app.job_id.employer_id, 'new_applicant', link=f'/employer/jobs/{app.job_id.id}/deck',
+                    applicant=app, push=True, values={'name': app.partner_name, 'job': app.job_id.name})
+            elif app.job_id.employer_id:
                 self.env['jabjob.inbox'].post_employer(
                     app.job_id.employer_id, 'answers_in', link=f'/employer/jobs/{app.job_id.id}/shortlist',
                     applicant=app, push=True, values={'name': app.partner_name, 'job': app.job_id.name})
@@ -362,7 +396,8 @@ class HrApplicant(models.Model):
         job = self.job_id
         replies = self.reply_video_ids.filtered(lambda v: v.state != 'deleted')
         questions = []
-        if self.jabjob_status in ('answer_questions', 'answers_sent', 'round2', 'offer', 'hired'):
+        screening_open = self.jabjob_screening_open()
+        if screening_open or self.jabjob_status in ('answer_questions', 'answers_sent', 'round2', 'offer', 'hired'):
             for q in job.question_ids:
                 answer = replies.filtered(lambda v: v.question_id == q).sorted('create_date', reverse=True)[:1]
                 questions.append({'id': q.id, 'text': q.text, 'max_seconds': q.max_seconds,
@@ -383,6 +418,7 @@ class HrApplicant(models.Model):
             'offer': self._jj_offer_api(),
             'questions_deadline': fields.Datetime.to_string(self.questions_deadline) if self.questions_deadline else None,
             'questions': questions,
+            'screening_open': screening_open,
             'slots': slots,
             'booked_slot': self._jj_slot_api(),
             'timeline': self._jj_timeline(),
@@ -422,9 +458,15 @@ class HrApplicant(models.Model):
             steps = [st for st in steps if st[0] != 'interview']
         if not self.job_id.question_ids and not self.questions_sent_date:
             steps = [st for st in steps if st[0] not in ('questions', 'answers')]
+        screening = self.jabjob_screening and not self.questions_sent_date
+        if screening:  # the answers came with the application, before any shortlisting
+            steps = [st for st in steps if st[0] not in ('questions', 'answers')]
+            steps.insert(1, ('answers', self.answers_date, bool(self.answers_date)))
         # The hint under the current step says what is happening now, from the status.
         hint = {'sent': 'applied', 'shortlisted': 'shortlisted', 'answer_questions': 'questions',
                 'answers_sent': 'answers', 'round2': 'interview', 'offer': 'offer'}.get(status)
+        if self.jabjob_screening_open():
+            hint = 'questions'
         out, current_set = [], False
         for key, date, done in steps:
             state = 'done' if done else 'todo'

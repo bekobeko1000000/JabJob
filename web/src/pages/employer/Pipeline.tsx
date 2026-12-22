@@ -8,7 +8,7 @@ import { ReasonSheet } from '../../components/ApplicantTools';
 import { useI18n, type Key } from '../../i18n';
 import { Avatar, PageSkeleton, useToast } from '../../components/ui';
 
-interface Card { id: number; name: string; photo: string | null; headline: string; status: string; match_score: number; rating: number; has_answers: boolean; withdrawn?: boolean; labels?: JLabel[]; score?: number | null }
+interface Card { id: number; name: string; photo: string | null; headline: string; status: string; match_score: number; rating: number; has_answers: boolean; screening_open?: boolean; withdrawn?: boolean; labels?: JLabel[]; score?: number | null }
 interface Board { job: { id: number; title: string; state: string; has_questions: boolean; free_slots: number }; columns: { key: string; cards: Card[] }[] }
 
 // Where a card may go from each column (the same steps as the rest of the app).
@@ -109,6 +109,7 @@ export default function Pipeline() {
                 <div className="board-card-meta">
                   {card.match_score > 0 && <span className="match-pill high">{card.match_score}%</span>}
                   {card.rating > 0 && <span className="stars-mini"><Star size={13} fill="currentColor" /> {card.rating}</span>}
+                  {card.screening_open && <span className="tag warn">{t('screen_tag')}</span>}
                   {card.has_answers && <span className="tag good">{t('answers_in')}</span>}
                   {!!card.score && <span className="stars-mini"><Star size={13} /> {card.score}</span>}
                   {card.withdrawn && <span className="tag warn">{t('withdrew')}</span>}

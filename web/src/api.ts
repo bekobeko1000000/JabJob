@@ -266,7 +266,12 @@ export interface Application {
   not_selected_reason?: string | null;
   can_withdraw?: boolean;
   offer?: Offer | null;
+  /** Came by the screening link and still has questions to answer */
+  screening_open?: boolean;
 }
+
+/** Questions are waiting: sent by the employer, or the second half of a screening link. */
+export const canAnswer = (a: Application) => a.status === 'answer_questions' || !!a.screening_open;
 
 export interface Job {
   id: number;
@@ -305,6 +310,13 @@ export interface Job {
   vesume_prompt: string | false;
   share_token: string;
   share_url?: string;
+  /** Employer only: token of the screening link, and how many people started it but did not finish */
+  screen_token?: string;
+  screening_open?: number;
+  /** Opened by the screening link: Vesume and questions in one sitting */
+  screening?: boolean;
+  question_count?: number;
+  answer_application?: number | null;
   counts?: Partial<Record<CandidateStatus, number>>;
   questions?: { id: number; text: string; max_seconds: number }[];
   is_casting?: boolean;

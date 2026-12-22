@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, CalendarCheck, ChevronRight, ClipboardList, MessageCircle, Video, Eye } from 'lucide-react';
-import { api, serverUrl, type Application } from '../../api';
+import { api, canAnswer, serverUrl, type Application } from '../../api';
 import { label, useI18n, tr } from '../../i18n';
 import { Avatar, EmptyState, localTime, PageSkeleton, useToast } from '../../components/ui';
 
@@ -89,8 +89,9 @@ export default function Applications() {
                 {ORDER.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}
               </div>
             )}
-            {a.status === 'answer_questions' && (
+            {canAnswer(a) && (
               <div className="action">
+                {a.screening_open && <div className="small">{t('screen_unfinished')}</div>}
                 {a.questions_deadline && <div className="muted small">{t('deadline')}: {localTime(a.questions_deadline, document.documentElement.lang)}</div>}
                 <Link className="btn primary" to={`/me/applications/${a.id}/answer`}>
                   <Video size={17} /> {t('answer_questions')} ({a.questions.filter((q) => q.answer).length}/{a.questions.length})

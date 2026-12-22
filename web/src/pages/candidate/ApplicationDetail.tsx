@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import {
   BadgeCheck, CalendarCheck, CalendarClock, CalendarPlus, Check, CircleX, Eye, Gift, LogOut, MessageCircle, PartyPopper, Send, Star, Video,
 } from 'lucide-react';
-import { api, serverUrl, type Application } from '../../api';
+import { api, canAnswer, serverUrl, type Application } from '../../api';
 import { label, useI18n, type Key } from '../../i18n';
 import { Avatar, localTime, PageSkeleton, useToast } from '../../components/ui';
 import RateEmployer from '../../components/RateEmployer';
@@ -87,7 +87,7 @@ export default function ApplicationDetail() {
           )}
         </div>
       )}
-      {a.status === 'answer_questions' && (
+      {canAnswer(a) && (
         <Link className="btn primary block" to={`/me/applications/${a.id}/answer`}>
           <Video size={18} /> {t('answer_questions')} ({a.questions.filter((q) => q.answer).length}/{a.questions.length})
         </Link>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, ChevronRight, Languages, MessageSquareReply, Sparkles, Video } from 'lucide-react';
-import { api, type Application, type Profile } from '../../api';
+import { api, canAnswer, type Application, type Profile } from '../../api';
 import { useI18n } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
 
@@ -15,7 +15,7 @@ export default function RecordHub() {
     api<{ applications: Application[] }>('/candidate/applications').then((o) => setApps(o.applications || [])).catch(() => undefined);
   }, []);
   if (!p) return <PageSkeleton />;
-  const waiting = apps.filter((a) => a.status === 'answer_questions');
+  const waiting = apps.filter(canAnswer);
   const rows: { to: string; icon: typeof Video; tone: string; title: string; sub: string }[] = [
     ...waiting.map((a) => ({ to: `/me/applications/${a.id}/answer`, icon: MessageSquareReply, tone: 'warn', title: t('answer_questions_for').replace('{job}', a.job.title), sub: t('record_reply_sub') })),
     { to: '/me/vesume/new', icon: Video, tone: 'brand', title: t('record_vesume'), sub: t('record_vesume_sub') },

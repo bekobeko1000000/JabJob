@@ -61,6 +61,7 @@ export default function Deck() {
   const [error, setError] = useState('');
   const [reviewed, setReviewed] = useState(0);
   const [match, setMatch] = useState<Card | null>(null);
+  const [matchAnswered, setMatchAnswered] = useState(false);
   const [help, setHelp] = useState(() => !localStorage.getItem(HELP_KEY));
   const start = useRef<{ x: number; y: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -103,9 +104,12 @@ export default function Deck() {
     haptic(direction === 'invite' ? 20 : 12);
     setLeaving(direction);
     try {
-      const out = await api<{ match?: boolean }>(`/employer/jobs/${id}/swipe`, { candidate_id: current.id, direction });
+      const out = await api<{ match?: boolean; answered?: boolean }>(`/employer/jobs/${id}/swipe`, { candidate_id: current.id, direction });
       setReviewed((n) => n + 1);
-      if (out.match) setMatch(current);
+      if (out.match) {
+        setMatch(current);
+        setMatchAnswered(!!out.answered);
+      }
       setTimeout(() => {
         setCards((cs) => cs.slice(1));
         setTotal((n) => n - 1);
@@ -174,15 +178,16 @@ export default function Deck() {
     if (drag.x > 110) return swipe('right');
     if (drag.x < -110) return swipe('left');
     if (drag.y < -130 && Math.abs(drag.x) < 80) return swipe('invite');
-    if (Math.abs(drag.x) < 6 && Math.abs(drag.y) < 6 && !tapVideo.current) {
-      // tap: left or right edge steps through the stories, the middle opens the profile
+    if (Math.abs(drag.x) < 6 && Math.abs(drag.y) < 6) {
+      // tap: left or right edge steps through the stories, the middle plays the video
+      // (a tap on it) or opens the profile (a tap below it)
       const box = cardRef.current?.getBoundingClientRect();
       if (box) {
         const f = (e.clientX - box.left) / box.width;
         const rtl = document.documentElement.dir === 'rtl';
         if (f < 0.3) step(rtl ? 1 : -1);
         else if (f > 0.7) step(rtl ? -1 : 1);
-        else if (e.clientY - box.top > box.height * 0.55) setInfo(true);
+        else if (!tapVideo.current && e.clientY - box.top > box.height * 0.55) setInfo(true);
       }
     }
     setDrag({ x: 0, y: 0 });
@@ -362,7 +367,9 @@ export default function Deck() {
           left={<Avatar name={me?.company?.name || job.employer || ''} size={96} />}
           right={match.vesume?.thumb_url ? <img src={serverUrl(match.vesume.thumb_url)} alt="" className="match-face" /> : <Avatar name={match.name} size={96} />}
           text={tr('match_employer').replace('{name}', match.name)}
-          primary={{ label: tr('match_next_employer'), onClick: () => nav(`/employer/jobs/${job.id}/shortlist`) }}
+          primary={matchAnswered
+            ? { label: tr('compare'), onClick: () => nav(`/employer/jobs/${job.id}/shortlist?tab=answered`) }
+            : { label: tr('match_next_employer'), onClick: () => nav(`/employer/jobs/${job.id}/shortlist`) }}
           secondary={{ label: tr('keep_swiping'), onClick: () => setMatch(null) }}
         />
       )}
