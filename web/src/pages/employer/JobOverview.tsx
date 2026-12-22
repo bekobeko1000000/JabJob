@@ -1,5 +1,6 @@
 import { Columns3, Copy, Layers, PencilLine, Sparkles, Star } from 'lucide-react';
 import ScreeningLink from '../../components/ScreeningLink';
+import CvInvites from '../../components/CvInvites';
 import { htmlToText } from '../../text';
 import { shareOrigin } from '../../native';
 import ErrorNote from '../../components/ErrorNote';
@@ -252,6 +253,7 @@ export default function JobOverview() {
             </div>
           </div>
           {job.state === 'published' && <ScreeningLink job={job} />}
+          {job.state === 'published' && <CvInvites job={job} />}
           <JobVideoCard job={job} onChange={setJob} />
           {job.state === 'published' && <Recommended jobId={job.id} />}
           <div className="card">

@@ -94,6 +94,8 @@ def build_export(user):
             'duration_seconds': i.duration_seconds, 'agreed_to_recording': fields.Datetime.to_string(i.consent_at)
             if i.consent_at else None, 'recorded': bool(i.video_id), 'transcript': i.transcript(),
         } for i in env['jabjob.interview'].sudo().search([('applicant_id', 'in', applications.ids or [0])])]
+        data['invitations_from_your_cv'] = export_records(env['jabjob.cv.invite'].sudo().search(
+            [('applicant_id', 'in', applications.ids or [0])]), skip=('user_id', 'applicant_id'))
         for key, model in (('portfolio', 'jabjob.portfolio.item'), ('saved_jobs', 'jabjob.saved.job'),
                            ('job_alerts', 'jabjob.job.alert'), ('companies_followed', 'jabjob.follow'),
                            ('invites_to_apply', 'jabjob.job.invite'), ('employers_who_viewed_you', 'jabjob.vesume.view')):
