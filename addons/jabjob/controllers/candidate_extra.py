@@ -16,9 +16,11 @@ def _job_card(job, cand=None, saved=False, applied=False):
         data['match_score'] = matching.score(cand, job)[0]
     data['saved'] = saved
     data['applied'] = applied
+    hidden = job.confidential
     data['employer_verified'] = bool(job.employer_id.jabjob_verified)
-    data['employer_top'] = bool(job.employer_id.jabjob_top_employer)
-    data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' if job.employer_id.image_128 else None
+    data['employer_top'] = bool(job.employer_id.jabjob_top_employer) and not hidden
+    data['employer_photo'] = f'/api/jabjob/public/photo/{job.employer_id.id}' \
+        if job.employer_id.image_128 and not hidden else None
     return data
 
 
@@ -34,19 +36,22 @@ class JabjobCandidateExtraApi(http.Controller):
         apps = cand.applicant_ids.with_context(active_test=False)
         # Next things to do, most urgent first
         todo = []
+        for app in apps.filtered(lambda a: a.jabjob_status == 'offer'):
+            todo.append({'kind': 'offer', 'applicant_id': app.id, 'job': app.job_id.name,
+                         'employer': app.jabjob_employer_name()})
         for app in apps.filtered(lambda a: a.jabjob_can_answer()):
             todo.append({'kind': 'answer', 'applicant_id': app.id, 'job': app.job_id.name,
-                         'employer': app.job_id.employer_id.name,
+                         'employer': app.jabjob_employer_name(),
                          'deadline': fields.Datetime.to_string(app.questions_deadline) if app.questions_deadline else None})
         Slot = request.env['jabjob.slot'].sudo()
         for app in apps.filtered(lambda a: a.jabjob_status == 'round2'):
             slot = Slot.search([('applicant_id', '=', app.id)], limit=1)
             if slot and slot.start > now:
                 todo.append({'kind': 'interview', 'applicant_id': app.id, 'job': app.job_id.name,
-                             'employer': app.job_id.employer_id.name, 'slot': slot.to_api()})
-            elif not slot:
+                             'employer': app.jabjob_employer_name(), 'slot': slot.to_api()})
+            elif not slot and app.job_id.jabjob_free_slots():
                 todo.append({'kind': 'book', 'applicant_id': app.id, 'job': app.job_id.name,
-                             'employer': app.job_id.employer_id.name})
+                             'employer': app.jabjob_employer_name()})
         # Jobs for you: best matches among open jobs not applied to yet
         applied = apps.job_id
         Job = request.env['hr.job'].sudo()
@@ -139,7 +144,8 @@ class JabjobCandidateExtraApi(http.Controller):
     @api
     def saved(self):
         cand = require_candidate()
-        applied = set(cand.applicant_ids.with_context(active_test=False).job_id.ids)
+        applied = set(cand.applicant_ids.with_context(active_test=False).filtered(
+            lambda a: not a.withdrawn_date).job_id.ids)
         jobs = cand.saved_job_ids.job_id
         return {'jobs': [_job_card(j, cand, saved=True, applied=j.id in applied) for j in jobs
                          if j.jabjob_state == 'published' or j.id in applied]}

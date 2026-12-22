@@ -36,6 +36,16 @@ def normalise_filters(job, raw):
     return f
 
 
+def chosen_filters(job, filters):
+    """Only the filters the employer changed by hand (they differ from the job's own), plus the casting ones.
+    Used for people who applied: the job's wishes rank them but never hide them."""
+    own = normalise_filters(job, {})
+    out = {k: v for k, v in filters.items() if v != own.get(k) or k in ('gender', 'age')}
+    if 'area_id' in out or 'radius_km' in out:
+        out.update(area_id=filters.get('area_id'), radius_km=filters.get('radius_km'))
+    return out
+
+
 def passes_filters(cand, job, f):
     if f.get('strict_role') and f.get('role_id') and f['role_id'] not in cand.role_ids.ids:
         return False

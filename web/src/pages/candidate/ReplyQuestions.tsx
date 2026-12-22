@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { api, uploadVideo, type Application, type UploadInstructions, type Video } from '../../api';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { api, canAnswer, uploadVideo, type Application, type UploadInstructions, type Video } from '../../api';
 import Recorder, { type Take } from '../../components/Recorder';
 import VideoPlayer from '../../components/VideoPlayer';
 import { useI18n } from '../../i18n';
@@ -33,7 +33,9 @@ export default function ReplyQuestions() {
   }, [id]);
 
   if (!app) return <PageSkeleton />;
-  const q = app.questions[index];
+  // Sent already, too late, or the employer moved on: the application page says where things stand
+  if (!canAnswer(app) || !app.questions.length) return <Navigate to={`/me/applications/${app.id}`} replace />;
+  const q = app.questions[Math.min(index, app.questions.length - 1)];
   const allAnswered = app.questions.every((x) => x.answer);
 
   const onAccept = async (take: Take, takeCount: number) => {

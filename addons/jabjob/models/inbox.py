@@ -43,6 +43,11 @@ KINDS = {
     'referral': ('party', 'ttl_referral'),
     'interview_pack': ('video', 'ttl_interview_pack'),
     'interview_link': ('video', 'ttl_interview_link'),
+    'questions_reminder': ('clock', 'ttl_questions_reminder'),
+    'no_answers': ('clock', 'ttl_no_answers'),
+    'slots_needed': ('calendar', 'ttl_slots_needed'),
+    'job_filled': ('party', 'ttl_job_filled'),
+    'verify_rejected': ('info', 'ttl_verify_rejected'),
 }
 
 KEEP_DAYS = 180
@@ -101,7 +106,8 @@ class JabjobInbox(models.Model):
     # Hiring events worth an email to HR (the bell and push get everything).
     EMAIL_KINDS = ('answers_in', 'super_apply', 'invite_accepted',
                    'slot_booked', 'withdrawn', 'offer_accepted', 'offer_declined',
-                   'reschedule_asked', 'new_applicant', 'odoo_failed', 'verified')
+                   'reschedule_asked', 'new_applicant', 'odoo_failed', 'verified',
+                   'no_answers', 'slots_needed', 'job_filled', 'verify_rejected')
 
     def _email_alerts(self, records):
         from ..services import email as mailer

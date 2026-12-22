@@ -177,7 +177,7 @@ class JabjobPublicApi(http.Controller):
         if current_role() == 'candidate':
             app = request.env['hr.applicant'].sudo().with_context(active_test=False).search(
                 [('jabjob_candidate_id.user_id', '=', request.env.user.id), ('job_id', '=', job.id)], limit=1)
-            data['applied'] = bool(app)
+            data['applied'] = bool(app) and not app.withdrawn_date
             # still has questions to answer: the link picks up where they stopped
             data['answer_application'] = app.id if app and app.jabjob_can_answer() else None
         return {'job': data}

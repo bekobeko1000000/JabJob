@@ -97,11 +97,9 @@ class TestRicherModels(TransactionCase):
     def test_verification_gate(self):
         job = _job(self.env, self.emp_user, self.org)
         with patch.dict(os.environ, {'JABJOB_VERIFY_EMPLOYERS': '1'}):
-            with self.assertRaises(UserError):
-                job.action_jabjob_publish()
-            self.org.jabjob_verify_state = 'pending'
             job.action_jabjob_publish()
-            self.assertEqual(job.jabjob_state, 'pending')
+            self.assertEqual(job.jabjob_state, 'pending', 'ready, but not live before the company is checked')
+            self.org.jabjob_verify_state = 'pending'
             self.org.action_jabjob_verify()
             self.assertEqual(job.jabjob_state, 'published')
             self.assertTrue(self.org.jabjob_verified)
@@ -244,7 +242,7 @@ class TestRicherApi(HttpCase):
         self.assertEqual(out['job']['benefits'], ['Medical insurance', 'Meals'])
         with patch.dict(os.environ, {'JABJOB_VERIFY_EMPLOYERS': '1'}):
             status, out = self.call(f'/employer/jobs/{job.id}/publish', {})
-            self.assertEqual(status, 400, out)
+            self.assertEqual((status, out['job']['state'], out['job']['company_check']), (200, 'pending', 'missing'))
             status, out = self.call('/employer/verification', {'cr_number': '123456'})
             self.assertEqual(status, 200, out)
             self.assertEqual(out['verification']['state'], 'pending')

@@ -17,6 +17,7 @@ EVENTS = [
     ('skill_card_view', 'Skill card opened'),
     ('apply_start', 'Apply started from a job link'),
     ('vesume_record_start', 'Video recording started'),
+    ('reply_record_start', 'Answer recording started'),
     ('job_chat_start', 'Job chat started'),
     ('vesume_share_video', 'Vesume shared as a video'),
     ('hired_card_share', 'Hired card shared'),

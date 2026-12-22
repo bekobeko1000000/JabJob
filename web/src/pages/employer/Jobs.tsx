@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Job } from '../../api';
 import { useAuth } from '../../auth';
-import { useI18n, tr } from '../../i18n';
+import { jobStateText, useI18n, tr } from '../../i18n';
 
 export default function EmployerJobs() {
   const { me } = useAuth();
@@ -28,7 +28,7 @@ export default function EmployerJobs() {
           <Link key={j.id} to={j.state === 'draft' ? `/employer/jobs/${j.id}/chat` : `/employer/jobs/${j.id}`} className="card job-card">
             <div className="row between">
               <strong>{j.headcount > 1 ? `${j.headcount} × ` : ''}{j.title}</strong>
-              <span className={'tag ' + (j.state === 'published' ? 'good' : 'muted')}>{j.state === 'published' ? tr('job_open') : j.state === 'draft' ? tr('job_draft') : tr('job_closed_tag')}</span>
+              <span className={'tag ' + (j.state === 'published' ? 'good' : j.state === 'pending' ? 'warn' : 'muted')}>{jobStateText(j.state)}</span>
             </div>
             <div className="muted small">{j.area?.name}</div>
             <div className="counts">
@@ -36,6 +36,7 @@ export default function EmployerJobs() {
               <span>{tr('cnt_short_n').replace('{n}', String((j.counts?.shortlisted || 0) + (j.counts?.answer_questions || 0)))}</span>
               <span>{tr('cnt_answered_n').replace('{n}', String(j.counts?.answers_sent || 0))}</span>
               <span>{tr('cnt_round2_n').replace('{n}', String(j.counts?.round2 || 0))}</span>
+              {!!j.counts?.offer && <span>{tr('cnt_offer_n').replace('{n}', String(j.counts.offer))}</span>}
               <span>{tr('cnt_hired_n').replace('{n}', String(j.counts?.hired || 0))}</span>
             </div>
           </Link>

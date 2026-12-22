@@ -820,9 +820,7 @@ def apply_job_card(env, job, card):
                                                'min_level': item['min_level']})
     questions = [q.strip() for q in (card.get('questions') or []) if q and q.strip()]
     if questions and questions != job.question_ids.mapped('text'):
-        job.question_ids.unlink()
-        for i, q in enumerate(questions[:5]):
-            env['jabjob.job.question'].create({'job_id': job.id, 'sequence': i, 'text': q})
+        job.jabjob_set_questions(questions[:5])
     return job
 
 

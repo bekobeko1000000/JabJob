@@ -261,6 +261,8 @@ export interface Application {
   status: CandidateStatus;
   applied: string;
   questions_deadline: string | null;
+  /** The time to answer is over (the employer can give more) */
+  questions_expired?: boolean;
   questions: { id: number; text: string; max_seconds: number; answer: Video | null }[];
   slots: Slot[];
   booked_slot: Slot | null;
@@ -280,7 +282,7 @@ export interface Application {
 }
 
 /** Questions are waiting: sent by the employer, or the second half of a screening link. */
-export const canAnswer = (a: Application) => a.status === 'answer_questions' || !!a.screening_open;
+export const canAnswer = (a: Application) => (a.status === 'answer_questions' && !a.questions_expired) || !!a.screening_open;
 
 export interface Job {
   id: number;
@@ -327,6 +329,12 @@ export interface Job {
   question_count?: number;
   answer_application?: number | null;
   counts?: Partial<Record<CandidateStatus, number>>;
+  /** Employer only: how many are hired, whether that is everyone needed, and who still waits for an answer */
+  hired?: number;
+  filled?: boolean;
+  waiting?: number;
+  /** While the job waits for the company check: papers missing, being checked or refused */
+  company_check?: 'missing' | 'pending' | 'rejected' | null;
   questions?: { id: number; text: string; max_seconds: number }[];
   is_casting?: boolean;
   casting_approved?: boolean;
@@ -394,6 +402,7 @@ export interface EmployerApplicant {
   rating: number;
   notes: string | false;
   questions_deadline: string | null;
+  questions_expired?: boolean;
   replies: Video[];
   slot: Slot | null;
   contact?: { phone: string; name: string };
