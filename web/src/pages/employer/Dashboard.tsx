@@ -104,21 +104,6 @@ export default function EmployerDashboard() {
         </Link>
       )}
 
-      {others.length > 0 && <h4 className="section-label">{t('to_do')}</h4>}
-      {others.map((x) => {
-        const TodoIcon = TODO_ICON[x.kind];
-        return (
-        <Link key={x.kind + x.job_id} to={todoLink(x)} className={'todo-card ' + (x.kind === 'answers' || x.kind === 'filled' ? 'interview' : 'book')}>
-          <span className="todo-icon"><TodoIcon size={22} /></span>
-          <span className="row-main">
-            <span className="row-title">{t(('dash_todo_' + x.kind) as Key).replace('{n}', String(x.count))}</span>
-            <span className="row-sub">{x.job}</span>
-          </span>
-          <ChevronRight size={20} className="chev" />
-        </Link>
-        );
-      })}
-
       {today.length > 0 && (
         <>
           <div className="section-head"><h3>{t('dash_today')}</h3><Link className="link" to="/employer/calendar">{t('see_all')}</Link></div>

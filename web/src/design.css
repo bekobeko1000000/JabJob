@@ -372,9 +372,9 @@ details[open] > summary::after { transform: rotate(-135deg); }
 .talent-page .round.no, .talent-page .round.yes { border: 0; box-shadow: 0 6px 18px rgba(20, 19, 16, .14); }
 
 /* Answers */
-.answer { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
-.answer .player, .answer .player video { max-height: 340px; }
-.answer .player video { object-fit: contain; }
+.answers .answer { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.answers .answer .player, .answers .answer .player video { max-height: 340px; }
+.answers .answer .player video { object-fit: contain; }
 
 .team-row select { padding: 0 32px 0 12px; min-height: 44px; }
 [dir='rtl'] .team-row select { padding: 0 12px 0 32px; }
@@ -422,3 +422,4 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
 .warn-card { display: grid; gap: 6px; background: var(--card); border: 1px solid var(--line); border-inline-start: 3px solid var(--warn); }
 .warn-card p { margin: 0 0 6px; color: var(--muted); }
 .warn-card .row { flex-wrap: wrap; }
+.job-tile.add.job-add { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; height: auto; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font-weight: 600; box-shadow: none; }
