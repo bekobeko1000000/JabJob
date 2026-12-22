@@ -7,6 +7,8 @@ like the 'log' WhatsApp gateway, so development and tests send nothing.
 import html
 import logging
 import os
+import re
+from email.utils import formataddr, parseaddr
 
 _logger = logging.getLogger(__name__)
 
@@ -68,4 +70,38 @@ def send(env, to, subject, text, link=None, button=None):
         return True
     except Exception:  # an email problem must never break the action that triggered it
         _logger.exception('JabJob email to %s failed', to)
+        return False
+
+
+def send_invite(env, to, subject, text, link, button, footer, stop, stop_url, one_click,
+                sender_name=None, reply_to=None, rtl=False):
+    """An invitation to someone who may not know JabJob: says who invites them and why, and has a
+    stop link. Unlike send(), returns False when the mail server refuses it."""
+    if not (to and configured()):
+        return False
+    address = parseaddr(sender())[1]
+    name = re.sub(r'[\r\n"<>@]+', ' ', sender_name or '').strip()
+    para = '<p style="font:15px/1.6 Arial,sans-serif;color:#141310">%s</p>'
+    body = para % html.escape(text).replace('\n', '<br>')
+    body += ('<p><a href="%s" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#C6F432;'
+             'color:#141310;font:600 15px Arial,sans-serif;text-decoration:none">%s</a></p>'
+             % (html.escape(link), html.escape(button)))
+    body += ('<p style="font:12px/1.5 Arial,sans-serif;color:#6b6a64">%s<br><a href="%s" style="color:#6b6a64">%s</a></p>'
+             % (html.escape(footer), html.escape(stop_url), html.escape(stop)))
+    body = '<div dir="%s" style="max-width:560px">%s</div>' % ('rtl' if rtl else 'ltr', body)
+    try:
+        with env.cr.savepoint():
+            mail = env['mail.mail'].sudo().create({
+                'subject': subject, 'body_html': body, 'email_to': to,
+                'email_from': formataddr((f'{name} via JabJob' if name else 'JabJob', address)),
+                'reply_to': reply_to or sender(), 'mail_server_id': _server(env).id, 'auto_delete': False,
+                'headers': repr({'List-Unsubscribe': f'<{one_click}>',
+                                 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'}),
+            })
+            mail.send(raise_exception=False)
+            ok = mail.state == 'sent'
+            mail.unlink()  # no copy of the person's address stays behind
+        return ok
+    except Exception:
+        _logger.exception('JabJob invitation email failed')
         return False

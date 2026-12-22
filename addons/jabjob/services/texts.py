@@ -47,6 +47,26 @@ TEXTS = {
         'ar': 'JabJob خبّى فيديو من الفيديوهات بتاعتك بعد المراجعة عشان مخالف للقواعد. '
               'رد هنا لو شايف إن ده غلط.',
     },
+    # Email to someone whose CV the employer has (models/cv_invite.py)
+    'cv_invite_subject': {'en': '{company}: video interview for {job}', 'ar': '{company}: مقابلة فيديو لوظيفة {job}'},
+    'cv_invite_hello': {'en': 'Hello {name},', 'ar': 'أهلاً {name}،'},
+    'cv_invite_hello_plain': {'en': 'Hello,', 'ar': 'أهلاً،'},
+    'cv_invite_body': {
+        'en': '{company} has your CV and would like to know you better for the {job} job.\n\n'
+              'Please respond with a short video interview: record a video resume of 30 to 60 seconds, then answer '
+              'the video questions ({n}). You can do it from your phone, in one sitting, with no app to install.',
+        'ar': '{company} عنده الـ CV بتاعك وحابب يتعرف عليك أكتر لوظيفة {job}.\n\n'
+              'من فضلك رد بمقابلة فيديو قصيرة: سجّل فيديو عن نفسك من 30 لـ 60 ثانية، وبعدها جاوب على أسئلة '
+              'الفيديو ({n}). تقدر تعملها من موبايلك في قعدة واحدة ومن غير ما تنزّل تطبيق.',
+    },
+    'cv_invite_button': {'en': 'Start the video interview', 'ar': 'ابدأ مقابلة الفيديو'},
+    'cv_invite_footer': {
+        'en': 'You received this because {company} has your CV and invited you through JabJob. JabJob keeps only your '
+              'name and email for this invitation, not your CV, and deletes them within 90 days.',
+        'ar': 'وصلتك الرسالة دي لأن {company} عنده الـ CV بتاعك وعزمك عن طريق JabJob. JabJob بيحتفظ باسمك وإيميلك بس '
+              'عشان الدعوة دي، مش بالـ CV، وبيمسحهم خلال 90 يوم.',
+    },
+    'cv_invite_stop': {'en': 'Do not contact me again', 'ar': 'ماتبعتوليش تاني'},
     'employer_fallback': {'en': 'the employer', 'ar': 'صاحب الشغل'},
     'employer_fallback_cap': {'en': 'An employer', 'ar': 'صاحب شغل'},
     # Titles in the app's notifications centre (and push)

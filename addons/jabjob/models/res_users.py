@@ -65,6 +65,8 @@ class ResUsers(models.Model):
                 [('partner_id', '=', partner.id)])
             for cand in candidate:
                 cand.video_ids.filtered(lambda v: v.state != 'deleted').action_delete()
+                self.env['jabjob.cv.invite'].sudo().search(
+                    [('applicant_id', 'in', cand.applicant_ids.with_context(active_test=False).ids)]).unlink()
                 cand.applicant_ids.with_context(active_test=False).write({
                     'partner_name': 'Deleted user', 'email_from': False, 'partner_phone': False,
                     'active': False})

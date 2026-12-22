@@ -1,7 +1,7 @@
 import { BadgeCheck, Flame, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, serverUrl, linkSource, track, type Job, type Video } from '../api';
+import { api, ApiError, cvInvite, serverUrl, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { htmlToText } from '../text';
@@ -23,7 +23,8 @@ export default function JobLink() {
   const [justApplied, setDone] = useState(false);
 
   useEffect(() => {
-    api<{ job: Job }>(`/public/jobs/${token}`).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
+    const inv = cvInvite(token || '');
+    api<{ job: Job }>(`/public/jobs/${token}` + (inv ? `?inv=${encodeURIComponent(inv)}` : '')).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
     if (token) track('job_link_view', { job_token: token, source: linkSource() });
   }, [token]);
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function JobLink() {
   const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
   const apply = async () => {
     try {
-      await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id });
+      await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id, cv_invite: cvInvite(token || '') });
       setDone(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : tr('could_not_apply'));

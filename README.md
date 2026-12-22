@@ -198,6 +198,13 @@ share kit. The candidate records a new Vesume for the job, goes straight on to i
 sends everything once. They stay out of the deck until the answers are in; then they are first in the
 deck with the answers as stories on the card, and shortlisting them skips the "send questions" step.
 
+**Invite from CVs** (job page, under the screening link): the employer uploads one or many CVs (PDF, Word,
+scans or photos, 10 MB each). The server reads the name and email in each with poppler and tesseract, no AI provider
+involved, and does not keep the file. The employer checks the list, confirms these people may be contacted, and sends.
+Everyone gets one email with a personal screening link, and the list shows sent, opened, not finished and answered.
+Needs `JABJOB_SMTP_*` (see `deploy/env.example`); without it nothing can be sent and the page says so. Limit: 200 a
+day per company (`JABJOB_CV_INVITES_PER_DAY`). Code: `services/cv.py`, `models/cv_invite.py`.
+
 ## Odoo side
 
 Module `jabjob` depends on `hr_recruitment`, `portal` and `calendar`.

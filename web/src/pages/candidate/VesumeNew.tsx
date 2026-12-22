@@ -2,7 +2,7 @@ import { Loader2, Sparkles, Timer, Undo2 } from 'lucide-react';
 import Dictate from '../../components/Dictate';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, uploadVideo, type Application, type Job, type UploadInstructions, type Video } from '../../api';
+import { api, cvInvite, uploadVideo, type Application, type Job, type UploadInstructions, type Video } from '../../api';
 import { useAuth } from '../../auth';
 import { Chips } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
@@ -93,7 +93,7 @@ export default function VesumeNew() {
     try {
       await api(`/candidate/videos/${video.id}/publish`, { accept_skill_ids: accept });
       if (jobToken) {
-        const out = await api<{ application: Application }>('/candidate/apply', { share_token: jobToken, vesume_id: video.id });
+        const out = await api<{ application: Application }>('/candidate/apply', { share_token: jobToken, vesume_id: video.id, cv_invite: cvInvite(jobToken) });
         // Screening link: straight on to the job's questions. replace, so Back does not record twice.
         if (out.application.screening_open) nav(`/me/applications/${out.application.id}/answer`, { replace: true });
         else nav('/me/applications');

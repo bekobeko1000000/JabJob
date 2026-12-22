@@ -8,8 +8,8 @@ import { useI18n } from '../i18n';
 // addons/jabjob/models/privacy.py (POLICY_VERSION, CONSENT_TEXTS, RETENTION_DEFAULTS). A material change
 // here needs a new POLICY_VERSION so everyone is asked to agree again.
 const CONTACT = 'support@jabjobs.com';
-const UPDATED_EN = '16 December 2026';
-const UPDATED_AR = '16 ديسمبر 2026';
+const UPDATED_EN = '22 December 2026';
+const UPDATED_AR = '22 ديسمبر 2026';
 
 function LangSwitch() {
   const { lang, setLang } = useI18n();
@@ -51,6 +51,9 @@ function PrivacyEn() {
         <li><b>Employers:</b> your company name and details, commercial register number for verification, the jobs
           you create (including the chat with the job assistant), your swipes, labels, scorecards and notes on
           candidates, your team, and your plan and payments.</li>
+        <li><b>People invited from a CV:</b> when an employer uploads a CV it already holds, we read the name and email in
+          it on our own server, do not keep the file, and send one invitation email for the employer. Every such email
+          has a link to stop them, and then we keep only a fingerprint of the address so nobody can invite it again.</li>
         <li><b>Messages:</b> chats between candidates and employers, and copies of the WhatsApp or SMS messages we send you.</li>
         <li><b>Technical:</b> IP address when you ask for a sign-in code (to stop abuse), push notification tokens,
           app events (such as "opened a job link"), and crash reports. We do not use advertising trackers.</li>
@@ -103,6 +106,7 @@ function PrivacyEn() {
         <li>Account and profile: while you use JabJob. Accounts not used for 2 years are deleted, after a warning 30 days before.</li>
         <li>Vesumes and proof clips: until you delete them or your account.</li>
         <li>Video answers to an employer: 1 year after the job closes, then deleted.</li>
+        <li>Name and email of people invited from a CV: 90 days (7 days if the invitation was never sent).</li>
         <li>In-app notifications: 6 months. Copies of WhatsApp and SMS messages: 6 months.</li>
         <li>Sign-in codes and the IP address that asked for them: 7 days.</li>
         <li>App events: about 13 months.</li>
@@ -159,6 +163,9 @@ function PrivacyAr() {
           الكاستينج التي تختار إضافتها (مثل السن الظاهر والطول والشكل).</li>
         <li><b>أصحاب العمل:</b> اسم الشركة وبياناتها، رقم السجل التجاري للتوثيق، الوظائف التي تنشئها (ومنها المحادثة مع
           مساعد الوظائف)، السحب يمين وشمال والتصنيفات والتقييمات والملاحظات على المرشحين، فريقك، وخطتك ومدفوعاتك.</li>
+        <li><b>المدعوون من سيرة ذاتية:</b> عندما يرفع صاحب العمل سيرة ذاتية موجودة لديه، نقرأ منها الاسم والبريد الإلكتروني
+          على خادمنا ولا نحتفظ بالملف، ونرسل دعوة واحدة نيابة عنه. في كل رسالة رابط لإيقاف الدعوات، وبعدها نحتفظ
+          ببصمة مشفرة للعنوان فقط حتى لا يدعوه أحد مرة أخرى.</li>
         <li><b>الرسائل:</b> المحادثات بين المرشحين وأصحاب العمل، ونسخ رسائل واتساب والرسائل القصيرة التي نرسلها لك.</li>
         <li><b>بيانات تقنية:</b> عنوان IP عند طلب كود الدخول (لمنع إساءة الاستخدام)، رموز الإشعارات، أحداث استخدام
           التطبيق، وتقارير الأعطال. لا نستخدم أدوات تتبع إعلانية.</li>
@@ -203,6 +210,7 @@ function PrivacyAr() {
         <li>الحساب والملف الشخصي: طوال استخدامك لـ JabJob. الحسابات غير المستخدمة لمدة سنتين تُحذف بعد تنبيه قبلها بـ 30 يومًا.</li>
         <li>الفيزيوم ومقاطع إثبات المهارة: حتى تحذفها أو تحذف حسابك.</li>
         <li>إجابات الفيديو لصاحب العمل: سنة بعد إغلاق الوظيفة ثم تُحذف.</li>
+        <li>اسم وبريد المدعوين من سيرة ذاتية: 90 يومًا (7 أيام لو لم تُرسل الدعوة).</li>
         <li>إشعارات التطبيق: 6 أشهر. نسخ رسائل واتساب والرسائل القصيرة: 6 أشهر.</li>
         <li>أكواد الدخول وعنوان IP الذي طلبها: 7 أيام.</li>
         <li>أحداث استخدام التطبيق: حوالي 13 شهرًا.</li>
