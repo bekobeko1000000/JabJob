@@ -3,6 +3,7 @@ import logging
 from odoo import api, fields, models
 
 from ..services import messaging
+from ..services.links import app_base
 
 _logger = logging.getLogger(__name__)
 
@@ -43,6 +44,11 @@ class JabjobNotification(models.Model):
         ``secret``: a value inside ``body`` (e.g. a sign-in code) that is sent
         but never stored; the stored copy has it masked and is not retried.
         """
+        link = link or self._link_for(kind, applicant)
+        in_app = body
+        if not secret and link.startswith('/') and link != '/inbox' and 'http' not in body:
+            # WhatsApp and SMS: a link that opens the right screen (asks to sign in first if needed)
+            body = f'{body}\n{app_base(self.env)}{link}'
         stored = body.replace(secret, '•' * len(secret)) if secret else body
         msg = self.sudo().create({
             'partner_id': partner.id if partner else False,
@@ -56,10 +62,9 @@ class JabjobNotification(models.Model):
         msg._deliver(text=body, secret=secret)
         if partner and not secret:
             # The bell in the app, and a push to the person's phones
-            link = link or self._link_for(kind, applicant)
-            inbox = self.env['jabjob.inbox'].sudo().post_partner(partner, kind, body, link=link, applicant=applicant)
+            inbox = self.env['jabjob.inbox'].sudo().post_partner(partner, kind, in_app, link=link, applicant=applicant)
             self.env['jabjob.push.device'].sudo().notify_partner(
-                partner, kind, body, title=inbox[:1].title or None, path=link)
+                partner, kind, in_app, title=inbox[:1].title or None, path=link)
         return msg
 
     @api.model

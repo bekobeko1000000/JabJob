@@ -24,7 +24,9 @@ async function take(page, seconds) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  // FAKE_VIDEO=/path/file.mjpeg shows that picture in the camera instead of Chrome's green test pattern
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+    ...(process.env.FAKE_VIDEO ? [`--use-file-for-fake-video-capture=${process.env.FAKE_VIDEO}`] : [])] });
   const errors = [];
   const mk = async (opts = {}) => {
     const ctx = await browser.newContext({ ...devices['Pixel 7'], permissions: ['camera', 'microphone'], ...opts });
@@ -50,6 +52,10 @@ async function take(page, seconds) {
       await emp.click('.composer button');
       await emp.waitForSelector('.msg.typing', { state: 'detached' });
     }
+    await emp.evaluate(() => window.scrollTo(0, 0));
+    await shot(emp, '00a-employer-describes-job');
+    await emp.locator('.job-summary .job-desc').scrollIntoViewIfNeeded();   // the chat wrote the description
+    await shot(emp, '00b-employer-job-description');
     await emp.click('button:has-text("Publish job")');
     await emp.waitForSelector('.screening-link');
     await emp.locator('.screening-link').scrollIntoViewIfNeeded();
@@ -67,6 +73,8 @@ async function take(page, seconds) {
 
     cand = await mk();
     await cand.goto(BASE + token);
+    await cand.waitForSelector('.job-desc:has-text("daily work")');
+    await shot(cand, '02a-candidate-job-page');
     await cand.locator('button:has-text("Start recording")').scrollIntoViewIfNeeded();
     await shot(cand, '02-candidate-opens-link');
     await cand.click('button:has-text("Start recording")');
@@ -77,6 +85,9 @@ async function take(page, seconds) {
     await shot(cand, '03-part-1-video-resume');
     await cand.click('button:has-text("Next")');
     await take(cand, 3);
+    await cand.waitForSelector('button:has-text("Next: answer the questions")');
+    await cand.locator('button:has-text("Next: answer the questions")').scrollIntoViewIfNeeded();
+    await shot(cand, '03b-review-video-resume');
     await cand.click('button:has-text("Next: answer the questions")');
     await cand.waitForURL(/\/answer$/);
     await cand.waitForSelector('.cam-question');
@@ -101,6 +112,7 @@ async function take(page, seconds) {
     await shot(cand, '06-candidate-sends');
     await cand.click('button:has-text("Send answers")');
     await cand.waitForSelector('.s-sent');
+    await shot(cand, '06b-candidate-sent');
 
     await emp.goto(`${BASE}${jobPath}/deck`);
     await emp.click('.deck-help button:has-text("Got it")');
@@ -113,8 +125,8 @@ async function take(page, seconds) {
     await shot(emp, '08-employer-deck-answer');
     await emp.click('.round.yes');
     await emp.waitForSelector('.match-screen');
-    await emp.goto(`${BASE}${jobPath}/shortlist`);
-    await emp.click('.tab:has-text("Compare answers")');
+    await shot(emp, '08b-employer-shortlisted');
+    await emp.click('.match-screen button:has-text("Compare answers")');   // they already answered: nothing to send
     await emp.waitForSelector('.answers .answer');
     await shot(emp, '09-employer-compare');
   } catch (e) {

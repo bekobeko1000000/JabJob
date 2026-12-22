@@ -5,6 +5,7 @@ import { api, uploadVideo, type Catalog, type Job, type UploadInstructions, type
 import Recorder, { type Take } from '../../components/Recorder';
 import VideoPlayer from '../../components/VideoPlayer';
 import { label, useI18n } from '../../i18n';
+import { htmlToText, textToHtml } from '../../text';
 import { useToast } from '../../components/ui';
 import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
@@ -17,7 +18,7 @@ export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; 
     availability: job.availability || '', years_min: job.years_min ?? '', years_max: job.years_max ?? '',
     pay_min: job.pay.min || '', pay_max: job.pay.max || '', pay_period: job.pay.period, hide_pay: !!job.hide_pay,
     benefits: (job.benefits || []).join('\n'), requirements: (job.requirements || []).join('\n'),
-    description: (job.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    description: htmlToText(job.description),
     confidential: !!job.confidential, close_date: job.close_date || '', start_by: job.start_by || '', headcount: job.headcount,
   });
   const [error, setError] = useState('');
@@ -28,7 +29,7 @@ export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; 
       const out = await api<{ job: Job }>(`/employer/jobs/${job.id}`, {
         ...f, benefits: f.benefits.split('\n'), requirements: f.requirements.split('\n'),
         years_min: f.years_min === '' ? 0 : +f.years_min, years_max: f.years_max === '' ? 0 : +f.years_max,
-        pay_min: +f.pay_min || 0, pay_max: +f.pay_max || 0, description: f.description ? `<p>${f.description.replace(/</g, '&lt;')}</p>` : '',
+        pay_min: +f.pay_min || 0, pay_max: +f.pay_max || 0, description: textToHtml(f.description),
       }, 'PUT');
       onSaved(out.job);
     } catch (e: any) {
@@ -70,7 +71,7 @@ export function JobDetailsForm({ job, catalog, onSaved, onCancel }: { job: Job; 
       </div>
       <label className="check"><input type="checkbox" checked={f.hide_pay} onChange={(e) => set({ hide_pay: e.target.checked })} /> {t('hide_pay_job')}</label>
       <label className="check"><input type="checkbox" checked={f.confidential} onChange={(e) => set({ confidential: e.target.checked })} /> {t('confidential_job')}</label>
-      <label>{t('about_job')}<textarea rows={4} value={f.description} onChange={(e) => set({ description: e.target.value })} /></label>
+      <label>{t('about_job')}<textarea rows={8} dir="auto" value={f.description} onChange={(e) => set({ description: e.target.value })} /></label>
       <label>{t('requirements')} <span className="muted small">{t('one_per_line')}</span><textarea rows={3} value={f.requirements} onChange={(e) => set({ requirements: e.target.value })} /></label>
       <label>{t('benefits')} <span className="muted small">{t('one_per_line')}</span><textarea rows={3} value={f.benefits} placeholder={t('benefits_ph')} onChange={(e) => set({ benefits: e.target.value })} /></label>
       {error && <p className="error">{error}</p>}

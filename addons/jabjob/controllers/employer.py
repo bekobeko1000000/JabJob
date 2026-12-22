@@ -106,6 +106,8 @@ class JabjobEmployerApi(http.Controller):
         Msg.create({'job_id': job.id, 'author': 'employer', 'body': message[:4000]})
         result = ai.job_chat(request.env(su=True), job, Msg.history(job))
         ai.apply_job_card(request.env(su=True), job, result.get('job') or {})
+        if result.get('ready') and not (result.get('job') or {}).get('description'):
+            job.jabjob_write_description(use_ai=False)  # the offline assistant: from the card
         Msg.create({'job_id': job.id, 'author': 'assistant', 'body': result.get('reply') or 'OK.'})
         return {'job': _job_detail(job), 'reply': result.get('reply'), 'ready': bool(result.get('ready'))}
 
@@ -189,6 +191,14 @@ class JabjobEmployerApi(http.Controller):
             job.question_ids.unlink()
             for i, text in enumerate(texts[:5]):
                 request.env['jabjob.job.question'].sudo().create({'job_id': job.id, 'sequence': i, 'text': text})
+        return {'job': _job_detail(job)}
+
+    @route('/employer/jobs/<int:job_id>/description', methods=['POST'])
+    @api
+    def job_description(self, job_id):
+        """Write the job description for a job that has none (older jobs, or after clearing it)."""
+        job = employer_job(job_id)
+        job.jabjob_write_description()
         return {'job': _job_detail(job)}
 
     @route('/employer/jobs/<int:job_id>/duplicate', methods=['POST'])
@@ -307,7 +317,9 @@ class JabjobEmployerApi(http.Controller):
         match = bool(swipe.direction == 'right' and app and not swipe.created_applicant
                      and app.jabjob_origin == 'applied')
         return {'swipe_id': swipe.id, 'applicant_id': app.id if app else None, 'direction': swipe.direction,
-                'match': match}
+                'match': match,
+                # came through the screening link: the answers are already in, nothing to send
+                'answered': bool(app and app.jabjob_screening and app.answers_date)}
 
     @route('/employer/jobs/<int:job_id>/undo', methods=['POST'])
     @api
