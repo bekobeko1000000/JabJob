@@ -212,7 +212,6 @@ export default function Talent() {
               {jobId ? (sendQ ? <Send size={24} /> : <Check size={28} />) : <Heart size={26} />}
             </button>
           </div>
-          <div className="swipe-hint" dir="ltr"><span>{t('swipe_skip')}</span><span>{jobId ? t('swipe_yes') : '♥ →'}</span></div>
         </>
       )}
     </div>

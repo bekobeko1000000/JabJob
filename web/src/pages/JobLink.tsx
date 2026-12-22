@@ -104,7 +104,7 @@ export default function JobLink() {
           <p className="small muted">{t('screen_steps_note')}</p>
         </div>
       )}
-      <div className="apply-bar">
+      <div className={'apply-bar' + (job.open && !done ? '' : ' done')}>
       {!job.open && <p className="error">{tr('job_closed')}</p>}
       {job.open && done && (
         <p className="success">

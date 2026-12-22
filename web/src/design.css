@@ -8,7 +8,7 @@
    - Serif    page titles, people's names on video, big numbers. Everything else is sans.
    - Spacing  steps of 4px; one 16px page margin; 12px between cards; 28px between sections
    ------------------------------------------------------------------ */
-:root, [data-theme='light'] {
+:root:where(:not([data-theme='dark'])) {
   --bg: #f5f1e9;
   --card: #fffdf9;
   --surface: #faf6ee;
@@ -327,3 +327,85 @@ details > summary { cursor: pointer; list-style: none; display: flex; align-item
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: ''; width: 7px; height: 7px; margin-inline-start: auto; margin-inline-end: 6px; border-right: 1.75px solid var(--muted); border-bottom: 1.75px solid var(--muted); transform: rotate(45deg); transition: transform .18s; }
 details[open] > summary::after { transform: rotate(-135deg); }
+
+[hidden] { display: none !important; }
+
+/* Landing */
+.landing .choice { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; max-width: 760px; margin: 28px auto 12px; padding: 0; border: 0; border-radius: 0; background: none; cursor: auto; }
+.landing .choice-card { display: grid; grid-template-columns: 48px 1fr 20px; column-gap: 16px; align-items: center; width: 100%; max-width: none; min-height: 0; padding: 18px; text-align: start; border-radius: 20px; }
+.landing .choice-card .choice-icon { grid-row: 1 / 3; margin: 0; }
+.landing .choice-card strong { font-size: 1.0625rem; align-self: end; }
+.landing .choice-card .muted { grid-column: 2; align-self: start; font-size: .875rem; font-weight: 400; }
+.landing .choice-card .choice-go { position: static; grid-column: 3; grid-row: 1 / 3; }
+.landing .how .segmented { margin: 16px auto 20px; }
+@media (min-width: 720px) { .landing .choice { grid-template-columns: 1fr 1fr; } }
+
+/* Sign in: everything within thumb reach, no hole in the middle */
+.studio-login form { margin-top: 12px; }
+.studio-login .studio-title { font-size: clamp(2.75rem, 13vw, 3.5rem); }
+
+/* Messages */
+.send-btn { background: var(--ink); color: var(--on-ink); }
+.send-btn:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
+
+/* Progress: ink for done, cobalt for where you are now */
+.tl-current .tl-dot { background: var(--brand); color: #fff; box-shadow: 0 0 0 4px var(--brand-soft); }
+.timeline { padding: 18px 16px 2px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.timeline + .link { display: inline-flex; margin-top: 12px; min-height: 44px; align-items: center; }
+
+/* Written script */
+.limit-note { margin: 4px 0 20px; background: var(--surface-2); color: var(--ink); }
+.btn.polish:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
+
+/* Profile */
+.prefill-card { border: 1px solid var(--line); background: var(--card); }
+.sticky-save { box-shadow: 0 0 0 12px var(--bg), 0 -14px 24px 6px var(--bg); }
+
+/* Swipe decks */
+.deck-top .studio-kicker { text-transform: none; letter-spacing: 0; font-size: .8125rem; font-weight: 450; color: var(--muted); }
+.card-info .card-kicker { text-transform: none; letter-spacing: 0; font-size: .8125rem; font-weight: 600; }
+.swipe-card .card-info { background: linear-gradient(180deg, rgba(12, 11, 10, 0), rgba(12, 11, 10, .8) 34%, rgba(12, 11, 10, .95)); }
+.talent-page .screening-card { padding: 14px 16px; margin-bottom: 12px; }
+.talent-page .screening-card label { margin: 0; }
+.talent-page > .muted.small { margin-bottom: 10px; }
+.talent-page .deck-actions { gap: 20px; margin-top: 18px; }
+.talent-page .round.no, .talent-page .round.yes { border: 0; box-shadow: 0 6px 18px rgba(20, 19, 16, .14); }
+
+/* Answers */
+.answer { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.answer .player, .answer .player video { max-height: 340px; }
+.answer .player video { object-fit: contain; }
+
+.team-row select { padding: 0 32px 0 12px; min-height: 44px; }
+[dir='rtl'] .team-row select { padding: 0 12px 0 32px; }
+.swipe-card .video-stamp { top: 52px; }
+
+/* Small text above a title stays in sentence case */
+.studio-kicker, .section-label, .picker-group-title { text-transform: none; letter-spacing: 0; }
+.deck-top .row-main { min-width: 0; }
+.deck-top .studio-kicker, .deck-top .deck-job { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Form rhythm */
+.chips + label, .chips + .two-col, .tags + label { margin-top: 18px; }
+label.check { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; }
+label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; margin: 0; }
+@media (max-width: 640px) { .slot-form { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
+/* Talent: search, target job and card fit on one phone screen */
+.talent-page .screen-job { display: flex; flex-direction: row; align-items: center; gap: 12px; white-space: nowrap; }
+.talent-page .screen-job select { flex: 1; min-width: 0; margin: 0; }
+@media (max-width: 640px) {
+  .talent-page .deck { height: max(380px, calc(100dvh - 424px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+  .talent-page .deck-actions { position: relative; z-index: 5; margin-top: -76px; pointer-events: none; }
+  .talent-page .deck-actions button { pointer-events: auto; }
+  .talent-page .swipe-card .card-info { padding-bottom: 92px; }
+  .talent-page .screening-card { padding: 8px 8px 8px 16px; }
+}
+
+/* Dark */
+[data-theme='dark'] { color-scheme: dark; }
+[data-theme='dark'] .bubble.mine { background: #3d45e6; color: #fff; }
+/* Swipe buttons sit on the video, so they look the same in both themes */
+.deck-actions .round.no { background: #fffdf9; color: #141310; }
+.deck-actions.float .round:is(.undo, .small) { background: #fffdf9; color: #141310; }
+.apply-bar.done { position: static; background: none; }

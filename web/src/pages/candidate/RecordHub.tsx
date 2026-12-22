@@ -25,7 +25,6 @@ export default function RecordHub() {
   ];
   return (
     <div className="page narrow-page">
-      <span className="studio-kicker">{t('tab_record')}</span>
       <h1 className="page-title">{t('record_title')}</h1>
       <p className="muted">{t('record_sub')}</p>
       <div className="list-card">
