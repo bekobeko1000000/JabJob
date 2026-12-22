@@ -24,3 +24,4 @@ from . import test_viral
 from . import test_interview
 from . import test_screening
 from . import test_description
+from . import test_job_chat
