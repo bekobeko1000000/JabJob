@@ -73,6 +73,8 @@ class TestApi(HttpCase):
         self.assertEqual(out['video']['state'], 'published', out)
         res = self.url_open(f'/api/jabjob/videos/{vid}/stream')
         self.assertEqual(res.content, b'webm-bytes')
+        status, out = self.call(f'/videos/{vid}/link')
+        self.assertEqual((status, out['play_url'], out['processing']), (200, f'/api/jabjob/videos/{vid}/stream', 'pending'))
 
         # employer
         self.call('/auth/logout', {})
@@ -95,6 +97,12 @@ class TestApi(HttpCase):
         app_id = out['applicants'][0]['id']
         status, out = self.call(f'/employer/jobs/{job_id}/questions/send', {'applicant_ids': [app_id]})
         self.assertEqual(status, 200, out)
+
+        # a fresh play link follows the same rules as the video itself
+        status, _ = self.call(f'/videos/{vid}/link')
+        self.assertEqual(status, 200)
+        status, _ = self.call('/videos/999999/link')
+        self.assertEqual(status, 404)
 
         # another employer cannot see this job
         self.call('/auth/logout', {})

@@ -56,7 +56,7 @@ export default function JobLink() {
         </div>
       )}
       {job.job_video && (
-        <VideoPlayer src={job.job_video.play_url} poster={job.job_video.thumb_url} vtt={job.job_video.captions_vtt} className="job-video" />
+        <VideoPlayer videoId={job.job_video.id} src={job.job_video.play_url} poster={job.job_video.thumb_url} vtt={job.job_video.captions_vtt} className="job-video" />
       )}
       <div className="card job-block"><JobFacts job={job} /></div>
       {about && <section><h4>{t('about_job')}</h4><p className="job-desc" dir="auto">{about}</p></section>}

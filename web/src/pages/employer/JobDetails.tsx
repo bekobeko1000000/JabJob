@@ -113,7 +113,7 @@ export function JobVideoCard({ job, onChange }: { job: Job; onChange: (j: Job) =
         <div className="progress"><div style={{ width: `${progress}%` }} /></div>
       ) : job.job_video ? (
         <>
-          <VideoPlayer src={job.job_video.play_url} poster={job.job_video.thumb_url} vtt={job.job_video.captions_vtt} />
+          <VideoPlayer videoId={job.job_video.id} src={job.job_video.play_url} poster={job.job_video.thumb_url} vtt={job.job_video.captions_vtt} />
           <div className="row">
             <button className="btn ghost" onClick={() => setRec(true)}>↺ {t('retake')}</button>
             <button className="btn ghost danger" onClick={async () => onChange((await api<{ job: Job }>(`/employer/jobs/${job.id}/video/delete`, {})).job)}><Trash2 size={15} /> {t('delete')}</button>

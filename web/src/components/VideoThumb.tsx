@@ -15,7 +15,7 @@ export function useVideoThumb(video?: Partial<Video> | null) {
     </button>
   ) : null;
   const player = open || !video?.play_url
-    ? <VideoPlayer src={video?.play_url || null} poster={video?.thumb_url} vtt={video?.captions_vtt} processing={video?.processing} stamp={video?.created} autoPlay={open} />
+    ? <VideoPlayer videoId={video?.id} src={video?.play_url || null} poster={video?.thumb_url} vtt={video?.captions_vtt} processing={video?.processing} stamp={video?.created} autoPlay={open} />
     : null;
   return { thumb, player };
 }

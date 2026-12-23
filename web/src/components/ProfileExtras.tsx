@@ -206,7 +206,7 @@ export function ClipsSection({ p, catalog }: { p: Profile; catalog: Catalog }) {
         <div className="clip-grid">
           {clips.map((c) => (
             <div key={c.id} className="clip-item">
-              <VideoPlayer src={c.play_url} poster={c.thumb_url} vtt={c.captions_vtt} />
+              <VideoPlayer videoId={c.id} src={c.play_url} poster={c.thumb_url} vtt={c.captions_vtt} />
               <span className="small">{c.clip?.type === 'language' ? '🗣 ' : ''}{c.clip?.label || label(c.clip?.type)}</span>
             </div>
           ))}

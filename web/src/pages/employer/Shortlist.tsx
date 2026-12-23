@@ -226,7 +226,7 @@ export default function Shortlist() {
                   {a.replies.map((r) => (
                     <div key={r.id} className="answer">
                       <div className="small"><b>{r.question}</b></div>
-                      <VideoPlayer src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} processing={r.processing} rate={rate} stamp={r.created} />
+                      <VideoPlayer videoId={r.id} src={r.play_url} poster={r.thumb_url} vtt={r.captions_vtt} processing={r.processing} rate={rate} stamp={r.created} />
                       <HintBox video={r} compact />
                     </div>
                   ))}
