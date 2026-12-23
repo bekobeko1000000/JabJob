@@ -10,6 +10,7 @@ import { useI18n, type Key } from '../i18n';
 import { haptic } from '../theme';
 import { Avatar } from './ui';
 import { LogoMark, Wordmark } from './Logo';
+import SideTag, { sideOf } from './SideTag';
 
 type Tab = { to: string; icon: LucideIcon; label: Key; end?: boolean; badge?: number; center?: boolean };
 
@@ -44,9 +45,10 @@ const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/an
 export default function Layout({ children }: { children: ReactNode }) {
   const { me, unread, unreadChats } = useAuth();
   const { t, lang, setLang } = useI18n();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const focus = FOCUS.test(pathname);
   const tabs = tabsFor(me?.role);
+  const side = sideOf(pathname, search, me?.role);
   const nav = useNavigate();
   const home = me ? (me.role === 'employer' ? '/employer' : '/me') : '/';
   // Every screen that is not a tab itself gets a way back in place of the logo (phones)
@@ -85,6 +87,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <LogoMark size={30} />
           <Wordmark height={17} />
         </Link>
+        {side && <SideTag side={side} />}
         <nav className="top-nav">
           {tabs.map((x) => (
             <NavLink key={x.to} to={x.to} end={x.end}>

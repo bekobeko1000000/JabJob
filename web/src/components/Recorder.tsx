@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, RefreshCcw, Upload, X } from 'lucide-react';
+import SideTag from './SideTag';
 import StepBar from './StepBar';
 import { useI18n } from '../i18n';
 import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
@@ -449,7 +450,7 @@ export default function Recorder({
           </span>
         )}
         {phase === 'review' && take && <span className="cam-pill">{t('take_n').replace('{n}', String(takes))} · {Math.round(take.duration)}s</span>}
-        <span style={{ width: 48 }} />
+        <SideTag side="candidate" />
       </div>
 
       {step && <StepBar {...step} onCamera />}
