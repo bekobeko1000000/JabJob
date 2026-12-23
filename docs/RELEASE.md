@@ -63,6 +63,9 @@ owner; everything else is automated by `.github/workflows/release.yml` ("Store r
 - Employer side: post a job, swipe (phone gives a light tap), message a shortlisted candidate.
 - In a chat: ⋮ → Block, then Unblock; ⋮ → Report this person.
 - Push: from another phone send a message; the notification arrives and opens the chat.
+- Tap a job link in WhatsApp with the app closed, then again with the app open: both times the app opens on
+  that job, not the browser. (Update the server first: phones read `/.well-known/` from it when the app is
+  installed. A link typed in the browser's address bar stays in the browser; that is normal.)
 - No prices or "buy" buttons anywhere in the app (Plan shows usage only).
 - Account → Delete account works.
 

@@ -54,6 +54,10 @@ jobs:
           done
           grep -q '/auth/delete-account' web/src/pages/Account.tsx || fail "In-app account deletion missing"
           grep -q 'chats/${chatId}/report' web/src/components/ReportButton.tsx || fail "Chat reporting missing (Apple 1.2)"
+          grep -q 'applinks:app.jabjobs.com' web/ios/App/App/App.entitlements || fail "iOS app does not open JabJob links"
+          grep -q 'autoVerify="true"' web/android/app/src/main/AndroidManifest.xml || fail "Android app does not open JabJob links"
+          python3 -m json.tool web/public/.well-known/assetlinks.json >/dev/null || fail "assetlinks.json is not valid"
+          python3 -m json.tool web/public/.well-known/apple-app-site-association >/dev/null || fail "apple-app-site-association is not valid"
           echo "Store rules OK"
 
   android:

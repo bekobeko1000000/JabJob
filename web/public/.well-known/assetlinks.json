@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jabjob.app",
+      "sha256_cert_fingerprints": [
+        "79:1C:20:6B:02:5A:AB:E1:DB:63:AC:AA:C5:EC:E7:F7:F3:DD:60:05:25:BB:65:6D:89:14:7E:70:53:AE:46:99",
+        "AE:36:55:62:66:FC:28:A3:E8:0E:7A:DA:0E:4C:F1:0E:58:AC:8A:8A:CC:0E:EE:B9:06:8F:4B:43:BE:D5:7F:CA",
+        "26:E6:9E:31:A5:8D:5E:D5:ED:EC:0E:2D:F0:1B:26:B0:F3:58:77:A4:14:A4:C0:14:11:39:CC:6A:46:56:AD:B5"
+      ]
+    }
+  }
+]

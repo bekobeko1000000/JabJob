@@ -103,9 +103,9 @@ export function normaliseServer(input: string): string {
 
 export function openServer(server: string, path = '/') {
   localStorage.setItem(SERVER_KEY, server);
-  // A tapped notification opens its own screen
+  // A tapped notification opens its own screen (a tapped link, given as the path, comes first)
   const open = localStorage.getItem(PUSH_OPEN_KEY);
-  if (open && open.startsWith('/')) path = open;
+  if (open && open.startsWith('/') && path === '/') path = open;
   localStorage.removeItem(PUSH_OPEN_KEY);
   const target = new URL(path, server + '/');
   target.searchParams.set('jjapp', location.origin);
@@ -131,6 +131,41 @@ export function rememberAppOrigin() {
     const qs = params.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
+}
+
+type LinkEvents = {
+  getLaunchUrl: () => Promise<{ url?: string } | undefined>;
+  addListener: (event: 'appUrlOpen', fn: (e: { url: string }) => void) => Promise<unknown>;
+};
+/** The page a tapped JabJob link points to, or null when it is not a link to this server. */
+function pathOf(url: string | undefined, server: string): string | null {
+  try {
+    const u = new URL(url || '');
+    return u.origin === new URL(server).origin ? u.pathname + u.search + u.hash : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Shell only: listen for the link that opened the app. Call at start; the returned function
+ *  gives the page to open, or null when the app was opened from its icon. */
+export function watchLaunchLink(): () => Promise<string | null> {
+  const app = plugin<LinkEvents>('App');
+  let last: string | undefined;
+  app?.addListener('appUrlOpen', (e) => { last = e.url; }).catch(() => {});
+  return async () => {
+    if (!last) last = (await app?.getLaunchUrl().catch(() => undefined))?.url;
+    return pathOf(last, savedServer());
+  };
+}
+
+/** On the server's pages inside the iPhone app: open a JabJob link tapped while the app is running.
+ *  (On Android MainActivity does this.) */
+export function openTappedLinks() {
+  plugin<LinkEvents>('App')?.addListener('appUrlOpen', (e) => {
+    const path = pathOf(e.url, location.origin);
+    if (path && path !== location.pathname + location.search + location.hash) location.assign(path);
+  }).catch(() => {});
 }
 
 /** Link back to the shell's Connect screen (only inside the app). */
