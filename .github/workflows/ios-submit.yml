@@ -22,7 +22,7 @@ on:
 
 jobs:
   submit:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest  # only talks to the App Store Connect API; macOS runners can queue for a long time
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
