@@ -1,7 +1,7 @@
 import uuid
 
 from odoo import SUPERUSER_ID, api, fields, models
-from odoo.exceptions import AccessDenied, UserError
+from odoo.exceptions import AccessDenied
 
 from .otp import normalise_phone
 
@@ -50,38 +50,6 @@ class ResUsers(models.Model):
         if role == 'candidate':
             self.env['jabjob.candidate'].sudo().create({'partner_id': partner.id, 'user_id': user.id})
         return user
-
-    def jabjob_sides(self):
-        """The sides of JabJob this phone number is registered for. A session is only ever on one."""
-        self.ensure_one()
-        partner = self.partner_id.sudo()
-        sides = {partner.jabjob_role} - {False}
-        if self.env['jabjob.candidate'].sudo().search_count([('user_id', '=', self.id)], limit=1):
-            sides.add('candidate')
-        if partner.parent_id.is_company and partner.parent_id.jabjob_role == 'employer':
-            sides.add('employer')
-        return sides
-
-    def jabjob_open_side(self, side, company_name=None, consented=False):
-        """Register this number for the other side too (sudo, after its code was checked)."""
-        self.ensure_one()
-        partner = self.partner_id.sudo()
-        if side == 'candidate':
-            if not consented:
-                raise UserError('Please accept the terms to use JabJob as a candidate.')
-            self.env['jabjob.candidate'].sudo().create({
-                'partner_id': partner.id, 'user_id': self.id, 'consent_date': fields.Datetime.now()})
-            return
-        invite = self.env['jabjob.team.invite'].pending_for(partner.phone or self.login)
-        if invite:
-            invite.accept(partner)
-        else:
-            if not (company_name or '').strip():
-                raise UserError('Please tell us your company name.')
-            partner.parent_id = self.env['res.partner'].sudo().create(
-                {'name': company_name.strip(), 'is_company': True, 'jabjob_role': 'employer'})
-            partner.jabjob_team_role = 'owner'
-        partner.jabjob_role = 'employer'
 
     def jabjob_delete_account(self):
         """Delete a JabJob account at the person's request (app stores require it in the app).

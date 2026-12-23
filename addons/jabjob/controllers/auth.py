@@ -148,25 +148,21 @@ class JabjobAuth(http.Controller):
                     lang=data.get('lang') or user.partner_id.jabjob_lang, user=user,
                     ip=request.httprequest.remote_addr, user_agent=request.httprequest.headers.get('User-Agent'))
         side = data.get('role') if data.get('role') in ('candidate', 'employer') else None
-        if side and side not in user.jabjob_sides():
-            # Signed up on the other side only. Say so first; registering here as well is their choice.
+        if side and side != user.partner_id.jabjob_role:
+            # One phone number, one side. Say so only to the person who holds the number.
             if not request.env['jabjob.otp'].sudo().verify(phone, code, consume=False):
                 raise ApiError('Wrong or expired code.', 401, 'bad_code')
-            if not data.get('open_side'):
-                return {'other_side': user.partner_id.jabjob_role, 'phone': phone,
-                        'invited': bool(request.env['jabjob.team.invite'].pending_for(phone))}
-            choices = _signup_choices(data, side)
-            user.jabjob_open_side(side, company_name=data.get('company_name'), consented=bool(choices.get('video')))
-            if choices:
-                request.env['jabjob.consent'].sudo().record(
-                    user.partner_id, {p: bool(v) for p, v in choices.items()}, channel='role_switch',
-                    lang=data.get('lang') or user.partner_id.jabjob_lang, user=user,
-                    ip=request.httprequest.remote_addr, user_agent=request.httprequest.headers.get('User-Agent'))
+            return {'other_side': user.partner_id.jabjob_role, 'phone': phone}
         try:
             request.session.authenticate(request.env, {'login': phone, 'type': 'jabjob_otp', 'code': code})
         except AccessDenied as exc:
             raise ApiError('Wrong or expired code.', 401, 'bad_code') from exc
-        request.session['jabjob_side'] = side or user.partner_id.jabjob_role
+        # An employer who left a company and was invited by another one joins it at sign-in
+        partner = user.partner_id.sudo()
+        if partner.jabjob_role == 'employer' and not partner.parent_id:
+            invite = request.env['jabjob.team.invite'].pending_for(phone)
+            if invite:
+                invite.accept(partner)
         return _me()
 
     @route('/me', auth='public')
@@ -177,7 +173,7 @@ class JabjobAuth(http.Controller):
     @route('/auth/role', methods=['POST'])
     @api
     def switch_role(self):
-        """Older apps switched sides with one tap. That now takes a new sign-in with a code."""
+        """Older apps switched sides with one tap. A phone number now has one side only."""
         raise ApiError('Sign out, then sign in again with your phone code to use the other side.', 403, 'forbidden')
 
     @route('/auth/delete-account', methods=['POST'])

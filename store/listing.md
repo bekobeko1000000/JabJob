@@ -149,8 +149,8 @@ Play: App content → App access → "All or some functionality is restricted" �
 
 > JabJob is a hiring app for Egypt and the UAE that replaces the CV with a short video ("Vesume").
 > Sign in: enter the phone number **+20 100 000 0909** and tap "Send code". This review number signs in
-> without a code (real users get a one-time code on WhatsApp or SMS). The account is a candidate; tap
-> "⇄ Employer" at the top to see the hiring side with the same account.
+> without a code (real users get a one-time code on WhatsApp or SMS). This account is a candidate. For
+> the hiring side, sign out, choose "I'm hiring" and sign in with **+20 100 000 0808** the same way.
 >
 > What to try: record a Vesume with the in-app camera and teleprompter (Profile → Record), swipe jobs
 > (Jobs → Swipe), and on the employer side describe a job in the chat, swipe candidates (Talent), and open
@@ -167,8 +167,8 @@ Play: App content → App access → "All or some functionality is restricted" �
 > Account deletion: Account → Delete account.
 > Payments: the app sells nothing and shows no prices or links to buy.
 
-Before submitting, the review number must be in `JABJOB_OTP_TEST_PHONES` on the server and must already
-have a published Vesume and one open job, so the reviewer sees real content (docs/RELEASE.md, step 1.3).
+Before submitting, both review numbers must be in `JABJOB_OTP_TEST_PHONES` on the server. The candidate
+must have a published Vesume and the employer one open job, so the reviewer sees real content (docs/RELEASE.md, step 1.3).
 
 ## Payments
 

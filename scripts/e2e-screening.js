@@ -161,7 +161,7 @@ async function takeAndSwipe(page, seconds, before) {
     }
     if (asked.size !== 3) throw new Error('Talent shows ' + asked.size + ' of 3 answers');
 
-    // The employer opens the link: no answering as an employer. The other side takes a phone code.
+    // The employer opens the link: no answering as an employer. A candidate needs another number.
     await emp.goto(BASE + token);
     await emp.click('button:has-text("Start the video interview")');
     await emp.waitForSelector('.other-side:has-text("This is for candidates")');
@@ -172,9 +172,9 @@ async function takeAndSwipe(page, seconds, before) {
     await emp.click('button:has-text("Send code")');
     await emp.waitForSelector('.other-number:has-text("belongs to an employer account")');
     await shot(emp, '11-employer-number');
-    await emp.click('button:has-text("Register this number as a candidate")');
-    for (const box of await emp.locator('.consent-check input[required]').all()) await box.check();
-    await emp.click('button:has-text("Create account")');
+    if (await emp.locator('button:has-text("Register this number")').count()) throw new Error('an employer number can register as a candidate');
+    await emp.click('button:has-text("Use another number")');
+    await login(emp, '+97158' + sfx + '7', 'Hany Candidate');
     await emp.waitForSelector('.camfull:has-text("1/4")');
     await emp.goto(BASE + jobPath);   // now a candidate session: the job's own pages are closed
     await emp.waitForSelector('.other-side:has-text("This is for employers")');

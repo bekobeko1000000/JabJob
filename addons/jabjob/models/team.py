@@ -156,6 +156,8 @@ class TeamInvite(models.Model):
         existing = self.env['res.users'].sudo().with_context(active_test=False).search([('login', '=', phone)], limit=1)
         if existing and existing.partner_id.commercial_partner_id == org:
             raise UserError('This person is already in your team.')
+        if existing and existing.partner_id.jabjob_role == 'candidate':
+            raise UserError('This number belongs to a candidate account. Please invite their work number.')
         if existing and existing.partner_id.parent_id and existing.partner_id.jabjob_role == 'employer':
             raise UserError('This number already hires for another company on JabJob.')
         self.sudo().search([('phone', '=', phone), ('state', '=', 'pending')]).state = 'cancelled'

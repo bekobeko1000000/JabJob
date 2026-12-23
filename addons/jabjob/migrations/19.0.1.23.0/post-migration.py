@@ -1,6 +1,5 @@
-"""The side a person uses now belongs to their session, not to the account. For people registered on both
-sides, the account itself is the employer one (it owns the company and its jobs); they reach the
-candidate side by signing in there with a code. Nothing is deleted."""
+"""One phone number, one side. People who had used both sides keep the employer one, because it owns the
+company and its jobs. Their candidate profile and videos are kept, not deleted."""
 
 
 def migrate(cr, version):

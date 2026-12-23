@@ -9,9 +9,9 @@ owner; everything else is automated by `.github/workflows/release.yml` ("Store r
 2. GitHub → Settings → General → Default branch → `main`. The "Run workflow" button only appears for
    workflows on the default branch. **(Adel)**
 3. Server: `sudo deploy/update.sh main`, then in `.env` add the review number
-   `JABJOB_OTP_TEST_PHONES=+201000000909` (comma-separate if there are others) and re-run
-   `sudo deploy/install.sh`. Sign in once with that number in the app, record a real Vesume, switch to
-   Employer and publish one real-looking job, so the reviewer sees content. **(Adel)**
+   `JABJOB_OTP_TEST_PHONES=+201000000909,+201000000808` (candidate, employer) and re-run
+   `sudo deploy/install.sh`. Sign in with the first number as a candidate and record a real Vesume, then with
+   the second as an employer and publish one real-looking job, so the reviewer sees content. **(Adel)**
 4. Sign-in must work for real people: regenerate the WaPilot token and set `JABJOB_WAPILOT_TOKEN`.
    **(Adel)**
 5. `support@jabjobs.com` must receive mail (it is the support address in both stores). **(Adel)**
