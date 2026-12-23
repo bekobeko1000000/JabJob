@@ -65,7 +65,7 @@ class HrJob(models.Model):
 
     share_token = fields.Char(default=lambda s: secrets.token_urlsafe(9), copy=False, index=True)
     screen_token = fields.Char('Screening link token', copy=False, index=True,
-                               help='Second link of the job: the Vesume and the video questions in one sitting.')
+                               help='Second link of the job, for invited people: the video questions in one sitting.')
     description_auto = fields.Text(help='The description as JabJob last wrote it. While the description still says '
                                         'this, the job chat may refresh it; an employer\'s own text is never replaced.')
     chat_message_ids = fields.One2many('jabjob.chat.message', 'job_id', string='Job chat')

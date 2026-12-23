@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeftRight, Bell, ChevronRight, FileText, Gift, Languages, LogOut, Moon, Shield, Sun, SunMoon, Trash2,
 } from 'lucide-react';
@@ -11,10 +11,9 @@ import { Avatar } from '../components/ui';
 import EmailSettings from '../components/EmailSettings';
 
 export default function Account() {
-  const { me, logout, refresh } = useAuth();
+  const { me, logout } = useAuth();
   const { t, lang, setLang } = useI18n();
   const { choice, setChoice } = useTheme();
-  const nav = useNavigate();
   const [confirm, setConfirm] = useState('');
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
@@ -24,10 +23,7 @@ export default function Account() {
   const other = me.role === 'candidate' ? 'employer' : me.role === 'employer' ? 'candidate' : null;
   const switchRole = async () => {
     if (!other) return;
-    if (!me.other_role_ready) return nav(`/switch?to=${other}`);
-    await api('/auth/role', { role: other });
-    const now = await refresh();
-    nav(now?.role === 'employer' ? '/employer' : now?.onboarded ? '/me' : '/me/profile?welcome=1');
+    await logout(`/login?as=${other}`); // the other side takes a new sign-in with a code
   };
 
   const del = async () => {

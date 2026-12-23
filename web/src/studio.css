@@ -838,3 +838,23 @@ a.chip { text-decoration: none; color: inherit; display: inline-flex; align-item
 .cam-error input { display: none; }
 .interview-sent { text-align: center; padding-top: 12vh; }
 .interview-sent .ico-done { color: var(--good); }
+
+/* Which job this is, on every step of the guided flow */
+.job-line { margin: 0 0 .9rem; color: var(--muted); }
+.job-line b { color: var(--ink); }
+.cam-question .q-job { font-size: .8rem; margin-bottom: .45rem; padding-bottom: .45rem; border-bottom: 1px solid rgba(20, 19, 16, .15); }
+
+/* Every video of a candidate, with its question */
+.story-question { flex-basis: 100%; background: #fbf8f2; color: #141310; border-radius: 14px; padding: .5rem .75rem; font-weight: 600; font-size: .9rem; line-height: 1.3; }
+.card-badges:has(.story-question) { max-width: none; inset-inline-end: 64px; } /* room for the sound button */
+.next-video { display: inline-flex; align-items: center; gap: .4rem; justify-self: start; width: fit-content; margin-bottom: .4rem; min-height: 40px; padding: .4rem .9rem; border: 0; border-radius: 999px; background: #fbf8f2; color: #141310; font-weight: 700; font-size: .85rem; cursor: pointer; }
+
+/* The other side of JabJob takes a new sign-in */
+.studio-login .job-line { text-align: center; }
+.other-side { display: grid; gap: .8rem; justify-items: center; text-align: center; }
+.other-side h2, .other-side p { margin: 0; }
+.other-side .btn { width: 100%; }
+.other-number { display: grid; gap: .7rem; }
+.other-number p { margin: 0; }
+.swipe-card .next-video { position: relative; z-index: 5; pointer-events: auto; }
+.swipe-card .card-info:has(.next-video) { z-index: 4; }

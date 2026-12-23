@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, cvInvite, track, uploadVideo, type Application, type Job, type UploadInstructions, type Video } from '../../api';
 import InterviewSent from '../../components/InterviewSent';
+import JobLine from '../../components/JobLine';
 import Recorder, { type Take } from '../../components/Recorder';
-import StepBar from '../../components/StepBar';
 import { PageSkeleton } from '../../components/ui';
 import VideoPlayer from '../../components/VideoPlayer';
 import { tr, useI18n } from '../../i18n';
 
-/** The guided flow behind every job link. Step 1 is the video resume: the camera opens with the prompt on
- *  top. The employer's questions follow one by one (ReplyQuestions), and the last step is check and send.
- *  A job without questions is sent after step 1. The job gives the role; the candidate is never asked. */
+/** The guided flow behind every job link, for signed-in candidates only. The employer's questions come one by
+ *  one on camera (ReplyQuestions), and the last step is check and send: no video resume needed.
+ *  A job without questions asks for a video resume instead. The job gives the role; nobody has to pick one. */
 export default function JobInterview() {
   const { token = '' } = useParams();
   const { t, lang } = useI18n();
@@ -35,9 +35,8 @@ export default function JobInterview() {
   useEffect(() => {
     (async () => {
       const { job: j } = await api<{ job: Job }>(`/public/jobs/${token}`);
-      // Applied before without the questions: they have a Vesume there, only the questions are left
-      if (j.open && j.ask_questions) return apply();
-      if (j.open && !j.applied && !j.screening) {
+      if (j.open && !j.answer_application && (j.ask_questions || (j.question_count && !j.applied))) return apply();
+      if (j.open && !j.applied) {
         const { videos } = await api<{ videos: Video[] }>('/candidate/videos');
         const ready = videos.filter((v) => v.kind === 'vesume' && v.state === 'published');
         setMine(ready.find((v) => j.role && v.role?.id === j.role.id) || ready[0] || null);
@@ -81,14 +80,12 @@ export default function JobInterview() {
   if (!job) return error ? <div className="card narrow error">{error}</div> : <PageSkeleton />;
   if (job.answer_application) return <Navigate to={`/me/applications/${job.answer_application}/answer`} replace />;
   if (!job.open || job.applied) return <Navigate to={`/j/${token}`} replace />;
-  const questions = job.question_count || 0;
-  const step = { n: 1, total: questions ? questions + 2 : 1 };
 
   if (mine && !recording)
     return (
       <div className="page narrow-page">
-        <StepBar {...step} />
         <h1 className="page-title">{t('step_vesume')}</h1>
+        <JobLine title={job.title} employer={job.employer} />
         <p className="muted">{t('have_vesume')}</p>
         {job.vesume_prompt && <div className="prompt-box"><div className="muted small">{tr('what_to_say')}</div>{job.vesume_prompt}</div>}
         <VideoPlayer src={mine.play_url} poster={mine.thumb_url} vtt={mine.captions_vtt} stamp={mine.created} className="tall" />
@@ -101,7 +98,7 @@ export default function JobInterview() {
     );
   return (
     <Recorder mode="reply" question={job.vesume_prompt || tr('screen_intro')} minSeconds={30} maxSeconds={60} thinkSeconds={30}
-      step={questions ? step : undefined} progress={progress} label={t('step_vesume')} onAccept={onAccept}
+      progress={progress} label={t('step_vesume')} job={job.title} onAccept={onAccept}
       onClose={() => (mine ? setRecording(false) : nav(`/j/${token}`, { replace: true }))} />
   );
 }

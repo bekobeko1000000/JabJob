@@ -482,7 +482,8 @@ class JabjobCandidateApi(http.Controller):
         if vesume and (vesume.candidate_id != cand or vesume.kind != 'vesume' or vesume.state != 'published'):
             raise ApiError('Pick one of your published Vesumes.')
         vesume = vesume or cand.vesume_for_role(job.jabjob_role_id)
-        if not vesume:
+        # Answering the job's questions on video is enough; a Vesume goes along only if they have one
+        if not vesume and not screening:
             raise ApiError('Record and publish a Vesume first.', 400, 'vesume_required')
         star = bool(data.get('super'))
         if star and not cand.super_applies_left():

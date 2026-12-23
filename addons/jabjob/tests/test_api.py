@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from unittest.mock import patch
 
 from odoo.tests import HttpCase, tagged
@@ -160,33 +161,71 @@ class TestApi(HttpCase):
         self.assertFalse(out['jobs'][0]['applied'])
         self.assertTrue(j_bar)
 
-    def test_switch_role(self):
-        # One phone: an employer also tries the candidate side, and back
-        self.login('+201001112233', role='employer', name='Adel', company_name='JabJob Test Co')
-        status, out = self.call('/me')
-        self.assertFalse(out['user']['other_role_ready'])
-        status, out = self.call('/auth/role', {'role': 'candidate'})
-        self.assertEqual(status, 400, out)  # consent needed the first time
-        status, out = self.call('/auth/role', {'role': 'candidate', 'consent': True})
-        self.assertEqual(status, 200, out)
-        self.assertEqual(out['user']['role'], 'candidate')
-        self.assertTrue(out['user']['candidate_id'])
-        self.assertTrue(out['user']['other_role_ready'])
-        status, out = self.call('/candidate/profile')
-        self.assertEqual(status, 200, out)
-        status, out = self.call('/employer/jobs')
-        self.assertEqual(status, 403, out)
-        status, out = self.call('/auth/role', {'role': 'employer'})
-        self.assertEqual(out['user']['role'], 'employer')
+    def verify(self, phone, **data):
+        code = self.call('/auth/otp/request', {'phone': phone})[1]['debug_code']
+        return self.call('/auth/otp/verify', {'phone': phone, 'code': code, **data})
+
+    def test_two_sides_need_a_code(self):
+        """A session is on one side. The other side takes a new sign-in, and registering there first."""
+        phone = '+201001112233'
+        # a new number that comes from a job link (side known, no name yet) gets the sign-up form
+        self.assertTrue(self.verify(phone, role='candidate')[1].get('needs_signup'))
+        self.login(phone, role='employer', name='Adel', company_name='JabJob Test Co')
+        self.assertEqual(self.call('/candidate/profile')[0], 403)
+        # the old one-tap switch is gone
+        self.assertEqual(self.call('/auth/role', {'role': 'candidate', 'consent': True})[0], 403)
+        self.assertEqual(self.call('/me')[1]['user']['role'], 'employer')
+        # asking to sign in as a candidate: told that the number is an employer's, still not a candidate
+        status, out = self.verify(phone, role='candidate')
+        self.assertEqual((status, out.get('other_side')), (200, 'employer'), out)
+        self.assertEqual(self.call('/candidate/profile')[0], 403)
+        self.assertEqual(self.verify(phone, role='candidate', open_side=True)[0], 400)  # consent first
+        self.assertEqual(self.call('/auth/otp/verify', {'phone': phone, 'code': '000000', 'role': 'candidate',
+                                                        'open_side': True, 'consent': True})[0], 401)
+        status, out = self.verify(phone, role='candidate', open_side=True, consent=True)
+        self.assertEqual((status, out['user']['role']), (200, 'candidate'), out)
+        self.assertEqual(self.call('/candidate/profile')[0], 200)
+        self.assertEqual(self.call('/employer/jobs')[0], 403)
+        # back: a new code again, nothing more to fill in; without a choice the account's own side opens
+        status, out = self.verify(phone, role='employer')
         self.assertEqual(out['user']['company']['name'], 'JabJob Test Co')
-        self.assertTrue(out['user']['other_role_ready'])
-        # A candidate's first switch to employer asks for the company
+        self.assertEqual(self.call('/candidate/profile')[0], 403)
+        self.assertEqual(self.verify(phone, role='candidate')[1]['user']['role'], 'candidate')
+        self.assertEqual(self.verify(phone)[1]['user']['role'], 'employer')
+
+    def test_candidate_registers_as_employer(self):
+        phone = '+201001112244'
+        self.login(phone, role='candidate', name='Mona', consent=True)
+        self.assertEqual(self.verify(phone, role='employer')[1]['other_side'], 'candidate')
+        self.assertEqual(self.verify(phone, role='employer', open_side=True)[0], 400)  # company name first
+        status, out = self.verify(phone, role='employer', open_side=True, company_name='Mona Cafe')
+        self.assertEqual(out['user']['company']['name'], 'Mona Cafe', out)
+
+    def _walk(self, prefix):
+        """Status of every endpoint under a prefix for the signed-in session."""
+        out = {}
+        for rule in self.env['ir.http'].routing_map().iter_rules():
+            if not rule.rule.startswith('/api/jabjob' + prefix):
+                continue
+            path = re.sub(r'<(\w+:)?\w+>', '1', rule.rule)
+            for method in set(rule.methods or ['GET']) - {'HEAD', 'OPTIONS'}:
+                res = self.url_open(path, data=None if method in ('GET', 'DELETE') else '{}', method=method,
+                                    headers={'Content-Type': 'application/json', 'X-JabJob': '1'})
+                out[f'{method} {path}'] = res.status_code
+        return out
+
+    def test_sides_are_closed_to_each_other(self):
+        """Every employer endpoint refuses a candidate, and every candidate endpoint refuses an employer."""
+        self.login('+201001112255', role='candidate', name='Mona', consent=True)
+        seen = self._walk('/employer/')
+        self.assertGreater(len(seen), 40)
+        self.assertEqual(seen.pop('GET /api/jabjob/employer/jobs/1/export'), 404)  # a file link, not JSON
+        self.assertEqual({k: v for k, v in seen.items() if v != 403}, {})
         self.call('/auth/logout', {})
-        self.login('+201001112244', role='candidate', name='Mona', consent=True)
-        status, out = self.call('/auth/role', {'role': 'employer'})
-        self.assertEqual(status, 400, out)
-        status, out = self.call('/auth/role', {'role': 'employer', 'company_name': 'Mona Cafe'})
-        self.assertEqual(out['user']['company']['name'], 'Mona Cafe')
+        self.login('+201001112266', role='employer', name='Rana', company_name='Rana Co')
+        seen = self._walk('/candidate/')
+        self.assertGreater(len(seen), 30)
+        self.assertEqual({k: v for k, v in seen.items() if v != 403}, {})
 
     def test_code_by_sms_instead(self):
         # WhatsApp codes, no SMS gateway: no "Send by SMS instead" button

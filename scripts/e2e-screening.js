@@ -77,6 +77,7 @@ async function takeAndSwipe(page, seconds, before) {
     await emp.locator('.screening-link').scrollIntoViewIfNeeded();
     await shot(emp, '01-employer-screening-link');
     const token = new URL(await emp.inputValue('.screening-link input')).pathname;
+    const publicLink = new URL(await emp.inputValue('.share-kit input')).pathname;
     const jobPath = new URL(emp.url()).pathname;
 
     const ar = await mk({ locale: 'ar-EG' });
@@ -96,9 +97,9 @@ async function takeAndSwipe(page, seconds, before) {
     await cand.click('button:has-text("Start the video interview")');
     await login(cand, '+97155' + sfx + '4', 'Mona Outside');
     // one tap was enough: after signing in the camera opens with the first question on top
-    await cand.waitForSelector('.camfull:has-text("1/5") .cam-question:has-text("Your video resume")');
+    await cand.waitForSelector('.camfull:has-text("1/4") .cam-question:has-text("Question from Screening Hotel")');
     await cand.waitForSelector('.think-ring');
-    await shot(cand, '03-question-1-introduce-yourself');
+    await shot(cand, '03-question-1');
     // The connection drops while sending: the video is kept and "Send again" works
     await cand.route('**/candidate/videos?*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
     await take(cand, 3);
@@ -106,8 +107,7 @@ async function takeAndSwipe(page, seconds, before) {
     await shot(cand, '03b-send-again');
     await cand.unroute('**/candidate/videos?*');
     await cand.click('button:has-text("Send again")');
-    await cand.waitForURL(/\/answer$/);
-    await cand.waitForSelector('.camfull:has-text("2/5") .cam-question:has-text("Question from Screening Hotel")');
+    await cand.waitForSelector('.camfull:has-text("2/4")');
     await shot(cand, '04-part-2-question');
 
     // Stops halfway: the employer sees "not finished", and the link goes on from there
@@ -150,36 +150,52 @@ async function takeAndSwipe(page, seconds, before) {
     await emp.waitForSelector('.answers .answer');
     await shot(emp, '09-employer-compare');
 
-    // The employer tries both links on their own phone: one tap each, no dead ends
-    await emp.goto(BASE + jobPath);
-    await emp.click('.segmented button:has-text("Share kit")');
-    const publicLink = new URL(await emp.inputValue('.share-kit input')).pathname;
-    await emp.goto(BASE + publicLink);
-    await emp.click('button:has-text("Start the video interview")');
-    await emp.check('input[type=checkbox]');
-    await emp.click('form button.primary');
-    await emp.waitForSelector('.camfull:has-text("1/5")');
+    // Talent search shows every answer too, with its question, and the job they applied for
+    await emp.goto(BASE + '/employer/talent');
+    await emp.waitForSelector('.swipe-card.top .card-kicker:has-text("Applied for")');
+    const asked = new Set();
+    for (let i = 0; i < 3; i++) {
+      asked.add(await emp.textContent('.swipe-card.top .story-question'));
+      if (!i) await shot(emp, '09b-talent-all-videos');
+      await emp.click('.swipe-card.top .next-video');
+    }
+    if (asked.size !== 3) throw new Error('Talent shows ' + asked.size + ' of 3 answers');
+
+    // The employer opens the link: no answering as an employer. The other side takes a phone code.
     await emp.goto(BASE + token);
     await emp.click('button:has-text("Start the video interview")');
-    await emp.waitForSelector('.camfull:has-text("1/5") .cam-question:has-text("Your video resume")');
+    await emp.waitForSelector('.other-side:has-text("This is for candidates")');
+    await shot(emp, '10-employer-stopped');
+    await emp.click('button:has-text("Sign in as a candidate")');
+    await emp.waitForURL(/\/login\?as=candidate/);
+    await emp.fill('input[type=tel]', '+97156' + sfx + '3');
+    await emp.click('button:has-text("Send code")');
+    await emp.waitForSelector('.other-number:has-text("belongs to an employer account")');
+    await shot(emp, '11-employer-number');
+    await emp.click('button:has-text("Register this number as a candidate")');
+    for (const box of await emp.locator('.consent-check input[required]').all()) await box.check();
+    await emp.click('button:has-text("Create account")');
+    await emp.waitForSelector('.camfull:has-text("1/4")');
+    await emp.goto(BASE + jobPath);   // now a candidate session: the job's own pages are closed
+    await emp.waitForSelector('.other-side:has-text("This is for employers")');
 
-    // The public link is the same guided flow: no role to pick, then the questions. An old address goes there too.
+    // The public link is the same flow. An old address goes there too.
+    await emp.goto(BASE + token);
     const old = await mk();
     await old.goto(BASE + publicLink);
-    await shot(old, '10-public-link');
     await old.click('button:has-text("Start the video interview")');
     await login(old, '+97155' + sfx + '5', 'Omar Public');
-    await old.waitForSelector('.camfull:has-text("1/5")');
+    await old.waitForSelector('.camfull:has-text("1/4")');
     await old.goto(`${BASE}/me/vesume/new?role=&job=${publicLink.split('/').pop()}`);
-    await old.waitForSelector('.camfull:has-text("1/5")');
-    await take(old, 3);
-    await old.waitForSelector('.camfull:has-text("2/5")');
+    await old.waitForSelector('.camfull:has-text("1/4")');
+    await take(old, 2);
+    await old.waitForSelector('.camfull:has-text("2/4")');
     await old.evaluate(() => localStorage.setItem('jj_lang', 'ar'));   // Arabic: forward is a swipe to the right
     await old.reload();
-    await old.waitForSelector('[dir=rtl] .camfull:has-text("2/5"), .camfull[dir=rtl]:has-text("2/5")');
+    await old.waitForSelector('.camfull[dir=rtl]:has-text("2/4")');
     await shot(old, '12-question-ar');
     await takeAndSwipe(old, 2);
-    await old.waitForSelector('.camfull:has-text("3/5")');
+    await old.waitForSelector('.camfull:has-text("3/4")');
 
     // No camera: a clear message with two ways on, not a dead button
     const blocked = await mk({ permissions: [] });
@@ -188,7 +204,7 @@ async function takeAndSwipe(page, seconds, before) {
     await blocked.click('button:has-text("Start the video interview")');
     await login(blocked, '+97155' + sfx + '6', 'Nour Blocked');
     await blocked.waitForSelector('.cam-error:has-text("Use the phone\'s camera")');
-    await shot(blocked, '11-camera-blocked');
+    await shot(blocked, '13-camera-blocked');
   } catch (e) {
     errors.push(e.message);
     if (cand) await cand.screenshot({ path: `${SHOTS}/fail-cand.png` });

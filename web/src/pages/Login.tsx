@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsentChecks, REQUIRED, type Purpose } from '../components/Consent';
 import { LogoMark } from '../components/Logo';
-import { api, ApiError, track } from '../api';
+import { api, ApiError, track, type Job } from '../api';
+import JobLine from '../components/JobLine';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { changeServerUrl } from '../native';
@@ -12,11 +13,20 @@ export default function Login() {
   const [params] = useSearchParams();
   useEffect(() => { track('login_start'); }, []);
   const role = (params.get('as') as 'candidate' | 'employer') || 'candidate';
+  // Picked on purpose (a tab, a button or a job link), not just the default tab
+  const asked = params.get('as') ? role : undefined;
   const next = params.get('next');
+  // Came from a job link: say which job, so they know what they are signing in for
+  const jobToken = role === 'candidate' ? next?.match(/^\/j\/([\w-]+)/)?.[1] : undefined;
+  const [job, setJob] = useState<Job | null>(null);
+  useEffect(() => {
+    setJob(null);
+    if (jobToken) api<{ job: Job }>(`/public/jobs/${jobToken}`).then((o) => setJob(o.job)).catch(() => undefined);
+  }, [jobToken]);
   const { refresh } = useAuth();
   const { t, lang } = useI18n();
   const nav = useNavigate();
-  const [step, setStep] = useState<'phone' | 'code' | 'signup' | 'email' | 'email_code'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'signup' | 'other' | 'email' | 'email_code'>('phone');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -30,6 +40,8 @@ export default function Login() {
     const id = setTimeout(() => setWait((w) => w - 1), 1000);
     return () => clearTimeout(id);
   }, [wait]);
+  /** The number is registered, but only on the other side of JabJob */
+  const [otherSide, setOtherSide] = useState<{ invited: boolean } | null>(null);
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [consents, setConsents] = useState<Partial<Record<Purpose, boolean>>>({});
@@ -51,8 +63,6 @@ export default function Login() {
   const done = async () => {
     const me = await refresh();
     if (next) return nav(next, { replace: true });
-    // chose "I'm hiring" with a phone that so far only looked for jobs
-    if (params.get('as') === 'employer' && me?.role === 'candidate') return nav('/employer', { replace: true });
     if (me?.role === 'employer') return nav('/employer', { replace: true });
     nav(me?.onboarded ? '/me' : '/me/profile?welcome=1', { replace: true });
   };
@@ -77,8 +87,13 @@ export default function Login() {
     });
 
   const check = async (p: string, c: string) => {
-    const out = await api<{ needs_signup?: boolean }>('/auth/otp/verify', { phone: p, code: c });
+    const out = await api<{ needs_signup?: boolean; other_side?: string; invited?: boolean }>('/auth/otp/verify', { phone: p, code: c, role: asked });
+    setOtherSide(null);
     if (out.needs_signup) setStep('signup');
+    else if (out.other_side) {
+      setOtherSide({ invited: !!out.invited });
+      setStep('other');
+    }
     else await done();
   };
 
@@ -101,10 +116,18 @@ export default function Login() {
   const signup = () =>
     run(async () => {
       await api('/auth/otp/verify', {
-        phone, code, role, name, company_name: company, consents, consent: !!consents.video, lang: lang === 'ar' ? 'ar_001' : undefined,
+        phone, code, role, open_side: !!otherSide || undefined, name, company_name: company, consents, consent: !!consents.video, lang: lang === 'ar' ? 'ar_001' : undefined,
         ref: localStorage.getItem('jj-ref') || undefined,
       });
       await done();
+    });
+
+  // They came with the "wrong" number: sign in where it is registered
+  const useMySide = () =>
+    run(async () => {
+      await api('/auth/otp/verify', { phone, code });
+      await refresh();
+      nav(role === 'candidate' ? '/employer' : '/me', { replace: true });
     });
 
   return (
@@ -112,9 +135,10 @@ export default function Login() {
       <div className="login-mark"><LogoMark size={92} /></div>
       <h1 className="studio-title">{t('login_title')}<br /><i>{t('login_title2')}</i></h1>
       <p className="lead">{role === 'employer' ? t('login_lead_emp') : t('login_lead')}</p>
+      {job && <JobLine title={job.title} employer={job.employer} />}
       <div className="login-role segmented">
-        <Link to={'/login?as=candidate' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace className={'seg-link' + (role === 'candidate' ? ' on' : '')}>{t('im_candidate')}</Link>
-        <Link to={'/login?as=employer' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace className={'seg-link' + (role === 'employer' ? ' on' : '')}>{t('im_employer')}</Link>
+        <Link to={'/login?as=candidate' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'candidate' ? ' on' : '')}>{t('im_candidate')}</Link>
+        <Link to={'/login?as=employer' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'employer' ? ' on' : '')}>{t('im_employer')}</Link>
       </div>
       {step === 'phone' && (
         <form onSubmit={(e) => (e.preventDefault(), requestCode())}>
@@ -186,14 +210,25 @@ export default function Login() {
           <button type="button" className="link" onClick={() => setStep('email')}>{t('back')}</button>
         </form>
       )}
+      {step === 'other' && (
+        <div className="other-number">
+          <p><b>{t(role === 'candidate' ? 'number_is_employer' : 'number_is_candidate')}</b></p>
+          <p className="muted">{t(role === 'candidate' ? 'number_is_employer_help' : 'number_is_candidate_help')}</p>
+          <button className="btn primary block" onClick={() => { setPhone(''); setCode(''); setOtherSide(null); setStep('phone'); }}>{t('use_other_number')}</button>
+          <button className="btn block" onClick={() => setStep('signup')}>{t(role === 'candidate' ? 'register_as_candidate' : 'register_as_employer')}</button>
+          <button className="link" disabled={busy} onClick={useMySide}>{t(role === 'candidate' ? 'back_to_employer' : 'back_to_candidate')}</button>
+        </div>
+      )}
       {step === 'signup' && (
         <form onSubmit={(e) => (e.preventDefault(), signup())}>
           {devCode && <p className="dev-note">{t('test_number')}</p>}
-          <label>
-            {t('your_name')}
-            <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
-          </label>
-          {role === 'employer' && (
+          {!otherSide && (
+            <label>
+              {t('your_name')}
+              <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+            </label>
+          )}
+          {role === 'employer' && !otherSide?.invited && (
             <label>
               {t('company_name')}
               <input value={company} onChange={(e) => setCompany(e.target.value)} required />

@@ -193,14 +193,17 @@ INSECURE=1 BASE_URL=https://app.jabjobs.com MOBILE=1 node scripts/e2e.js`, `JABJ
 8. Employer marks **hired** or **not selected**. Odoo stages move with every step, so
    Recruitment users can work in bulk from the back office.
 
-**One guided flow behind every job link**: the camera opens for the video resume, the job's video questions
-follow one by one, then "check and send", with a step counter (2/5) and Next or a swipe to go on. The candidate
-never picks a role. From the public link, someone who already has a Vesume may use it. A swipe in the app's job
-deck stays a one-tap apply without the questions.
+**One guided flow behind every job link**: the person confirms their phone as a candidate, the camera opens with
+the job's video questions one by one (the job title stays on screen), then check and send. No video resume is
+needed; a job without questions asks for one instead. The employer sees every answer with its question in Review
+candidates, Compare answers and Talent.
+
+**Two sides, never mixed**: a session is either candidate or employer, chosen at sign-in and confirmed with a phone
+code. Every `/employer/...` endpoint refuses a candidate session and every `/candidate/...` endpoint refuses an
+employer session. One number can be registered on both sides, with a new code and its own sign-up each time.
 
 **Screening link** (people found on other websites): every job has a second link, shown under the
-share kit. The candidate records a new Vesume for the job, goes straight on to its video questions and
-sends everything once. They stay out of the deck until the answers are in; then they are first in the
+share kit. The candidate answers the job's video questions and sends everything once. They stay out of the deck until the answers are in; then they are first in the
 deck with the answers as stories on the card, and shortlisting them skips the "send questions" step.
 
 **Invite from CVs** (job page, under the screening link): the employer uploads one or many CVs (PDF, Word,

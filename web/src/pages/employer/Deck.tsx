@@ -2,7 +2,7 @@ import ErrorNote from '../../components/ErrorNote';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Check, Info, RotateCcw, SlidersHorizontal, Star, Users, X } from 'lucide-react';
-import { api, serverUrl, type CandidateCard, type Job, type Level, type Video } from '../../api';
+import { api, serverUrl, type CandidateCard, type Job, type Level } from '../../api';
 import { useAuth } from '../../auth';
 import { Tag } from '../../components/Chips';
 import HintBox from '../../components/HintBox';
@@ -14,6 +14,7 @@ import ReportButton from '../../components/ReportButton';
 import { Avatar, PageSkeleton } from '../../components/ui';
 import { haptic } from '../../theme';
 import StoryBars from '../../components/StoryBars';
+import { NextVideo, stories, StoryQuestion } from '../../components/stories';
 import { PendingBanner } from './JobDetails';
 import MatchScreen from '../../components/MatchScreen';
 
@@ -29,16 +30,7 @@ interface Filters {
 }
 
 type Dir = 'left' | 'right' | 'invite';
-type Card = CandidateCard & { super?: boolean; invited?: boolean; answers?: (Video & { question?: string })[] };
-
-/** The stories on a card: the Vesume, then proof clips, then answers to this job's questions. */
-function stories(c: Card): { video: Video; label: string }[] {
-  const out: { video: Video; label: string }[] = [];
-  if (c.vesume) out.push({ video: c.vesume, label: tr('story_vesume') });
-  (c.clips || []).forEach((v) => out.push({ video: v, label: v.clip?.label || tr('story_clip') }));
-  (c.answers || []).forEach((v) => out.push({ video: v, label: `${tr('story_answer')}: ${v.question || ''}`.trim() }));
-  return out;
-}
+type Card = CandidateCard & { super?: boolean; invited?: boolean };
 
 const HELP_KEY = 'jj-deck-help-seen';
 
@@ -289,13 +281,15 @@ export default function Deck() {
               {top && drag.x < -40 && <div className="stamp no">{tr('stamp_no')}</div>}
               {top && drag.y < -60 && Math.abs(drag.x) < 60 && <div className="stamp star">{c.applied ? tr('stamp_yes') : tr('stamp_invite')}</div>}
               <VideoPlayer key={s?.video.id || 0} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing}
-                stamp={s?.video.created} autoPlay={top} muted loop controls={false} className="deck-video" />
+                stamp={s?.question ? null : s?.video.created} autoPlay={top} muted loop controls={false} className="deck-video" />
               <div className="card-badges">
-                {s && list.length > 1 && <span className="story-label">{s.label}</span>}
+                <StoryQuestion story={s} />
+                {s && (s.question || list.length > 1) && <span className="story-label">{s.label}</span>}
                 {c.super && <span className="badge-super"><Star size={13} fill="currentColor" /> {tr('super_applied')}</span>}
                 {c.invited && <span className="badge-soft">{tr('invited_already')}</span>}
               </div>
               <div className="card-info">
+                {top && <NextVideo index={story} count={list.length} onNext={() => setStory((n) => (n + 1) % list.length)} />}
                 <div className="card-kicker">{c.applied ? tr('from_applied').replace(/^[\s·,-]+/, '') : tr('from_search').replace(/^[\s·,-]+/, '')}</div>
                 <div className="row between">
                   <strong className="card-name">{c.name}</strong>
@@ -341,7 +335,7 @@ export default function Deck() {
             {list.length > 1 && (
               <div className="story-list">
                 {list.map((x, i) => (
-                  <button key={x.video.id} className={'chip' + (i === story ? ' on' : '')} onClick={() => { setStory(i); setInfo(false); }}>{x.label}</button>
+                  <button key={x.video.id} className={'chip' + (i === story ? ' on' : '')} onClick={() => { setStory(i); setInfo(false); }}>{x.question || x.label}</button>
                 ))}
               </div>
             )}

@@ -110,7 +110,10 @@ def current_role():
         return None
     if user._is_internal():
         return 'staff'
-    return user.partner_id.jabjob_role
+    # The side picked at sign-in, confirmed with a code. It belongs to this session, never to the account:
+    # nobody changes sides without a new code, and other devices are not affected.
+    side = request.session.get('jabjob_side')
+    return side if side and side in user.jabjob_sides() else user.partner_id.jabjob_role
 
 
 def require_candidate():

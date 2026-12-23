@@ -8,11 +8,22 @@ from odoo.http import request
 from .common import ApiError, api, body, employer_job, employer_org, reader_lang, route
 
 
-def _cards(cands, job=None):
+def _cards(cands, org, job=None):
     lang_ctx = {'lang': reader_lang()} if reader_lang() else {}
     Candidate = request.env['jabjob.candidate'].sudo().with_context(**lang_ctx)
     j = job.with_context(**lang_ctx) if job else None
-    return [Candidate.card_for_employer(c.with_context(**lang_ctx), j) for c in cands]
+    # Someone who applied to one of this company's jobs: show for which job, and every answer they sent
+    apps = request.env['hr.applicant'].sudo().with_context(**lang_ctx).search(
+        [('job_id.employer_id', '=', org.id), ('jabjob_candidate_id', 'in', cands.ids)], order='create_date desc')
+    out = []
+    for c in cands:
+        card = Candidate.card_for_employer(c.with_context(**lang_ctx), j)
+        mine = apps.filtered(lambda a, c=c: a.jabjob_candidate_id == c and not a.jabjob_screening_open())
+        app = (mine.filtered('answers_date') or mine)[:1]
+        card['applied_job'] = {'id': app.job_id.id, 'title': app.job_id.name} if app else None
+        card['answers'] = app.jabjob_answers_api() if app else []
+        out.append(card)
+    return out
 
 
 class JabjobTalentApi(http.Controller):
@@ -26,7 +37,7 @@ class JabjobTalentApi(http.Controller):
         total, cands = request.env['jabjob.talent.mark'].sudo().search_pool(
             org, role_id=role_id, area_id=area_id, lang_code=lang, availability=availability, limit=20,
             filters=filters)
-        return {'total': total, 'cards': _cards(cands, job)}
+        return {'total': total, 'cards': _cards(cands, org, job)}
 
     @route('/employer/talent/swipe', methods=['POST'])
     @api
@@ -70,7 +81,7 @@ class JabjobTalentApi(http.Controller):
             raise ApiError('Nothing to undo.')
         cand = mark.candidate_id
         mark.unlink()
-        return {'candidate': _cards(cand)[0]}
+        return {'candidate': _cards(cand, org)[0]}
 
     @route('/employer/talent/saved')
     @api
@@ -78,7 +89,7 @@ class JabjobTalentApi(http.Controller):
         org = employer_org()
         marks = request.env['jabjob.talent.mark'].sudo().search([('org_id', '=', org.id), ('kind', '=', 'saved')])
         out = []
-        for m, card in zip(marks, _cards(marks.candidate_id)):
+        for m, card in zip(marks, _cards(marks.candidate_id, org)):
             card.update(job=m.job_id.name or None, job_id=m.job_id.id or None, applicant_id=m.applicant_id.id or None,
                         saved_date=fields.Datetime.to_string(m.create_date))
             out.append(card)

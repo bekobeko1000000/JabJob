@@ -9,6 +9,8 @@ import CandidateFacts from '../../components/CandidateFacts';
 import { label, useI18n } from '../../i18n';
 import { Avatar, EmptyState, PageSkeleton, useToast } from '../../components/ui';
 import { activeCount, CandidateFilterFields, Sheet, type FilterValues } from '../../components/Filters';
+import StoryBars from '../../components/StoryBars';
+import { NextVideo, stories, StoryQuestion } from '../../components/stories';
 import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 
 type Card = CandidateCard & { featured?: boolean; headline?: string; job?: string | null; job_id?: number | null; applicant_id?: number | null };
@@ -32,6 +34,7 @@ export default function Talent() {
   const [drag, setDrag] = useState(0);
   const [leaving, setLeaving] = useState<'left' | 'right' | null>(null);
   const [more, setMore] = useState(false);
+  const [story, setStory] = useState(0);
   const startX = useRef<number | null>(null);
   const tapVideo = useRef(false); // a tap on the video plays/pauses it instead of opening details
 
@@ -51,6 +54,8 @@ export default function Talent() {
   useEffect(() => { if (view === 'saved') loadSaved(); }, [view]);
 
   const current = cards?.[0];
+  const list = current ? stories(current) : [];
+  useEffect(() => setStory(0), [current?.id]);
   const swipe = useCallback(async (direction: 'left' | 'right') => {
     if (!current || leaving) return;
     setLeaving(direction);
@@ -172,6 +177,7 @@ export default function Talent() {
             {!cards && <PageSkeleton cards={1} />}
             {(cards || []).slice(0, 2).reverse().map((c) => {
               const top = c.id === current?.id;
+              const s = top ? list[Math.min(story, list.length - 1)] : stories(c)[0];
               return (
                 <div key={c.id} className={'swipe-card' + (top ? ' top' : ' under')}
                   style={top ? { transform: `translateX(${offset}px) rotate(${offset / 25}deg)`, transition: startX.current === null ? 'transform .22s' : 'none' } : undefined}
@@ -180,9 +186,17 @@ export default function Talent() {
                   {top && drag > 40 && <div className="stamp yes">{jobId ? t('stamp_shortlist') : t('stamp_keep')}</div>}
                   {top && drag < -40 && <div className="stamp no">{t('stamp_skip')}</div>}
                   {c.featured && <span className="featured-badge"><Sparkles size={13} /> {t('featured')}</span>}
-                  <VideoPlayer src={c.vesume?.play_url || null} poster={c.vesume?.thumb_url} vtt={c.vesume?.captions_vtt} processing={c.vesume?.processing} stamp={c.vesume?.created} autoPlay={top} muted loop controls={more} className="deck-video" />
+                  {top && list.length > 1 && <StoryBars count={list.length} index={story} />}
+                  <div className="card-badges">
+                    <StoryQuestion story={s} />
+                    {s && (s.question || list.length > 1) && <span className="story-label">{s.label}</span>}
+                  </div>
+                  <VideoPlayer key={s?.video.id || 0} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing} stamp={s?.question ? null : s?.video.created} autoPlay={top} muted loop controls={more} className="deck-video" />
                   <div className="card-info">
-                    {c.roles?.[0] && <div className="card-kicker">{c.roles.slice(0, 2).join(' · ')}</div>}
+                    {top && <NextVideo index={story} count={list.length} onNext={() => setStory((n) => (n + 1) % list.length)} />}
+                    {c.applied_job ? (
+                      <div className="card-kicker">{t('applied_for')} <bdi>{c.applied_job.title}</bdi></div>
+                    ) : c.roles?.[0] && <div className="card-kicker">{c.roles.slice(0, 2).join(' · ')}</div>}
                     <div className="row between">
                       <strong className="card-name">{c.name}</strong>
                       {c.match && <span className="match">{c.match.score}</span>}
