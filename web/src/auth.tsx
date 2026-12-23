@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, type Catalog, type Me } from './api';
+import { api, REACH, SIGNED_OUT, isUnreachable, type Catalog, type Me } from './api';
 import { pushDevice } from './native';
 import { usePoll } from './components/ui';
 
 interface AuthState {
   me: Me | null;
   loading: boolean;
+  /** Could not ask the server who is signed in: not the same as signed out. */
+  unknown: boolean;
   catalog: Catalog | null;
   refresh: () => Promise<Me | null>;
   /** Sign out, then open a page (the start page by default) */
@@ -23,6 +25,7 @@ const Ctx = createContext<AuthState>(null as unknown as AuthState);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unknown, setUnknown] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [unread, setUnread] = useState(0);
   const [unreadChats, setUnreadChats] = useState(0);
@@ -40,14 +43,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       api('/push/register', device).then(() => sessionStorage.setItem('jj-push-sent', device.token + out.user!.id)).catch(() => {});
     }
     setMe(out.user);
+    setUnknown(false);
     setUnread(out.user?.unread || 0);
     setUnreadChats(out.user?.unread_chats || 0);
     return out.user;
   }, []);
 
   useEffect(() => {
-    Promise.all([refresh(), api<Catalog>('/catalog').then(setCatalog)]).finally(() => setLoading(false));
+    let off = false;
+    let timer = 0;
+    // No answer: keep asking until there is one, never send a signed-in person to the sign-in page
+    const who = async (): Promise<void> => {
+      try {
+        await refresh();
+      } catch {
+        if (off) return;
+        setUnknown(true);
+        timer = window.setTimeout(who, 5000);
+      }
+    };
+    const lists = (): Promise<void> => api<Catalog>('/catalog').then(setCatalog)
+      .catch(() => { if (!off) window.setTimeout(lists, 5000); });
+    Promise.all([who(), lists()]).finally(() => setLoading(false));
+    const now = () => { window.clearTimeout(timer); if (isUnreachable()) who(); };
+    window.addEventListener('online', now);
+    return () => { off = true; window.clearTimeout(timer); window.removeEventListener('online', now); };
   }, [refresh]);
+
+  // The server ended the session while the app was open: the pages then show the sign-in screen
+  // and come back to where the person was.
+  useEffect(() => {
+    const out = () => setMe(null);
+    window.addEventListener(SIGNED_OUT, out);
+    return () => window.removeEventListener(SIGNED_OUT, out);
+  }, []);
 
   // Keep the bell's count fresh while the app is open
   usePoll(() => {
@@ -70,7 +99,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.replace(to);
   };
 
-  return <Ctx.Provider value={{ me, loading, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ me, loading, unknown, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;
+}
+
+/** True while JabJob can't be reached (no internet, or the server is restarting). */
+export function useUnreachable() {
+  const [v, setV] = useState(isUnreachable);
+  useEffect(() => {
+    const on = () => setV(isUnreachable());
+    window.addEventListener(REACH, on);
+    return () => window.removeEventListener(REACH, on);
+  }, []);
+  return v;
 }
 
 export const useAuth = () => useContext(Ctx);

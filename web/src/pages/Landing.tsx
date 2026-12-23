@@ -4,6 +4,7 @@ import {
   ArrowRight, Briefcase, CalendarCheck, Hand, MessageCircle, QrCode, Search, Sparkles, Video, Zap,
 } from 'lucide-react';
 import { useAuth } from '../auth';
+import { interruptedLogin } from '../loginDraft';
 import { useI18n, type Key } from '../i18n';
 import { Logo } from '../components/Logo';
 import WelcomeTour, { tourDone } from '../components/WelcomeTour';
@@ -26,7 +27,9 @@ export default function Landing() {
   const { t } = useI18n();
   const [side, setSide] = useState<'candidate' | 'employer'>('candidate');
   const [tour, setTour] = useState(() => !tourDone() && !me);
+  const [resume] = useState(() => (me ? null : interruptedLogin()));
   if (me) return <Navigate to={me.role === 'employer' ? '/employer' : '/me'} replace />;
+  if (resume) return <Navigate to={resume} replace />;
   if (tour) return <WelcomeTour onDone={() => setTour(false)} />;
   return (
     <div className="landing">

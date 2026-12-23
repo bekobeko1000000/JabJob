@@ -567,7 +567,7 @@ export default function Recorder({
               <button className="btn ghost" disabled={sending} onClick={retake}>{t('retake')}</button>
               <button className="btn lime" disabled={sending} onClick={accept}>
                 {sending ? (progress < 100 ? `${t('uploading')} ${progress}%` : `${t('checking')}…`)
-                  : sendError ? t('send_again') : step ? `${t('next')} →` : t('use_take')}
+                  : sendError ? t('send_again') : step ? `${t('next')} ${t('arrow')}` : t('use_take')}
               </button>
             </div>
           </div>

@@ -376,6 +376,7 @@ python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
 MOBILE=1 NODE_PATH=$(npm root -g) node scripts/e2e.js   # the same flow on a phone screen (Pixel 7)
 NODE_PATH=$(npm root -g) node scripts/e2e-screening.js   # the screening link, on a phone screen
+NODE_PATH=$(npm root -g) node scripts/e2e-signed-in.js   # staying signed in, the sign-in code screen, the open-in-app banner (local stack only)
 ```
 
 `e2e.js` writes screenshots to `/tmp/shots`. `BASE_URL` changes the web address.

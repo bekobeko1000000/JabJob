@@ -1,3 +1,6 @@
+import { tr } from './i18n';
+import { serverMessage } from './serverMessages';
+
 // Thin client for the JabJob JSON API in Odoo (/api/jabjob/...).
 // The Odoo session cookie authenticates every call; mutating calls carry the
 // X-JabJob header that the server requires as CSRF protection.
@@ -30,12 +33,49 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   // Catalogue names (roles, skills, areas) come back in the app's language
   const lang = localStorage.getItem('jj_lang') === 'ar' ? 'ar' : 'en';
   const url = BASE + path + (path.includes('?') ? '&' : '?') + 'jjlang=' + lang;
-  const res = await fetch(url, {
-    method: m,
-    credentials: 'include',
-    headers: m === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  // Reading is safe to repeat: a weak signal or a server restart of a few seconds goes unnoticed.
+  // Anything that changes data is sent once.
+  for (let left = m === 'GET' ? RETRY_MS.length : 0; ; left--) {
+    try {
+      const data = await request<T>(url, m, body);
+      if (unreachable) setUnreachable(false);
+      return data;
+    } catch (e) {
+      const err = e as ApiError;
+      if (err.code === 'signed_out') window.dispatchEvent(new Event(SIGNED_OUT));
+      if (err.code !== 'unreachable') throw err;
+      if (!left) {
+        if (m === 'GET') setUnreachable(true);
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, RETRY_MS[RETRY_MS.length - left]));
+    }
+  }
+}
+
+const RETRY_MS = [700, 2000];
+/** Window events: the server says nobody is signed in; JabJob can('t) be reached. */
+export const SIGNED_OUT = 'jj-signed-out';
+export const REACH = 'jj-reach';
+let unreachable = false;
+export const isUnreachable = () => unreachable;
+function setUnreachable(v: boolean) {
+  unreachable = v;
+  window.dispatchEvent(new Event(REACH));
+}
+
+async function request<T>(url: string, method: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      credentials: 'include',
+      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(tr('no_connection'), 'unreachable', 0);
+  }
   let data: any = null;
   try {
     data = await res.json();
@@ -44,8 +84,12 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   }
   if (!res.ok) {
     const err = data?.error;
-    throw new ApiError(err?.message || `Request failed (${res.status})`, err?.code || 'error', res.status);
+    if (!err && res.status >= 502 && res.status <= 504) throw new ApiError(tr('no_connection'), 'unreachable', res.status);
+    const lang = localStorage.getItem('jj_lang') || 'en';
+    throw new ApiError(serverMessage(err?.message || tr('try_again'), lang), err?.code || 'error', res.status);
   }
+  // Every answer is JSON: a web page here comes from a Wi-Fi sign-in page or a proxy
+  if (data === null) throw new ApiError(tr('no_connection'), 'unreachable', res.status);
   return data as T;
 }
 
@@ -443,8 +487,8 @@ export async function uploadVideo(
     Object.entries(upload.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
     if (!upload.headers?.['Content-Type']) xhr.setRequestHeader('Content-Type', blob.type || 'video/webm');
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((100 * e.loaded) / e.total));
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
-    xhr.onerror = () => reject(new Error('Upload failed. Check your connection and try again.'));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new ApiError(tr('upload_failed'), 'upload', xhr.status)));
+    xhr.onerror = () => reject(new ApiError(tr('upload_failed'), 'upload', 0));
     xhr.send(blob);
   });
 }
