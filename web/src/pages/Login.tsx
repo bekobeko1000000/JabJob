@@ -6,6 +6,7 @@ import { api, ApiError, track, type Job } from '../api';
 import JobLine from '../components/JobLine';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
+import { clearLoginDraft, loginDraft, saveLoginDraft } from '../loginDraft';
 import { changeServerUrl } from '../native';
 
 // Phone number + one-time code, or a confirmed email + code. No passwords (screen C2).
@@ -26,14 +27,19 @@ export default function Login() {
   const { refresh } = useAuth();
   const { t, lang } = useI18n();
   const nav = useNavigate();
-  const [step, setStep] = useState<'phone' | 'code' | 'signup' | 'other' | 'email' | 'email_code'>('phone');
+  // Back from reading the code in WhatsApp, and the phone had dropped this page
+  const [draft] = useState(() => {
+    const d = loginDraft();
+    return d && d.as === params.get('as') && d.next === next ? d : null;
+  });
+  const [step, setStep] = useState<'phone' | 'code' | 'signup' | 'other' | 'email' | 'email_code'>(draft ? 'code' : 'phone');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(draft?.phone || '');
   const [code, setCode] = useState('');
-  const [channel, setChannel] = useState<'whatsapp' | 'sms'>('sms');
+  const [channel, setChannel] = useState<'whatsapp' | 'sms'>(draft?.channel || 'sms');
   const [devCode, setDevCode] = useState('');
   // "Didn't get it?": after a short wait, send again or (when set up) by SMS instead
-  const [smsAvailable, setSmsAvailable] = useState(false);
+  const [smsAvailable, setSmsAvailable] = useState(!!draft?.smsAvailable);
   const [wait, setWait] = useState(0);
   useEffect(() => {
     if (wait <= 0) return;
@@ -59,6 +65,7 @@ export default function Login() {
   };
 
   const done = async () => {
+    clearLoginDraft();
     const me = await refresh();
     if (next) return nav(next, { replace: true });
     if (me?.role === 'employer') return nav('/employer', { replace: true });
@@ -80,6 +87,10 @@ export default function Login() {
         setCode(out.debug_code);
         await check(out.phone, out.debug_code);
       } else {
+        saveLoginDraft({
+          phone: out.phone, channel: out.channel === 'whatsapp' ? 'whatsapp' : 'sms', smsAvailable: !!out.sms_available,
+          as: params.get('as'), next,
+        });
         setStep('code');
       }
     });
@@ -87,7 +98,7 @@ export default function Login() {
   const check = async (p: string, c: string) => {
     const out = await api<{ needs_signup?: boolean; other_side?: string }>('/auth/otp/verify', { phone: p, code: c, role: asked });
     if (out.needs_signup) setStep('signup');
-    else if (out.other_side) setStep('other'); // one number, one side
+    else if (out.other_side) { clearLoginDraft(); setStep('other'); } // one number, one side
     else await done();
   };
 
@@ -124,16 +135,24 @@ export default function Login() {
       nav(role === 'candidate' ? '/employer' : '/me', { replace: true });
     });
 
+  const filling = step === 'code' || step === 'signup' || step === 'email_code';
+
   return (
-    <div className="studio-login">
+    <div className={'studio-login' + (filling ? ' filling' : '')}>
       <div className="login-mark"><LogoMark size={92} /></div>
-      <h1 className="studio-title">{t('login_title')}<br /><i>{t('login_title2')}</i></h1>
-      <p className="lead">{role === 'employer' ? t('login_lead_emp') : t('login_lead')}</p>
+      {!filling && (
+        <>
+          <h1 className="studio-title">{t('login_title')}<br /><i>{t('login_title2')}</i></h1>
+          <p className="lead">{role === 'employer' ? t('login_lead_emp') : t('login_lead')}</p>
+        </>
+      )}
       {job && <JobLine title={job.title} employer={job.employer} />}
-      <div className="login-role segmented">
+      {/* A job link is for candidates: nothing to choose. Later steps are past the choice. */}
+      {!filling && !jobToken && <div className="login-role segmented">
         <Link to={'/login?as=candidate' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'candidate' ? ' on' : '')}>{t('im_candidate')}</Link>
         <Link to={'/login?as=employer' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'employer' ? ' on' : '')}>{t('im_employer')}</Link>
-      </div>
+      </div>}
+      {error && <p className="error" role="alert">{error}</p>}
       {step === 'phone' && (
         <form onSubmit={(e) => (e.preventDefault(), requestCode())}>
           <label>
@@ -177,7 +196,7 @@ export default function Login() {
               </>
             )}
           </div>
-          <button type="button" className="link" onClick={() => setStep('phone')}>{t('back')}</button>
+          <button type="button" className="link" onClick={() => { clearLoginDraft(); setStep('phone'); }}>{t('back')}</button>
         </form>
       )}
       {step === 'email' && (
@@ -230,7 +249,6 @@ export default function Login() {
           <button className="btn primary block" disabled={busy}>{t('create_account')}</button>
         </form>
       )}
-      {error && <p className="error">{error}</p>}
       {changeServerUrl() && !/(^|\.)jabjobs\.com$/.test(location.hostname) && (
         <a className="link small" href={changeServerUrl()!}>{t('change_server')}</a>
       )}

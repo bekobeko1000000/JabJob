@@ -141,7 +141,7 @@ export default function VesumeNew() {
           <PaceGauge wpm={wpm} onChange={setWpm} className="light" />
           {error && <p className="error">{error}</p>}
           {!roleId && <p className="muted small">{t('pick_role_first')}</p>}
-          <button className="btn primary block" disabled={!roleId} onClick={() => setStep('record')}>{t('next')} →</button>
+          <button className="btn primary block" disabled={!roleId} onClick={() => setStep('record')}>{t('next')} {t('arrow')}</button>
           <button className="link" disabled={!roleId} onClick={() => { setScript(''); setStep('record'); }}>{tr('record_no_script')}</button>
         </>
       )}

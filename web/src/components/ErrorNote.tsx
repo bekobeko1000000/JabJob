@@ -12,7 +12,7 @@ export default function ErrorNote({ error }: { error: string }) {
       {/plan/i.test(error) && !hidePlanSales() && (
         <>
           {' '}
-          <Link to="/employer/plan">{t('plan_see')} →</Link>
+          <Link to="/employer/plan">{t('plan_see')} {t('arrow')}</Link>
         </>
       )}
     </p>

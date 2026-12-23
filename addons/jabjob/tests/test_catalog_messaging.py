@@ -90,7 +90,7 @@ class TestMessaging(TransactionCase):
 
     def test_otp_limits_and_countries(self):
         from odoo.exceptions import UserError
-        from ..models.otp import normalise_phone
+        from ..models.otp import OTP_MAX_PER_IP_HOUR, normalise_phone
         Otp = self.env['jabjob.otp']
         # Local Egyptian form gets the country code; other forms unchanged
         self.assertEqual(normalise_phone('0100 123 4567'), '+201001234567')
@@ -101,8 +101,8 @@ class TestMessaging(TransactionCase):
         before = self.Outbox.search_count([])
         Otp.issue('+447700900124', send=False)
         self.assertEqual(self.Outbox.search_count([]), before)
-        # At most 20 codes an hour from one address, 5 per phone (real messages only)
-        for i in range(20):
+        # Limits per hour: one address, and 5 per phone (real messages only)
+        for i in range(OTP_MAX_PER_IP_HOUR):
             Otp.issue(f'+2010012{i:05d}', ip='203.0.113.9')
         with self.assertRaises(UserError):
             Otp.issue('+201009999999', ip='203.0.113.9')

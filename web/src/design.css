@@ -310,7 +310,7 @@ select {
 /* Titles that stand alone above the page's content */
 .page > .page-title { margin: 4px 0 16px; }
 [dir='rtl'] :is(h1, h2, h3, h4) { text-align: right; }
-[dir='rtl'] :is(.empty-state, .hero, .how, .tour-slide, .studio-login, .match-screen, .invite-hero, .company-head) :is(h1, h2, h3) { text-align: center; }
+[dir='rtl'] :is(.empty-state, .hero, .how, .tour-slide, .studio-login, .match-screen, .invite-hero, .company-head, .interview-sent) :is(h1, h2, h3) { text-align: center; }
 .todo-card.interview, .todo-card.book { border-color: var(--line); }
 .todo-card.interview .todo-icon, .todo-card.book .todo-icon { background: var(--surface-2); color: var(--ink); }
 .move-select > svg { top: 50%; transform: translateY(-50%); }
@@ -441,3 +441,17 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
 @media (min-width: 641px) and (max-width: 980px) {
   .topbar .top-nav a { font-size: 0; gap: 0; }
 }
+
+/* No answer from the server: says so, instead of an endless loading screen */
+.offline-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px; background: var(--ink); color: var(--bg); font-size: .9375rem; }
+.offline-bar .link { color: inherit; text-decoration: underline; min-height: 32px; }
+
+/* Android browsers: open the job in the installed app */
+.open-in-app { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+.open-in-app span { flex: 1; }
+.open-in-app b { color: var(--brand); }
+
+/* After the phone number, only the box to fill in matters: it must fit above the keyboard */
+.studio-login.filling { min-height: 0; }
+.studio-login.filling .login-mark { margin: 0 0 .4rem; }
+.studio-login.filling .login-mark svg { width: 52px; height: auto; }

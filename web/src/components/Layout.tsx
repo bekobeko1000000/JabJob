@@ -5,7 +5,7 @@ import {
   ChevronLeft, Languages, RefreshCw, Plus, Video,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useAuth } from '../auth';
+import { useAuth, useUnreachable } from '../auth';
 import { useI18n, type Key } from '../i18n';
 import { haptic } from '../theme';
 import { Avatar } from './ui';
@@ -45,6 +45,7 @@ const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/an
 export default function Layout({ children }: { children: ReactNode }) {
   const { me, unread, unreadChats } = useAuth();
   const { t, lang, setLang } = useI18n();
+  const unreachable = useUnreachable();
   const { pathname, search } = useLocation();
   const focus = FOCUS.test(pathname);
   const tabs = tabsFor(me?.role);
@@ -123,6 +124,12 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
+      {unreachable && (
+        <div className="offline-bar" role="alert">
+          <span>{t('no_connection')}</span>
+          <button type="button" className="link" onClick={() => window.location.reload()}>{t('retry')}</button>
+        </div>
+      )}
       {pull.distance > 0 && (
         <div className="pull-indicator" style={{ height: pull.distance }}>
           <RefreshCw size={20} className={pull.ready ? 'ready' : ''} style={{ transform: `rotate(${pull.distance * 3}deg)` }} />

@@ -82,7 +82,9 @@ def api(func):
                 return json_response(result)
             return result
         except ApiError as exc:
-            request.env.cr.rollback()
+            # A wrong sign-in code must stay counted, or codes could be guessed without limit
+            if exc.code != 'bad_code':
+                request.env.cr.rollback()
             return json_response({'error': {'code': exc.code, 'message': str(exc)}}, exc.status)
         except PlanLimit as exc:
             request.env.cr.rollback()
