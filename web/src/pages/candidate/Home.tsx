@@ -7,6 +7,7 @@ import { api, serverUrl, type Completeness, type Job, type Slot } from '../../ap
 import { useI18n, type Key } from '../../i18n';
 import JobItem, { payText } from '../../components/JobItem';
 import { Avatar, EmptyState, localTime, PageSkeleton, ProgressRing } from '../../components/ui';
+import PasteLink from '../../components/PasteLink';
 import CandidateMatches from '../../components/CandidateMatches';
 
 interface Todo { kind: 'offer' | 'answer' | 'interview' | 'book'; applicant_id: number; job: string; employer: string; deadline?: string | null; slot?: Slot }
@@ -66,6 +67,8 @@ export default function CandidateHome() {
         </div>
         <Link to="/me/profile" aria-label={t('tab_profile')}><Avatar name={d.name} src={serverUrl(d.photo_url)} size={44} /></Link>
       </div>
+
+      <PasteLink />
 
       {d.todo.map((x) => (
         <Link key={x.kind + x.applicant_id} className={'todo-card ' + (x.kind === 'offer' ? 'answer' : x.kind)}

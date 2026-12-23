@@ -140,6 +140,46 @@ for path in glob.glob('/var/lib/odoo/sessions/*/${sid.slice(0, 42)}*'):
       check('iPhone banner opens the same link', banner(await html(link)) === BASE + link, banner(await html(link)));
       check('iPhone banner ignores odd addresses', banner(await html("/j/x?a='%22%3Cb%3E;,")) === BASE + '/');
     })(),
+    (async () => {
+      // iPhone without Apple's banner: copy the link in Safari, paste it in the installed app.
+      // Not "localhost": inside the app that is the bundled Connect screen.
+      const SITE = BASE.replace('localhost', '127.0.0.1');
+      const link = SITE + '/j/AbC-1_x?src=whatsapp';
+      const job = { title: 'Barista', skills: [], languages: [], open: true, headcount: 1, question_count: 1, share_token: 'AbC-1_x' };
+      const c = await context('iPhone 14');
+      await c.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
+      await c.route('**/public/jobs/**', (r) => r.fulfill({ json: { job } }));
+      const safari = await c.newPage();
+      await safari.goto(link);
+      await safari.click('button.open-in-app');
+      await safari.waitForSelector('.open-steps', { timeout: 5000 }).catch(() => {});
+      check('iPhone browser: link copied', (await safari.evaluate(() => navigator.clipboard.readText())) === link);
+      check('iPhone browser: button to the App Store', (await safari.locator('.open-steps a.btn').getAttribute('href')).includes('id6843769173'));
+      check('iPhone browser: no paste button', (await safari.goto(SITE + '/login'), await safari.locator('.paste-link').count()) === 0);
+      const inIphoneApp = async (path) => {
+        const p = await c.newPage();
+        // what Capacitor looks for to know it runs in the iPhone app
+        await p.addInitScript(() => { window.webkit = { messageHandlers: { bridge: { postMessage() {} } } }; localStorage.setItem('jj-tour-done', '1'); });
+        await p.goto(SITE + path);
+        return p;
+      };
+      for (const path of ['/', '/login?as=candidate']) {
+        const app = await inIphoneApp(path);
+        await app.click('button.paste-link');
+        await app.waitForURL('**/j/AbC-1_x?src=whatsapp', { timeout: 5000 }).catch(() => {});
+        check(`iPhone app ${path}: pasted link opens the job`, app.url() === link && (await app.locator('.open-in-app').count()) === 0, app.url());
+      }
+      const app = await inIphoneApp('/');
+      await app.evaluate(() => { navigator.clipboard.readText = () => Promise.reject(new Error('refused')); });
+      await app.click('button.paste-link');
+      await app.fill('.paste-link input', 'https://evil.example/j/abc');
+      await app.click('.paste-link .btn');
+      check('iPhone app: other sites refused', await app.locator('.paste-link .error').isVisible() && app.url() === SITE + '/');
+      await app.fill('.paste-link input', `Apply here: ${link}`);
+      await app.click('.paste-link .btn');
+      await app.waitForURL('**/j/AbC-1_x?src=whatsapp', { timeout: 5000 }).catch(() => {});
+      check('iPhone app: typed link opens the job', app.url() === link, app.url());
+    })(),
   ]);
   await browser.close();
   console.log(failures.length ? `FAILED: ${failures.length}` : 'OK');

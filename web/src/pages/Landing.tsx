@@ -7,6 +7,7 @@ import { useAuth } from '../auth';
 import { interruptedLogin } from '../loginDraft';
 import { useI18n, type Key } from '../i18n';
 import { Logo } from '../components/Logo';
+import PasteLink from '../components/PasteLink';
 import WelcomeTour, { tourDone } from '../components/WelcomeTour';
 
 const STEPS: Record<'candidate' | 'employer', [typeof Video, Key, Key][]> = {
@@ -38,6 +39,7 @@ export default function Landing() {
         <span className="pill"><Sparkles size={14} /> {t('hero_pill')}</span>
         <h1>{t('tagline')}</h1>
         <p className="lead">{t('landing_lead')}</p>
+        <PasteLink />
         <div className="choice">
           <Link to="/login?as=candidate" className="choice-card">
             <span className="choice-icon brand"><Video size={26} /></span>

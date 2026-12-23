@@ -448,7 +448,11 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
 
 /* Android browsers: open the job in the installed app */
 .open-in-app { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; font-size: .9375rem; }
-.open-in-app span { flex: 1; }
+.open-in-app span { flex: 1; text-align: start; }
+button.open-in-app { width: 100%; background: none; font: inherit; font-size: .9375rem; cursor: pointer; }
+.open-steps { margin: 0 0 16px; text-align: start; }
+.open-steps ol { margin: 8px 0 12px; padding-inline-start: 20px; }
+.open-steps .link-text { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .open-in-app b { color: var(--brand); }
 
 /* After the phone number, only the box to fill in matters: it must fit above the keyboard */

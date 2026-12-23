@@ -162,6 +162,21 @@ export function watchLaunchLink(): () => Promise<string | null> {
   };
 }
 
+/** The job page (/j/...) in a copied text such as a whole WhatsApp message, or null. */
+export function linkPath(text: string): string | null {
+  for (const [url] of text.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+    try {
+      const u = new URL(url);
+      const ours = u.origin === location.origin || /^(app\.|www\.)?jabjobs\.com$/.test(u.hostname);
+      const job = u.pathname.match(/^\/j\/[\w-]+/);
+      if (ours && job) return job[0] + u.search;
+    } catch {
+      /* not an address */
+    }
+  }
+  return null;
+}
+
 /** On the server's pages inside the iPhone app: open a JabJob link tapped while the app is running.
  *  (On Android MainActivity does this.) */
 export function openTappedLinks() {
