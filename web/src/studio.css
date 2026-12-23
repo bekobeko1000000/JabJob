@@ -783,7 +783,7 @@ a.chip { text-decoration: none; color: inherit; display: inline-flex; align-item
 .dictate { margin: .4rem 0 .8rem; }
 .dictate .dictate-btn { background: var(--ink); color: var(--on-ink); border: 0; min-height: 52px; font-weight: 600; }
 .dictate-live { background: var(--card); border: 1.5px solid var(--rec); border-radius: 16px; padding: .8rem .9rem; display: grid; gap: .6rem; }
-.dictate.working .dictate-live { border-color: var(--line-strong); display: flex; align-items: center; gap: .5rem; justify-content: center; }
+.dictate.working .dictate-live, .dictate.asking .dictate-live { border-color: var(--line-strong); display: flex; align-items: center; gap: .5rem; justify-content: center; }
 .dictate-head { display: flex; align-items: center; gap: .45rem; }
 .dictate-time { margin-inline-start: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; }
 .dictate-meter { display: flex; align-items: center; gap: 3px; height: 44px; }
