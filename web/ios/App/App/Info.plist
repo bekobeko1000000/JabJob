@@ -8,6 +8,8 @@
 	<string>JabJob uses the camera to record your Vesume and video answers.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>JabJob uses the microphone to record your Vesume and video answers.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>JabJob turns what you say into text, for example when you speak your Vesume script instead of typing it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a video you already recorded to upload as your Vesume.</string>
 	<key>CFBundleDevelopmentRegion</key>
