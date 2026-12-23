@@ -1,6 +1,6 @@
 import { BadgeCheck, Flame, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, cvInvite, serverUrl, linkSource, track, type Job, type Video } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
@@ -18,7 +18,8 @@ export default function JobLink() {
   const { t, lang } = useI18n();
   const nav = useNavigate();
   const [job, setJob] = useState<Job | null>(null);
-  const [vesumes, setVesumes] = useState<Video[]>([]);
+  const [params] = useSearchParams();
+  const [vesumes, setVesumes] = useState<Video[] | null>(null);
   const [error, setError] = useState('');
   const [justApplied, setDone] = useState(false);
 
@@ -34,13 +35,21 @@ export default function JobLink() {
       );
   }, [me]);
 
+  const record = `/me/vesume/new?role=${job?.role?.id || ''}&job=${token}`;
+  // Tapped "Apply" before signing in or switching sides (?go=1): carry on, without a second tap
+  const carryOn = params.has('go') && me?.role === 'candidate' && !!job?.open && !job.screening && !job.applied && vesumes?.length === 0;
+  useEffect(() => {
+    if (carryOn) nav(record, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carryOn]);
+
   if (error) return <div className="card narrow error">{error}</div>;
-  if (!job) return <PageSkeleton />;
+  if (!job || carryOn) return <PageSkeleton />;
   // Screening link: the questions come right after the Vesume. Someone who stopped halfway goes on from there.
   const pending = me?.role === 'candidate' ? job.answer_application : null;
-  const done = !pending && (justApplied || (!!job.applied && me?.role === 'candidate'));
+  const done = !pending && !job.ask_questions && (justApplied || (!!job.applied && me?.role === 'candidate'));
 
-  const forRole = vesumes.find((v) => v.role?.id === job.role?.id) || vesumes[0];
+  const forRole = vesumes?.find((v) => v.role?.id === job.role?.id) || vesumes?.[0];
   const apply = async () => {
     try {
       await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id, cv_invite: cvInvite(token || '') });
@@ -49,10 +58,8 @@ export default function JobLink() {
       setError(e instanceof ApiError ? e.message : tr('could_not_apply'));
     }
   };
-  const here = `/j/${token}`;
+  const here = `/j/${token}?go=1`;
   const about = htmlToText(job.description);
-  const startLabel = job.screening ? t('screen_start') : t('apply_with_video');
-  const record = `/me/vesume/new?role=${job.role?.id || ''}&job=${token}`;
 
   const company = (
     <>
@@ -99,8 +106,9 @@ export default function JobLink() {
         <div className="card soft-card job-block">
           <strong>{t('screen_steps_title')}</strong>
           <ol className="small">
-            <li>{t('screen_step_vesume')}</li>
+            {!job.ask_questions && <li>{t('screen_step_vesume')}</li>}
             <li>{t('screen_step_questions').replace('{n}', String(job.question_count || 0))}</li>
+            <li>{t('screen_step_send')}</li>
           </ol>
           <p className="small muted">{t('screen_steps_note')}</p>
         </div>
@@ -112,19 +120,26 @@ export default function JobLink() {
           ✓ {t('applied')}. <Link to="/me/applications">{t('my_applications')}</Link>
         </p>
       )}
-      {job.open && !done && !me && (
-        <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
-          <VideoIcon size={15} className="ico" /> {startLabel}
+      {job.screening && job.open && !done && !pending && (
+        // Signs in or switches sides on the way if needed, then the camera opens with the first question
+        <button className="btn primary block big" onClick={() => nav(`/j/${token}/interview`)}>
+          <VideoIcon size={15} className="ico" /> {t('screen_start')}
         </button>
       )}
-      {job.open && !done && me?.role === 'employer' && (
+      {!job.screening && job.open && !done && !me && (
+        <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
+          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
+        </button>
+      )}
+      {!job.screening && job.open && !done && me?.role === 'employer' && (
         // Signed in as an employer (e.g. testing a job with one phone): apply as a candidate.
         <button className="btn primary block big" onClick={async () => {
           if (!me.other_role_ready) return nav(`/switch?to=candidate&next=${encodeURIComponent(here)}`);
           await api('/auth/role', { role: 'candidate' });
           await refresh();
+          nav(here, { replace: true });
         }}>
-          <VideoIcon size={15} className="ico" /> {startLabel}
+          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
         </button>
       )}
       {pending && (
@@ -132,16 +147,15 @@ export default function JobLink() {
           <VideoIcon size={15} className="ico" /> {t('screen_continue')}
         </button>
       )}
-      {job.open && !done && !pending && me?.role === 'candidate' && (
-        // A screening link always asks for a new Vesume about this job
-        forRole && !job.screening ? (
+      {!job.screening && job.open && !done && !pending && me?.role === 'candidate' && (
+        forRole ? (
           <>
             <button className="btn primary block big" onClick={apply}>{t('apply_with_video')}</button>
             <Link className="link" to={record}>{tr('record_for_job')}</Link>
           </>
         ) : (
           <button className="btn primary block big" onClick={() => { track('apply_start', { job_token: token }); nav(record); }}>
-            <VideoIcon size={15} className="ico" /> {job.screening ? startLabel : t('record_vesume')}
+            <VideoIcon size={15} className="ico" /> {t('record_vesume')}
           </button>
         )
       )}

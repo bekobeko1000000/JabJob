@@ -106,11 +106,32 @@ class TestScreening(HttpCase):
         self.assertTrue(self.new_applicant_posts())
         self.call('/candidate/videos', {'kind': 'reply', 'applicant_id': app['id'],
                                         'question_id': self.job.question_ids[0].id}, status=400)
+        self.assertFalse(job.get('ask_questions'))
         # the same person then gets the screening link: the questions open on the same application
+        self.assertTrue(self.call(f'/public/jobs/{self.token}')['job']['ask_questions'])
+        rec = self.env['hr.applicant'].browse(app['id'])
+        vesume = rec.vesume_id
         again = self.apply()
+        rec.invalidate_recordset()
+        self.assertEqual(rec.vesume_id, vesume)
+        self.assertFalse(self.call(f'/public/jobs/{self.token}')['job']['ask_questions'])
         self.assertEqual(again['id'], app['id'])
         self.assertTrue(again['screening_open'])
         self.assertEqual(cand.applicant_ids.ids, [app['id']])
+
+    def test_introduction_is_the_vesume(self):
+        """Question 1, "introduce yourself": the job gives the role; a job without one works too."""
+        self.outsider()
+        self.login('+201001110002')
+
+        def record():
+            out = self.call('/candidate/videos', {'kind': 'vesume', 'job_token': self.token})
+            return self.env['jabjob.video'].browse(out['video']['id'])
+        video = record()
+        self.assertEqual(video.role_id, self.job.jabjob_role_id)
+        self.job.jabjob_role_id = False
+        self.assertFalse(record().role_id)
+        self.call('/candidate/videos', {'kind': 'vesume', 'job_token': 'nope'}, status=400)
 
     def test_employer_sees_link_and_unfinished(self):
         self.outsider()

@@ -6,6 +6,7 @@ import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import SwitchRole from './pages/SwitchRole';
+import ScreeningInterview from './pages/candidate/ScreeningInterview';
 import FindJobs from './pages/FindJobs';
 import JobLink from './pages/JobLink';
 import SkillCard from './pages/SkillCard';
@@ -99,6 +100,7 @@ export default function App() {
         <Route path="/messages" element={<Signed><Chats /></Signed>} />
         <Route path="/messages/:id" element={<Signed><Conversation /></Signed>} />
         <Route path="/j/:token" element={<JobLink />} />
+        <Route path="/j/:token/interview" element={<Guard role="candidate"><ScreeningInterview /></Guard>} />
         <Route path="/card/:slug" element={<SkillCard />} />
         <Route path="/c/:slug" element={<CompanyPage />} />
         <Route path="/i/:token" element={<InterviewJoin />} />

@@ -316,6 +316,12 @@ class HrApplicant(models.Model):
         return (self.jabjob_status == 'answer_questions' and not self.jabjob_questions_expired()) \
             or self.jabjob_screening_open()
 
+    def jabjob_can_start_screening(self):
+        """Applied, but never asked the job's questions."""
+        return bool(self and self.active and not self.jabjob_screening and not self.answers_date
+                    and not self.withdrawn_date and self.job_id.question_ids
+                    and self.jabjob_status in ('sent', 'shortlisted'))
+
     def jabjob_start_screening(self, vesume=None):
         """Opened from the screening link: the questions follow the Vesume right away."""
         for app in self:

@@ -36,6 +36,9 @@ export default function ReplyQuestions() {
   // Sent already, too late, or the employer moved on: the application page says where things stand
   if (!canAnswer(app) || !app.questions.length) return <Navigate to={`/me/applications/${app.id}`} replace />;
   const q = app.questions[Math.min(index, app.questions.length - 1)];
+  // Screening link: "introduce yourself" was question 1
+  const intro = app.screening_open ? 1 : 0;
+  const total = app.questions.length + intro;
   const allAnswered = app.questions.every((x) => x.answer);
 
   const onAccept = async (take: Take, takeCount: number) => {
@@ -71,18 +74,19 @@ export default function ReplyQuestions() {
 
   return (
     <div className="page narrow-page">
-      <span className="studio-kicker">{t('question')} · {app.questions.length}</span>
+      <span className="studio-kicker">{t('question')} · {total}</span>
       <h1 className="page-title">{app.job.title}</h1>
-      {app.screening_open && <p className="muted small"><b>{t('screen_part').replace('{n}', '2')}</b> · {t('screen_unfinished')}</p>}
+      {app.screening_open && <p className="muted small">{t('screen_unfinished')}</p>}
       <div className="steps">
+        {!!intro && <span className="step done" style={{ display: 'grid', placeItems: 'center' }}>✓</span>}
         {app.questions.map((x, i) => (
           <button key={x.id} className={'step' + (i === index ? ' on' : '') + (x.answer ? ' done' : '')}
             onClick={() => { setIndex(i); setRecording(!x.answer); }}>
-            {x.answer ? '✓' : i + 1}
+            {x.answer ? '✓' : i + 1 + intro}
           </button>
         ))}
       </div>
-      <div className="muted small">{t('question')} {index + 1} {t('of')} {app.questions.length}</div>
+      <div className="muted small">{t('question')} {index + 1 + intro} {t('of')} {total}</div>
       <p className="question-text">{q.text}</p>
       {progress !== null ? (
         <div className="center">
@@ -91,7 +95,7 @@ export default function ReplyQuestions() {
         </div>
       ) : recording ? (
         <Recorder key={q.id} mode="reply" question={q.text} maxSeconds={q.max_seconds || 90} onAccept={onAccept}
-          label={t('question_n_of').replace('{n}', String(index + 1)).replace('{total}', String(app.questions.length)) + ' · ' + app.job.title}
+          label={t('question_n_of').replace('{n}', String(index + 1 + intro)).replace('{total}', String(total)) + ' · ' + app.job.title}
           onClose={() => (q.answer ? setRecording(false) : nav(`/me/applications/${app.id}`))} />
       ) : q.answer ? (
         <>

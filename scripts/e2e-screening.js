@@ -75,22 +75,17 @@ async function take(page, seconds) {
     await cand.goto(BASE + token);
     await cand.waitForSelector('.job-desc:has-text("daily work")');
     await shot(cand, '02a-candidate-job-page');
-    await cand.locator('button:has-text("Start recording")').scrollIntoViewIfNeeded();
+    await cand.locator('button:has-text("Start the video interview")').scrollIntoViewIfNeeded();
     await shot(cand, '02-candidate-opens-link');
-    await cand.click('button:has-text("Start recording")');
+    await cand.click('button:has-text("Start the video interview")');
     await login(cand, '+97155' + sfx + '4', 'Mona Outside');
-    await cand.waitForURL(BASE + token);
-    await cand.click('button:has-text("Start recording")');
-    await cand.waitForSelector('text=Part 1 of 2');
-    await shot(cand, '03-part-1-video-resume');
-    await cand.click('button:has-text("Next")');
+    // one tap was enough: after signing in the camera opens with the first question on top
+    await cand.waitForSelector('.cam-question:has-text("Question 1 of 4")');
+    await cand.waitForSelector('.think-ring');
+    await shot(cand, '03-question-1-introduce-yourself');
     await take(cand, 3);
-    await cand.waitForSelector('button:has-text("Next: answer the questions")');
-    await cand.locator('button:has-text("Next: answer the questions")').scrollIntoViewIfNeeded();
-    await shot(cand, '03b-review-video-resume');
-    await cand.click('button:has-text("Next: answer the questions")');
     await cand.waitForURL(/\/answer$/);
-    await cand.waitForSelector('.cam-question');
+    await cand.waitForSelector('.cam-question:has-text("Question 2 of 4")');
     await shot(cand, '04-part-2-question');
 
     // Stops halfway: the employer sees "not finished", and the link goes on from there
@@ -130,6 +125,34 @@ async function take(page, seconds) {
     await emp.click('.match-screen button:has-text("Compare answers")');   // they already answered: nothing to send
     await emp.waitForSelector('.answers .answer');
     await shot(emp, '09-employer-compare');
+
+    // The employer tries both links on their own phone: one tap each, no dead ends
+    await emp.goto(BASE + jobPath);
+    await emp.click('.segmented button:has-text("Share kit")');
+    const publicLink = new URL(await emp.inputValue('.share-kit input')).pathname;
+    await emp.goto(BASE + publicLink);
+    await emp.click('button:has-text("Apply with a video")');
+    await emp.check('input[type=checkbox]');
+    await emp.click('form button.primary');
+    await emp.waitForURL(/\/me\/vesume\/new/);
+    await emp.goto(BASE + token);
+    await emp.click('button:has-text("Start the video interview")');
+    await emp.waitForSelector('.cam-question:has-text("Question 1 of 4")');
+
+    // Someone who already applied with the public link: the screening link goes straight to the questions
+    const old = await mk();
+    await old.goto(BASE + publicLink);
+    await old.click('button:has-text("Apply with a video")');
+    await login(old, '+97155' + sfx + '5', 'Omar Before');
+    await old.waitForURL(/\/me\/vesume\/new/);
+    await old.click('button:has-text("Next")');
+    await take(old, 3);
+    await old.click('button:has-text("Apply with a video")');
+    await old.waitForURL(/\/me\/applications$/);
+    await old.goto(BASE + token);
+    await old.click('button:has-text("Start the video interview")');
+    await old.waitForURL(/\/answer$/);
+    await old.waitForSelector('.cam-question');
   } catch (e) {
     errors.push(e.message);
     if (cand) await cand.screenshot({ path: `${SHOTS}/fail-cand.png` });

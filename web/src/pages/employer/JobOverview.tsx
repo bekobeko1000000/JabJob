@@ -1,4 +1,4 @@
-import { Archive, Columns3, Copy, Layers, PencilLine, Sparkles, Star } from 'lucide-react';
+import { Archive, Columns3, Copy, Layers, Megaphone, PencilLine, Sparkles, Star } from 'lucide-react';
 import ScreeningLink from '../../components/ScreeningLink';
 import CvInvites from '../../components/CvInvites';
 import { htmlToText } from '../../text';
@@ -292,7 +292,11 @@ export default function JobOverview() {
           </div>
         </div>
         <div hidden={tab !== 'share'}>
+          {job.state === 'published' && <ScreeningLink job={job} onAddQuestions={() => { setTab('job'); setDetails(false); setEditing(true); }} />}
+          {job.state === 'published' && <CvInvites job={job} />}
           <div className="card share-kit">
+            <h3><Megaphone size={18} className="ico" /> {t('public_link')}</h3>
+            <p className="small muted">{t('public_link_help')}</p>
             <div className="row">
               <input readOnly value={link} />
               <button className="btn" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>{copied ? t('copied') : t('copy_link')}</button>
@@ -308,8 +312,6 @@ export default function JobOverview() {
               </div>
             </div>
           </div>
-          {job.state === 'published' && <ScreeningLink job={job} />}
-          {job.state === 'published' && <CvInvites job={job} />}
           {job.state === 'published' && <Recommended jobId={job.id} />}
         </div>
         <div hidden={tab !== 'times'}>

@@ -317,7 +317,10 @@ class JabjobCandidateApi(http.Controller):
                 'mime_type': (data.get('mime_type') or 'video/webm').split(';')[0]}
         if kind == 'vesume':
             role = request.env['jabjob.role'].sudo().browse(int(data.get('role_id') or 0)).exists()
-            if not role:
+            # The first question of a screening link: the job says which role it is, if it has one
+            job, screening = request.env['hr.job'].sudo().jabjob_by_token(data.get('job_token'))
+            role = role or job.jabjob_role_id
+            if not role and not screening:
                 raise ApiError('Pick the role this Vesume is for.')
             vals.update(role_id=role.id, script=data.get('script') or False,
                         script_ai_tidied=bool(data.get('script') and data.get('script_ai')))
@@ -494,7 +497,8 @@ class JabjobCandidateApi(http.Controller):
         if not app.active:
             raise ApiError('You already applied to this job.')
         if screening:
-            app.jabjob_start_screening(vesume)
+            # someone who had already applied keeps that Vesume, unless they recorded a new one
+            app.jabjob_start_screening(vesume if data.get('vesume_id') or not app.vesume_id else None)
             request.env['jabjob.cv.invite'].sudo().by_token(data.get('cv_invite')).filtered(
                 lambda i: i.job_id == job and not i.applicant_id).applicant_id = app
         if before:

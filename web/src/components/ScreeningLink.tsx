@@ -5,11 +5,19 @@ import { useI18n } from '../i18n';
 import { shareOrigin } from '../native';
 
 /** The job's second link, for people found on other sites: Vesume and the job's questions in one sitting. */
-export default function ScreeningLink({ job }: { job: Job }) {
+export default function ScreeningLink({ job, onAddQuestions }: { job: Job; onAddQuestions: () => void }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState('');
   const n = job.questions?.length || 0;
-  if (!job.screen_token || !n) return null;
+  if (!job.screen_token) return null;
+  if (!n)
+    return (
+      <div className="card screening-link">
+        <h3><ListVideo size={18} className="ico" /> {t('screen_link')}</h3>
+        <p className="small muted">{t('screen_no_questions')}</p>
+        <button className="btn primary" onClick={onAddQuestions}>{t('screen_add_questions')}</button>
+      </div>
+    );
   const link = `${shareOrigin()}/j/${job.screen_token}`;
   const message = t('screen_message').replace('{title}', job.title).replace('{n}', String(n)).replace('{link}', link);
   const copy = (what: string, text: string) => navigator.clipboard.writeText(text).then(() => setCopied(what));
