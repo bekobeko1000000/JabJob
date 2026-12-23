@@ -180,6 +180,8 @@ class JabjobPublicApi(http.Controller):
             data['applied'] = bool(app) and not app.withdrawn_date
             # still has questions to answer: the link picks up where they stopped
             data['answer_application'] = app.id if app and app.jabjob_can_answer() else None
+            # applied earlier through the normal link, which never asks the questions: ask them now
+            data['ask_questions'] = screening and app.jabjob_can_start_screening()
         return {'job': data}
 
     @route('/public/card/<string:slug>', auth='public')

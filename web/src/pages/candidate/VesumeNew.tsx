@@ -94,7 +94,7 @@ export default function VesumeNew() {
       await api(`/candidate/videos/${video.id}/publish`, { accept_skill_ids: accept });
       if (jobToken) {
         const out = await api<{ application: Application }>('/candidate/apply', { share_token: jobToken, vesume_id: video.id, cv_invite: cvInvite(jobToken) });
-        // Screening link: straight on to the job's questions. replace, so Back does not record twice.
+        // Screening link opened here by an older page: straight on to the job's questions
         if (out.application.screening_open) nav(`/me/applications/${out.application.id}/answer`, { replace: true });
         else nav('/me/applications');
       } else nav('/me/vesumes');
@@ -111,7 +111,6 @@ export default function VesumeNew() {
         <>
           <h2>{t('script_title')}</h2>
           <div className="limit-note"><Timer size={16} className="ico" /> {t('vesume_limit').replace(/\{min\}/g, String(MIN_S)).replace(/\{max\}/g, String(MAX_S))}</div>
-          {job?.screening && <p className="muted small"><b>{t('screen_part').replace('{n}', '1')}</b> · {job.title}</p>}
           {(!jobToken || (job && !job.role)) && (
             <section>
               <h4>{t('pick_role')}</h4>
@@ -185,7 +184,7 @@ export default function VesumeNew() {
           <div className="row">
             <button className="btn ghost" onClick={() => setStep('record')}>↺ {t('retake')}</button>
             <button className="btn primary" disabled={busy} onClick={publish}>
-              {job?.screening ? t('screen_next_questions') : jobToken ? `${t('publish')} + ${t('apply_with_video')}` : t('publish')}
+              {jobToken ? `${t('publish')} + ${t('apply_with_video')}` : t('publish')}
             </button>
           </div>
           {error && <p className="error">{error}</p>}

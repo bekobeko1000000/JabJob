@@ -328,6 +328,8 @@ export interface Job {
   screening?: boolean;
   question_count?: number;
   answer_application?: number | null;
+  /** Screening link, applied earlier through the normal one: only the questions are left */
+  ask_questions?: boolean;
   counts?: Partial<Record<CandidateStatus, number>>;
   /** Employer only: how many are hired, whether that is everyone needed, and who still waits for an answer */
   hired?: number;
