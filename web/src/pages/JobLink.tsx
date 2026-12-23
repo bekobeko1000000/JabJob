@@ -1,7 +1,7 @@
 import { BadgeCheck, Flame, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, cvInvite, serverUrl, linkSource, track, type Job, type Video } from '../api';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { api, cvInvite, serverUrl, linkSource, track, type Job } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { htmlToText } from '../text';
@@ -14,51 +14,24 @@ import VideoPlayer from '../components/VideoPlayer';
 // Screen C1: opened from WhatsApp, TikTok, Instagram or a QR code.
 export default function JobLink() {
   const { token } = useParams();
-  const { me, refresh } = useAuth();
+  const { me } = useAuth();
   const { t, lang } = useI18n();
   const nav = useNavigate();
   const [job, setJob] = useState<Job | null>(null);
-  const [params] = useSearchParams();
-  const [vesumes, setVesumes] = useState<Video[] | null>(null);
   const [error, setError] = useState('');
-  const [justApplied, setDone] = useState(false);
 
   useEffect(() => {
     const inv = cvInvite(token || '');
     api<{ job: Job }>(`/public/jobs/${token}` + (inv ? `?inv=${encodeURIComponent(inv)}` : '')).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
     if (token) track('job_link_view', { job_token: token, source: linkSource() });
   }, [token]);
-  useEffect(() => {
-    if (me?.role === 'candidate')
-      api<{ videos: Video[] }>('/candidate/videos').then((o) =>
-        setVesumes(o.videos.filter((v) => v.kind === 'vesume' && v.state === 'published')),
-      );
-  }, [me]);
-
-  const record = `/me/vesume/new?role=${job?.role?.id || ''}&job=${token}`;
-  // Tapped "Apply" before signing in or switching sides (?go=1): carry on, without a second tap
-  const carryOn = params.has('go') && me?.role === 'candidate' && !!job?.open && !job.screening && !job.applied && vesumes?.length === 0;
-  useEffect(() => {
-    if (carryOn) nav(record, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carryOn]);
-
   if (error) return <div className="card narrow error">{error}</div>;
-  if (!job || carryOn) return <PageSkeleton />;
-  // Screening link: the questions come right after the Vesume. Someone who stopped halfway goes on from there.
+  if (!job) return <PageSkeleton />;
+  // Every link leads to the same guided flow. Someone who stopped halfway goes on from there.
   const pending = me?.role === 'candidate' ? job.answer_application : null;
-  const done = !pending && !job.ask_questions && (justApplied || (!!job.applied && me?.role === 'candidate'));
-
-  const forRole = vesumes?.find((v) => v.role?.id === job.role?.id) || vesumes?.[0];
-  const apply = async () => {
-    try {
-      await api('/candidate/apply', { share_token: token, vesume_id: forRole?.id, cv_invite: cvInvite(token || '') });
-      setDone(true);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : tr('could_not_apply'));
-    }
-  };
-  const here = `/j/${token}?go=1`;
+  const applied = me?.role === 'candidate' && !!job.applied;
+  const done = applied && !pending && !job.ask_questions;
+  const n = job.question_count || 0;
   const about = htmlToText(job.description);
 
   const company = (
@@ -102,12 +75,12 @@ export default function JobLink() {
           {job.vesume_prompt}
         </div>
       )}
-      {job.screening && job.open && !done && (
+      {n > 0 && job.open && !done && (
         <div className="card soft-card job-block">
           <strong>{t('screen_steps_title')}</strong>
           <ol className="small">
-            {!job.ask_questions && <li>{t('screen_step_vesume')}</li>}
-            <li>{t('screen_step_questions').replace('{n}', String(job.question_count || 0))}</li>
+            {!applied && <li>{t('screen_step_vesume')}</li>}
+            <li>{t('screen_step_questions').replace('{n}', String(n))}</li>
             <li>{t('screen_step_send')}</li>
           </ol>
           <p className="small muted">{t('screen_steps_note')}</p>
@@ -120,44 +93,11 @@ export default function JobLink() {
           ✓ {t('applied')}. <Link to="/me/applications">{t('my_applications')}</Link>
         </p>
       )}
-      {job.screening && job.open && !done && !pending && (
-        // Signs in or switches sides on the way if needed, then the camera opens with the first question
-        <button className="btn primary block big" onClick={() => nav(`/j/${token}/interview`)}>
-          <VideoIcon size={15} className="ico" /> {t('screen_start')}
+      {job.open && !done && (
+        // Signs in or switches sides on the way if needed, then the camera opens
+        <button className="btn primary block big" onClick={() => nav(pending ? `/me/applications/${pending}/answer` : `/j/${token}/interview`)}>
+          <VideoIcon size={15} className="ico" /> {t(pending || job.ask_questions ? 'screen_continue' : n ? 'screen_start' : 'apply_with_video')}
         </button>
-      )}
-      {!job.screening && job.open && !done && !me && (
-        <button className="btn primary block big" onClick={() => nav(`/login?as=candidate&next=${encodeURIComponent(here)}`)}>
-          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
-        </button>
-      )}
-      {!job.screening && job.open && !done && me?.role === 'employer' && (
-        // Signed in as an employer (e.g. testing a job with one phone): apply as a candidate.
-        <button className="btn primary block big" onClick={async () => {
-          if (!me.other_role_ready) return nav(`/switch?to=candidate&next=${encodeURIComponent(here)}`);
-          await api('/auth/role', { role: 'candidate' });
-          await refresh();
-          nav(here, { replace: true });
-        }}>
-          <VideoIcon size={15} className="ico" /> {t('apply_with_video')}
-        </button>
-      )}
-      {pending && (
-        <button className="btn primary block big" onClick={() => nav(`/me/applications/${pending}/answer`)}>
-          <VideoIcon size={15} className="ico" /> {t('screen_continue')}
-        </button>
-      )}
-      {!job.screening && job.open && !done && !pending && me?.role === 'candidate' && (
-        forRole ? (
-          <>
-            <button className="btn primary block big" onClick={apply}>{t('apply_with_video')}</button>
-            <Link className="link" to={record}>{tr('record_for_job')}</Link>
-          </>
-        ) : (
-          <button className="btn primary block big" onClick={() => { track('apply_start', { job_token: token }); nav(record); }}>
-            <VideoIcon size={15} className="ico" /> {t('record_vesume')}
-          </button>
-        )
       )}
       </div>
       {me?.role === 'employer' && <p className="muted">{tr('signed_in_employer')}</p>}

@@ -277,7 +277,7 @@ export interface Application {
   not_selected_reason?: string | null;
   can_withdraw?: boolean;
   offer?: Offer | null;
-  /** Came by the screening link and still has questions to answer */
+  /** In the middle of the guided flow: still has questions to answer */
   screening_open?: boolean;
 }
 
@@ -324,11 +324,11 @@ export interface Job {
   /** Employer only: token of the screening link, and how many people started it but did not finish */
   screen_token?: string;
   screening_open?: number;
-  /** Opened by the screening link: Vesume and questions in one sitting */
+  /** Opened by the screening link: always asks for a new Vesume, even when they have one */
   screening?: boolean;
   question_count?: number;
   answer_application?: number | null;
-  /** Screening link, applied earlier through the normal one: only the questions are left */
+  /** Applied earlier without the questions: only those are left */
   ask_questions?: boolean;
   counts?: Partial<Record<CandidateStatus, number>>;
   /** Employer only: how many are hired, whether that is everyone needed, and who still waits for an answer */

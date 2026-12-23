@@ -72,7 +72,7 @@ export default function JobSwipe({ jobs }: { jobs: Job[] }) {
       setDrag({ x: 0, y: 0 });
       if (e instanceof ApiError && e.code === 'vesume_required') {
         toast(t('apply_needs_vesume'), 'info');
-        nav('/me/vesume/new');
+        nav(`/j/${current.share_token}/interview`);
       } else toast(e instanceof ApiError ? e.message : t('could_not_apply'), 'bad');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

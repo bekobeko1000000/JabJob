@@ -54,6 +54,9 @@ class HrApplicant(models.Model):
         'Came by the screening link', copy=False,
         help='The candidate records the Vesume and answers the job\'s questions in one sitting, before any '
              'shortlisting. Kept out of the deck until every answer is sent.')
+    jabjob_screening_later = fields.Boolean(
+        copy=False, help='Had applied before starting the questions: the employer already sees this person in the '
+                         'deck, so stopping halfway must not hide them.')
     questions_sent_date = fields.Datetime()
     questions_deadline = fields.Datetime()
     questions_reminded = fields.Boolean(help='The candidate was reminded before the deadline.', copy=False)
@@ -194,6 +197,7 @@ class HrApplicant(models.Model):
             [('job_id', '=', self.job_id.id), ('candidate_id', '=', self.jabjob_candidate_id.id)]).undone = True
         vals = {'withdrawn_date': False, 'active': True, 'swipe': False, 'swipe_date': False,
                 'stage_id': self._jj_stage('applied').id, 'jabjob_origin': 'applied', 'jabjob_screening': False,
+                'jabjob_screening_later': False,
                 'refuse_reason_id': False, 'refuse_date': False, 'questions_sent_date': False,
                 'questions_deadline': False, 'answers_date': False, 'round2_invited_date': False,
                 'offer_date': False, 'viewed_date': False, 'jabjob_match_seen': False}
@@ -322,11 +326,13 @@ class HrApplicant(models.Model):
                     and not self.withdrawn_date and self.job_id.question_ids
                     and self.jabjob_status in ('sent', 'shortlisted'))
 
-    def jabjob_start_screening(self, vesume=None):
-        """Opened from the screening link: the questions follow the Vesume right away."""
+    def jabjob_start_screening(self, vesume=None, already_applied=False):
+        """The questions follow the Vesume right away, before the employer reviews anything."""
         for app in self:
             if app.answers_date or app.jabjob_status not in ('sent', 'shortlisted'):
                 continue
+            if already_applied and not app.jabjob_screening:
+                app.jabjob_screening_later = True
             app.jabjob_screening = True
             if vesume:
                 app.vesume_id = vesume

@@ -20,7 +20,23 @@ async function take(page, seconds) {
   await page.waitForSelector('.shutter.on');
   await page.waitForTimeout(seconds * 1000);
   await page.click('button.shutter.on');
-  await page.click('button:has-text("Use this take")');
+  await page.click('.cam-review-actions button:has-text("Next")');
+}
+// The same, going on with a swipe instead of the button
+async function takeAndSwipe(page, seconds, before) {
+  await page.click('button.shutter:not([disabled])');
+  await page.waitForSelector('.shutter.on');
+  await page.waitForTimeout(seconds * 1000);
+  await page.click('button.shutter.on');
+  await page.waitForSelector('.cam-review-actions');
+  if (before) await before();
+  const { width } = page.viewportSize();
+  const rtl = await page.evaluate(() => document.documentElement.dir === 'rtl');
+  const cdp = await page.context().newCDPSession(page);
+  const at = (x) => [{ x: rtl ? width - x : x, y: 350 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(width * 0.8) });
+  for (const f of [0.6, 0.4, 0.2]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(width * f) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
 
 (async () => {
@@ -29,7 +45,7 @@ async function take(page, seconds) {
     ...(process.env.FAKE_VIDEO ? [`--use-file-for-fake-video-capture=${process.env.FAKE_VIDEO}`] : [])] });
   const errors = [];
   const mk = async (opts = {}) => {
-    const ctx = await browser.newContext({ ...devices['Pixel 7'], permissions: ['camera', 'microphone'], ...opts });
+    const ctx = await browser.newContext({ ...devices[process.env.DEVICE || 'Pixel 7'], permissions: ['camera', 'microphone'], ...opts });
     const p = await ctx.newPage();
     p.setDefaultTimeout(30000);
     p.on('pageerror', (e) => errors.push('pageerror ' + e.message));
@@ -80,12 +96,18 @@ async function take(page, seconds) {
     await cand.click('button:has-text("Start the video interview")');
     await login(cand, '+97155' + sfx + '4', 'Mona Outside');
     // one tap was enough: after signing in the camera opens with the first question on top
-    await cand.waitForSelector('.cam-question:has-text("Question 1 of 4")');
+    await cand.waitForSelector('.camfull:has-text("1/5") .cam-question:has-text("Your video resume")');
     await cand.waitForSelector('.think-ring');
     await shot(cand, '03-question-1-introduce-yourself');
+    // The connection drops while sending: the video is kept and "Send again" works
+    await cand.route('**/candidate/videos?*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
     await take(cand, 3);
+    await cand.waitForSelector('.cam-review-actions:has-text("Your video is safe")');
+    await shot(cand, '03b-send-again');
+    await cand.unroute('**/candidate/videos?*');
+    await cand.click('button:has-text("Send again")');
     await cand.waitForURL(/\/answer$/);
-    await cand.waitForSelector('.cam-question:has-text("Question 2 of 4")');
+    await cand.waitForSelector('.camfull:has-text("2/5") .cam-question:has-text("Question from Screening Hotel")');
     await shot(cand, '04-part-2-question');
 
     // Stops halfway: the employer sees "not finished", and the link goes on from there
@@ -101,14 +123,16 @@ async function take(page, seconds) {
       await cand.waitForSelector('.cam-question, button:has-text("Send answers")');
       if (!(await cand.locator('.cam-question').count())) break;
       const q = await cand.textContent('.cam-question');
-      await take(cand, 2);
+      await takeAndSwipe(cand, 2, () => shot(cand, '04b-swipe-or-next'));
       await cand.waitForFunction((old) => document.querySelector('.cam-question')?.textContent !== old, q);
       await cand.waitForTimeout(300);
     }
     await shot(cand, '06-candidate-sends');
     await cand.click('button:has-text("Send answers")');
-    await cand.waitForSelector('.s-sent');
+    await cand.waitForSelector('text=You are done');
     await shot(cand, '06b-candidate-sent');
+    await cand.click('a:has-text("My applications")');
+    await cand.waitForSelector('.s-sent');
 
     await emp.goto(`${BASE}${jobPath}/deck`);
     await emp.click('.deck-help button:has-text("Got it")');
@@ -131,28 +155,40 @@ async function take(page, seconds) {
     await emp.click('.segmented button:has-text("Share kit")');
     const publicLink = new URL(await emp.inputValue('.share-kit input')).pathname;
     await emp.goto(BASE + publicLink);
-    await emp.click('button:has-text("Apply with a video")');
+    await emp.click('button:has-text("Start the video interview")');
     await emp.check('input[type=checkbox]');
     await emp.click('form button.primary');
-    await emp.waitForURL(/\/me\/vesume\/new/);
+    await emp.waitForSelector('.camfull:has-text("1/5")');
     await emp.goto(BASE + token);
     await emp.click('button:has-text("Start the video interview")');
-    await emp.waitForSelector('.cam-question:has-text("Question 1 of 4")');
+    await emp.waitForSelector('.camfull:has-text("1/5") .cam-question:has-text("Your video resume")');
 
-    // Someone who already applied with the public link: the screening link goes straight to the questions
+    // The public link is the same guided flow: no role to pick, then the questions. An old address goes there too.
     const old = await mk();
     await old.goto(BASE + publicLink);
-    await old.click('button:has-text("Apply with a video")');
-    await login(old, '+97155' + sfx + '5', 'Omar Before');
-    await old.waitForURL(/\/me\/vesume\/new/);
-    await old.click('button:has-text("Next")');
-    await take(old, 3);
-    await old.click('button:has-text("Apply with a video")');
-    await old.waitForURL(/\/me\/applications$/);
-    await old.goto(BASE + token);
+    await shot(old, '10-public-link');
     await old.click('button:has-text("Start the video interview")');
-    await old.waitForURL(/\/answer$/);
-    await old.waitForSelector('.cam-question');
+    await login(old, '+97155' + sfx + '5', 'Omar Public');
+    await old.waitForSelector('.camfull:has-text("1/5")');
+    await old.goto(`${BASE}/me/vesume/new?role=&job=${publicLink.split('/').pop()}`);
+    await old.waitForSelector('.camfull:has-text("1/5")');
+    await take(old, 3);
+    await old.waitForSelector('.camfull:has-text("2/5")');
+    await old.evaluate(() => localStorage.setItem('jj_lang', 'ar'));   // Arabic: forward is a swipe to the right
+    await old.reload();
+    await old.waitForSelector('[dir=rtl] .camfull:has-text("2/5"), .camfull[dir=rtl]:has-text("2/5")');
+    await shot(old, '12-question-ar');
+    await takeAndSwipe(old, 2);
+    await old.waitForSelector('.camfull:has-text("3/5")');
+
+    // No camera: a clear message with two ways on, not a dead button
+    const blocked = await mk({ permissions: [] });
+    await blocked.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new Error('NotAllowedError')); });
+    await blocked.goto(BASE + publicLink);
+    await blocked.click('button:has-text("Start the video interview")');
+    await login(blocked, '+97155' + sfx + '6', 'Nour Blocked');
+    await blocked.waitForSelector('.cam-error:has-text("Use the phone\'s camera")');
+    await shot(blocked, '11-camera-blocked');
   } catch (e) {
     errors.push(e.message);
     if (cand) await cand.screenshot({ path: `${SHOTS}/fail-cand.png` });

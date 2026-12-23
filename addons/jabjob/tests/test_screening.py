@@ -94,7 +94,33 @@ class TestScreening(HttpCase):
         rec.invalidate_recordset()
         self.assertEqual(rec.jabjob_status, 'answers_sent')  # nothing more to ask
 
-    def test_normal_link_is_unchanged(self):
+    def test_public_link_asks_too(self):
+        """The guided flow is the same from the public link: Vesume, then the questions."""
+        cand = self.outsider()
+        self.login('+201001110002')
+        job = self.call(f'/public/jobs/{self.job.share_token}')['job']
+        self.assertEqual(job['question_count'], 2)
+        self.assertFalse(job['ask_questions'])
+        # the job has no role: still nothing to pick
+        self.job.jabjob_role_id = False
+        self.call('/candidate/videos', {'kind': 'vesume', 'job_token': self.job.share_token})
+        app = self.call('/candidate/apply', {'share_token': self.job.share_token, 'interview': True})['application']
+        self.assertTrue(app['screening_open'])
+        self.assertNotIn(cand.name, self.deck_names())
+        for q in app['questions']:
+            self.answer(app, q)
+        self.call(f"/candidate/applications/{app['id']}/submit", {})
+        self.assertEqual(self.deck_names()[0], cand.name)
+
+    def test_public_link_without_questions(self):
+        self.job.question_ids.unlink()
+        self.outsider()
+        self.login('+201001110002')
+        app = self.call('/candidate/apply', {'share_token': self.job.share_token, 'interview': True})['application']
+        self.assertFalse(app['screening_open'])
+        self.assertTrue(self.new_applicant_posts())
+
+    def test_one_tap_apply_then_questions(self):
         cand = self.outsider()
         self.login('+201001110002')
         job = self.call(f'/public/jobs/{self.job.share_token}')['job']
@@ -107,7 +133,9 @@ class TestScreening(HttpCase):
         self.call('/candidate/videos', {'kind': 'reply', 'applicant_id': app['id'],
                                         'question_id': self.job.question_ids[0].id}, status=400)
         self.assertFalse(job.get('ask_questions'))
-        # the same person then gets the screening link: the questions open on the same application
+        shown = cand.name in self.deck_names()
+        # the same person then opens a link: the questions open on the same application
+        self.assertTrue(self.call(f'/public/jobs/{self.job.share_token}')['job']['ask_questions'])
         self.assertTrue(self.call(f'/public/jobs/{self.token}')['job']['ask_questions'])
         rec = self.env['hr.applicant'].browse(app['id'])
         vesume = rec.vesume_id
@@ -117,6 +145,9 @@ class TestScreening(HttpCase):
         self.assertFalse(self.call(f'/public/jobs/{self.token}')['job']['ask_questions'])
         self.assertEqual(again['id'], app['id'])
         self.assertTrue(again['screening_open'])
+        # the employer could already see them: starting the questions does not hide them
+        self.assertEqual(cand.name in self.deck_names(), shown)
+        self.assertTrue(rec.jabjob_screening_later)
         self.assertEqual(cand.applicant_ids.ids, [app['id']])
 
     def test_introduction_is_the_vesume(self):

@@ -35,11 +35,11 @@ export function tabsFor(role: string | undefined): Tab[] {
 }
 
 // Full-screen tasks (swiping, recording, answering, a chat) hide the bottom tabs on phones.
-const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|^\/messages\/\d+|^\/employer\/interviews\/\d+|^\/i\//;
+const FOCUS = /\/deck$|\/vesume\/new$|\/answer$|\/interview$|^\/messages\/\d+|^\/employer\/interviews\/\d+|^\/i\//;
 // Screens with a header of their own: on phones the app bar steps aside so there is only one.
 const BARE = /\/deck$|^\/messages\/\d+/;
 // Pages where pulling down must not reload (own gestures or unsaved input).
-const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/answer$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
+const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/answer$|\/interview$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { me, unread, unreadChats } = useAuth();

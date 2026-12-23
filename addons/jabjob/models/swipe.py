@@ -98,7 +98,8 @@ class JabjobSwipe(models.Model):
         ])
         # Screening link: hidden until the answers are in, then shown whatever the job's filters say.
         # The employer picked these people, and they often have no languages or area on their profile yet.
-        unfinished = applied.filtered(lambda a: a.jabjob_screening_open()).jabjob_candidate_id
+        unfinished = applied.filtered(
+            lambda a: a.jabjob_screening_open() and not a.jabjob_screening_later).jabjob_candidate_id
         screened = applied.filtered(lambda a: a.jabjob_screening and a.answers_date).jabjob_candidate_id
         applied = applied.jabjob_candidate_id
         if job.jabjob_state != 'published':

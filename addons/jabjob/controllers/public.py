@@ -169,9 +169,10 @@ class JabjobPublicApi(http.Controller):
         if not job or job.jabjob_state == 'draft':
             raise NotFound()
         data = _public_job(job)
-        # Screening link: the Vesume, then these questions, in one sitting
+        # Every link leads to the same guided flow: the Vesume, then these questions, in one sitting.
+        # The screening link also asks for a new Vesume when they already have one.
         data['screening'] = screening
-        data['question_count'] = len(job.question_ids) if screening else 0
+        data['question_count'] = len(job.question_ids)
         request.env['jabjob.cv.invite'].sudo().by_token(request.httprequest.args.get('inv')).filtered(
             lambda i: i.job_id == job).mark_opened()
         if current_role() == 'candidate':
@@ -180,8 +181,8 @@ class JabjobPublicApi(http.Controller):
             data['applied'] = bool(app) and not app.withdrawn_date
             # still has questions to answer: the link picks up where they stopped
             data['answer_application'] = app.id if app and app.jabjob_can_answer() else None
-            # applied earlier through the normal link, which never asks the questions: ask them now
-            data['ask_questions'] = screening and app.jabjob_can_start_screening()
+            # applied without the questions (a swipe in the app, or an older link): ask them now
+            data['ask_questions'] = app.jabjob_can_start_screening()
         return {'job': data}
 
     @route('/public/card/<string:slug>', auth='public')

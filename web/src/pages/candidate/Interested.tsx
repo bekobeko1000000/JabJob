@@ -41,7 +41,7 @@ export default function Interested() {
       if (out.match) { toast(t('its_a_match'), 'good'); nav(`/me/applications/${out.match.applicant_id}`); return; }
       await load();
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'vesume_required') { nav('/me/vesume/new'); return; }
+      if (e instanceof ApiError && e.code === 'vesume_required') { nav(`/j/${inv.job.token}/interview`); return; }
       toast((e as ApiError).message, 'bad');
     }
     setBusy(0);
