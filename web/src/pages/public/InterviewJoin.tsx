@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n';
 import { localTime, PageSkeleton } from '../../components/ui';
 import { InterviewCall, openCamera, type CallState } from '../../interviewCall';
 import { LogoMark } from '../../components/Logo';
+import SideTag from '../../components/SideTag';
 import '../../interview.css';
 
 interface Guest { state: string; job: string; company: string | null; interviewer: string | null; scheduled_at: string | null; name: string; agreed: boolean }
@@ -131,7 +132,7 @@ export default function InterviewJoin() {
             </div>
           )}
           <video ref={localRef} className="iv-self" autoPlay playsInline muted />
-          <div className="iv-top"><span className="iv-rec"><CircleDot size={13} /> {t('iv_recorded')}</span></div>
+          <div className="iv-top"><span className="iv-rec"><CircleDot size={13} /> {t('iv_recorded')}</span><SideTag side="candidate" /></div>
           <div className="iv-controls">
             <button className={'iv-ctl' + (mic ? '' : ' off')} onClick={() => toggle('audio')} aria-label={t('iv_mic')}>{mic ? <Mic size={20} /> : <MicOff size={20} />}</button>
             <button className={'iv-ctl' + (cam ? '' : ' off')} onClick={() => toggle('video')} aria-label={t('iv_camera')}>{cam ? <Video size={20} /> : <VideoOff size={20} />}</button>
