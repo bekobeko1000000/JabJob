@@ -96,7 +96,7 @@ Everything runs on one server:
 ```
 phone / browser ──► app.jabjobs.com   web app (also opened by the Android and iOS app)
                     api.jabjobs.com   API and Odoo back office (/odoo)
-                    jabjobs.com, www  redirect to app.jabjobs.com
+                    jabjobs.com       landing page (web/site); job links there open the app
                          │
              one server: Caddy (automatic HTTPS) → web app, Odoo, Postgres, video storage (deploy/)
 ```
@@ -128,6 +128,11 @@ an SMS gateway is set up, put the testers' phone numbers in `JABJOB_OTP_TEST_PHO
 `deploy/.env` (their sign-in code then shows on screen) and run the script again. Later:
 `sudo deploy/update.sh` deploys new code (backup, rebuild, module upgrade); after changing
 `deploy/.env` or the domains, run `sudo deploy/install.sh` again (it keeps secrets and data).
+
+**Landing page (jabjobs.com)**: plain HTML in `web/site`, English at `/` and Arabic at `/ar/`, no build
+step. Preview it with `python3 -m http.server -d web/site`. It ships with the web app's image, so
+`deploy/update.sh` publishes text changes. When plan prices change in Odoo, change them in both
+`index.html` files too.
 
 **Server already hosting another site?** JabJob runs in its own Docker project (`jabjob-prod`:
 its own containers, network and volumes, nothing published except its web port), so it doesn't
