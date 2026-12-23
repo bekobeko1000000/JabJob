@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RefreshCcw, Upload, X } from 'lucide-react';
+import { Camera, RefreshCcw, Upload, X } from 'lucide-react';
+import StepBar from './StepBar';
 import { useI18n } from '../i18n';
 import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
-import { track } from '../api';
+import { ApiError, track } from '../api';
 
 // Camera recorder used for both modes:
 //  - "vesume": the candidate's own script scrolls over the camera like a
@@ -39,6 +40,8 @@ export default function Recorder({
   minSeconds = 0,
   maxSeconds,
   thinkSeconds = 15,
+  step,
+  progress = 0,
   onAccept,
   onClose,
 }: {
@@ -51,7 +54,12 @@ export default function Recorder({
   maxSeconds: number;
   /** Reply mode: seconds to think before recording starts by itself */
   thinkSeconds?: number;
-  onAccept: (take: Take, takeCount: number) => void;
+  /** Guided flow: which step this recording is. Shows the step bar, and "Next" (or a swipe) goes on */
+  step?: { n: number; total: number };
+  /** Upload progress (percent) while `onAccept` is working */
+  progress?: number;
+  /** May return a promise: the take stays on screen until it settles, and a failure is shown with a way to try again */
+  onAccept: (take: Take, takeCount: number) => void | Promise<void>;
   onClose?: () => void;
 }) {
   const { t } = useI18n();
@@ -85,6 +93,9 @@ export default function Recorder({
   const [interrupted, setInterrupted] = useState(false);
   const [camKey, setCamKey] = useState(0);
   const [fontSize, setFontSize] = useState(30);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   // The camera fills the screen: stop the page behind it from scrolling.
   useEffect(() => {
@@ -347,6 +358,7 @@ export default function Recorder({
     setTake(null);
     setElapsed(0);
     setInterrupted(false);
+    setSendError('');
     // The phone may have taken the camera away during an interruption: open it again
     if (!tracksLive()) setCamKey((k) => k + 1);
     scrollRef.current = 0;
@@ -361,9 +373,39 @@ export default function Recorder({
     probe.onloadedmetadata = () => {
       setTake({ blob: file, url, duration: probe.duration || 0, mimeType: file.type || 'video/mp4' });
       setTakes((n) => n + 1);
+      setSendError('');
       setPhase('review');
     };
+    probe.onerror = () => setError(t('video_unreadable'));
     probe.src = url;
+  };
+
+  const accept = async () => {
+    if (!take || sending) return;
+    setSending(true);
+    setSendError('');
+    try {
+      await onAccept(take, takes); // the parent moves on; this recorder closes
+    } catch (e: any) {
+      setSendError(e instanceof ApiError ? e.message : t('try_again'));
+      setSending(false);
+    }
+  };
+
+  // Guided flow: swiping the finished take forward is the same as "Next"
+  const onTouchStart = (e: React.TouchEvent) => {
+    const p = e.touches[0];
+    // The bottom of the picture has the player's own time slider
+    touch.current = step && phase === 'review' && e.touches.length === 1 && p.clientY < window.innerHeight * 0.7
+      ? { x: p.clientX, y: p.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const from = touch.current;
+    touch.current = null;
+    if (!from) return;
+    const p = e.changedTouches[0];
+    const forward = (p.clientX - from.x) * (document.documentElement.dir === 'rtl' ? 1 : -1);
+    if (forward > 70 && Math.abs(p.clientY - from.y) < 60) accept();
   };
 
   const close = () => {
@@ -381,7 +423,8 @@ export default function Recorder({
 
   // Drawn straight into <body> so it covers the top bar and tabs on every page.
   return createPortal(
-    <div className="camfull recorder" role="dialog" aria-modal="true" dir={document.documentElement.dir}>
+    <div className="camfull recorder" role="dialog" aria-modal="true" dir={document.documentElement.dir}
+      onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {phase === 'review' && take ? (
         <video className="cam-video preview" src={take.url} controls playsInline autoPlay />
       ) : (
@@ -405,6 +448,8 @@ export default function Recorder({
         {phase === 'review' && take && <span className="cam-pill">{t('take_n').replace('{n}', String(takes))} · {Math.round(take.duration)}s</span>}
         <span style={{ width: 48 }} />
       </div>
+
+      {step && <StepBar {...step} onCamera />}
 
       {live && mode === 'vesume' && script && (
         <div className="cam-prompt">
@@ -441,7 +486,20 @@ export default function Recorder({
           <span>{t('paused_text')}</span>
         </div>
       )}
-      {error && <div className="cam-error">{error}</div>}
+      {live && ready && (phase === 'idle' || phase === 'think') && <div className="cam-hint">{t('tap_to_record')}</div>}
+      {error && (
+        <div className="cam-error" role="alert">
+          <p>{error}</p>
+          <div className="row">
+            <button className="btn" onClick={() => { setError(''); setCamKey((k) => k + 1); }}>{t('camera_retry')}</button>
+            {/* Opens the phone's own camera app, which works even when the browser is not allowed to use the camera */}
+            <label className="btn primary">
+              <Camera size={17} className="ico" /> {t('phone_camera')}
+              <input type="file" accept="video/*" capture="user" onChange={(e) => e.target.files?.[0] && fromGallery(e.target.files[0])} />
+            </label>
+          </div>
+        </div>
+      )}
 
       {phase === 'recording' && (
         <div className="cam-progress">
@@ -480,9 +538,15 @@ export default function Recorder({
             {interrupted && <div className="note">{t('interrupted_note')}</div>}
             {hitLimit && !interrupted && <div className="note">{t('stopped_at_limit').replace('{t}', mmss(maxSeconds))}</div>}
             {tooShort && <div className="note"><span className="warn-text">{t('aim_min').replace('{n}', String(minSeconds))}</span></div>}
+            {sendError && <div className="note" role="alert"><span className="warn-text">{sendError}</span><br />{t('take_kept')}</div>}
+            {step && !sending && !sendError && <div className="note">{t('swipe_next')}</div>}
+            {sending && <div className="progress"><div style={{ width: `${progress}%` }} /></div>}
             <div className="row">
-              <button className="btn ghost" onClick={retake}>{t('retake')}</button>
-              <button className="btn lime" onClick={() => onAccept(take, takes)}>{t('use_take')}</button>
+              <button className="btn ghost" disabled={sending} onClick={retake}>{t('retake')}</button>
+              <button className="btn lime" disabled={sending} onClick={accept}>
+                {sending ? (progress < 100 ? `${t('uploading')} ${progress}%` : `${t('checking')}…`)
+                  : sendError ? t('send_again') : step ? `${t('next')} →` : t('use_take')}
+              </button>
             </div>
           </div>
         )

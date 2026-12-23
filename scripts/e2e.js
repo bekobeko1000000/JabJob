@@ -41,7 +41,7 @@ async function record(page, seconds) {
   await page.waitForSelector('.shutter.on', { timeout: 10000 });
   await page.waitForTimeout(seconds * 1000);
   await page.click('button.shutter.on');
-  await page.waitForSelector('button:has-text("Use this take")');
+  await page.waitForSelector('.cam-review-actions .btn.lime');
 }
 
 (async () => {
@@ -155,8 +155,17 @@ async function record(page, seconds) {
   await cand.click('.segmented button:has-text("Saved")');
   await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
   await cand.click('.job-card:has-text("Marina Hotel Test")');
-  await cand.click('button:has-text("Apply with")');
-  await cand.waitForSelector('.success');
+  // The job page offers the guided flow: the Vesume they have, or a new one, then the questions
+  await cand.click('button:has-text("Start the video interview")');
+  await cand.waitForSelector('button:has-text("Use this one")');
+  await shot(cand, '05d-candidate-use-my-vesume');
+  // A swipe in the app stays a one-tap apply: the employer sends the questions later
+  await cand.goto(`${BASE}/jobs`);
+  await cand.fill('input.search', 'Marina Hotel Test');
+  await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
+  await cand.click('.segmented button:has-text("Swipe")');
+  await cand.click('.job-swipe .round.yes');
+  await cand.waitForSelector('.undo-bar');
   {
     // employer home with someone waiting: the next-up card stack
     const back = emp.url();
@@ -215,14 +224,14 @@ async function record(page, seconds) {
   await cand.goto(`${BASE}/me/applications`);
   await cand.click('a.btn:has-text("Answer questions")');
   for (let q = 0; q < 3; q++) {
-    await cand.waitForSelector('.cam-question');
+    await cand.waitForSelector(`.camfull:has-text("${q + 1}/4") .cam-question`);
     if (q === 0) await shot(cand, '09-video-reply-question');
     await record(cand, 2);
-    await cand.click('button:has-text("Use this take")');
-    await cand.waitForTimeout(300);
+    await cand.click('.cam-review-actions button:has-text("Next")');
   }
   await cand.waitForSelector('button:has-text("Send answers")', { timeout: 30000 });
   await cand.click('button:has-text("Send answers")');
+  await cand.click('.interview-sent a.btn');
   await cand.waitForSelector('.s-answers_sent');
 
   // Employer: compare, rate, slot, round 2
@@ -406,7 +415,7 @@ async function record(page, seconds) {
   // Public job link page
   const anon = await mk();
   await anon.goto(shareLink);
-  await anon.waitForSelector('text=Apply with a video');
+  await anon.waitForSelector('text=Start the video interview');
   await shot(anon, '13-public-job-link');
   // Reporting a job sends it to the moderation queue
   await anon.click('button.report-link');

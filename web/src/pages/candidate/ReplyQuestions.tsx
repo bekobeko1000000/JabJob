@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, canAnswer, uploadVideo, type Application, type UploadInstructions, type Video } from '../../api';
+import InterviewSent from '../../components/InterviewSent';
 import Recorder, { type Take } from '../../components/Recorder';
+import StepBar from '../../components/StepBar';
 import VideoPlayer from '../../components/VideoPlayer';
 import { useI18n } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
@@ -15,8 +17,9 @@ export default function ReplyQuestions() {
   const [app, setApp] = useState<Application | null>(null);
   const [index, setIndex] = useState(0);
   const [recording, setRecording] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
 
   const load = async () => {
     const out = await api<{ application: Application }>(`/candidate/applications/${id}`);
@@ -33,40 +36,33 @@ export default function ReplyQuestions() {
   }, [id]);
 
   if (!app) return <PageSkeleton />;
+  if (sent) return <InterviewSent title={app.job.title} employer={app.job.employer} />;
   // Sent already, too late, or the employer moved on: the application page says where things stand
   if (!canAnswer(app) || !app.questions.length) return <Navigate to={`/me/applications/${app.id}`} replace />;
   const q = app.questions[Math.min(index, app.questions.length - 1)];
-  // Screening link: "introduce yourself" was question 1
+  // Guided flow: the video resume was step 1. The last step is always "check and send".
   const intro = app.screening_open ? 1 : 0;
-  const total = app.questions.length + intro;
+  const total = app.questions.length + intro + 1;
   const allAnswered = app.questions.every((x) => x.answer);
 
   const onAccept = async (take: Take, takeCount: number) => {
-    setError('');
     setProgress(0);
-    try {
-      const created = await api<{ video: Video; upload: UploadInstructions }>('/candidate/videos', {
-        kind: 'reply', applicant_id: app.id, question_id: q.id, language_code: lang, mime_type: take.mimeType,
-      });
-      await uploadVideo(created.upload, take.blob, setProgress);
-      await api(`/candidate/videos/${created.video.id}/complete`, { duration: take.duration, take_count: takeCount });
-      const fresh = await load();
-      setProgress(null);
-      const nextIdx = fresh.questions.findIndex((x) => !x.answer);
-      if (nextIdx >= 0) {
-        setIndex(nextIdx);
-        setRecording(true);
-      } else setRecording(false);
-    } catch (e: any) {
-      setError(e.message);
-      setProgress(null);
-    }
+    const created = await api<{ video: Video; upload: UploadInstructions }>('/candidate/videos', {
+      kind: 'reply', applicant_id: app.id, question_id: q.id, language_code: lang, mime_type: take.mimeType,
+    });
+    await uploadVideo(created.upload, take.blob, setProgress);
+    await api(`/candidate/videos/${created.video.id}/complete`, { duration: take.duration, take_count: takeCount });
+    const fresh = await load();
+    const nextIdx = fresh.questions.findIndex((x) => !x.answer);
+    if (nextIdx >= 0) setIndex(nextIdx);
+    setRecording(nextIdx >= 0);
   };
 
   const submit = async () => {
+    setError('');
     try {
       await api(`/candidate/applications/${app.id}/submit`, {});
-      nav('/me/applications');
+      setSent(true);
     } catch (e: any) {
       setError(e.message);
     }
@@ -74,28 +70,23 @@ export default function ReplyQuestions() {
 
   return (
     <div className="page narrow-page">
-      <span className="studio-kicker">{t('question')} · {total}</span>
-      <h1 className="page-title">{app.job.title}</h1>
+      <StepBar n={allAnswered ? total : index + 1 + intro} total={total} />
+      <h1 className="page-title">{allAnswered ? t('check_and_send') : app.job.title}</h1>
       {app.screening_open && <p className="muted small">{t('screen_unfinished')}</p>}
       <div className="steps">
-        {!!intro && <span className="step done" style={{ display: 'grid', placeItems: 'center' }}>✓</span>}
         {app.questions.map((x, i) => (
           <button key={x.id} className={'step' + (i === index ? ' on' : '') + (x.answer ? ' done' : '')}
             onClick={() => { setIndex(i); setRecording(!x.answer); }}>
-            {x.answer ? '✓' : i + 1 + intro}
+            {x.answer ? '✓' : i + 1}
           </button>
         ))}
       </div>
-      <div className="muted small">{t('question')} {index + 1 + intro} {t('of')} {total}</div>
+      <div className="muted small">{t('question')} {index + 1} {t('of')} {app.questions.length}</div>
       <p className="question-text">{q.text}</p>
-      {progress !== null ? (
-        <div className="center">
-          <p>{t('uploading')} {progress}%</p>
-          <div className="progress"><div style={{ width: `${progress}%` }} /></div>
-        </div>
-      ) : recording ? (
+      {recording ? (
         <Recorder key={q.id} mode="reply" question={q.text} maxSeconds={q.max_seconds || 90} onAccept={onAccept}
-          label={t('question_n_of').replace('{n}', String(index + 1 + intro)).replace('{total}', String(total)) + ' · ' + app.job.title}
+          step={{ n: index + 1 + intro, total }} progress={progress}
+          label={t('question_from').replace('{employer}', app.job.employer || t('the_employer'))}
           onClose={() => (q.answer ? setRecording(false) : nav(`/me/applications/${app.id}`))} />
       ) : q.answer ? (
         <>
@@ -105,8 +96,8 @@ export default function ReplyQuestions() {
         </>
       ) : null}
       {error && <p className="error">{error}</p>}
-      {allAnswered && !recording && progress === null && (
-        <button className="btn primary block big" onClick={submit}>{t('send_answers')} →</button>
+      {allAnswered && !recording && (
+        <div className="apply-bar"><button className="btn primary block big" onClick={submit}>{t('send_answers')} →</button></div>
       )}
     </div>
   );

@@ -28,7 +28,7 @@ async function take(page, seconds) {
   await page.waitForSelector('.shutter.on');
   await page.waitForTimeout(seconds * 1000);
   await page.click('button.shutter.on');
-  await page.click('button:has-text("Use this take")');
+  await page.click('button:has-text("Next")');
 }
 const mails = async () => (await (await fetch(`${MAIL}/api/v1/messages?limit=200`)).json()).messages;
 
@@ -116,7 +116,7 @@ const mails = async () => (await (await fetch(`${MAIL}/api/v1/messages?limit=200
       await cand.waitForTimeout(300);
     }
     await cand.click('button:has-text("Send answers")');
-    await cand.waitForSelector('.s-sent');
+    await cand.waitForSelector('text=You are done');
     await emp.goto(BASE + jobPath);
     await emp.click('.segmented button >> nth=0');   // Share kit
     await emp.waitForSelector('.cv-list li:has-text("Mona Ali") .tag:text-is("Answered")');
