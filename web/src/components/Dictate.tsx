@@ -10,6 +10,8 @@ import { mmss } from './Pace';
 // that can recognise speech themselves (Chrome, Android) do it on the phone instead.
 // The employer's job slides use it too (`url`), there with a round button (`compact`).
 const MAX_S = 180;
+// How long to wait for the microphone (including the permission question) before giving up
+const MIC_WAIT_MS = 30_000;
 const LOCALES: Record<string, string> = { ar: 'ar-EG', en: 'en-US', fr: 'fr-FR', de: 'de-DE', it: 'it-IT', es: 'es-ES' };
 
 const pickMime = () => {
@@ -35,7 +37,7 @@ export default function Dictate({ lang, onText, url = '/candidate/script/dictate
 }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode | null>(null);
-  const [state, setState] = useState<'idle' | 'listening' | 'working'>('idle');
+  const [state, setState] = useState<'idle' | 'asking' | 'listening' | 'working'>('idle');
   const [secs, setSecs] = useState(0);
   const [level, setLevel] = useState(0);
   const [live, setLive] = useState('');
@@ -70,8 +72,24 @@ export default function Dictate({ lang, onText, url = '/candidate/script/dictate
   const startServer = async () => {
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // Never wait forever: some phones' in-app browsers neither ask nor answer
+      setState('asking');
+      let timedOut = false;
+      let timer = 0;
+      const ask = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // a microphone that arrives after we gave up is released again
+      ask.then((s) => timedOut && s.getTracks().forEach((tr) => tr.stop())).catch(() => {});
+      stream = await Promise.race([
+        ask.finally(() => window.clearTimeout(timer)),
+        new Promise<never>((_, reject) => {
+          timer = window.setTimeout(() => {
+            timedOut = true;
+            reject(new Error('mic timeout'));
+          }, MIC_WAIT_MS);
+        }),
+      ]);
     } catch {
+      setState('idle');
       setError(t('dictate_no_mic'));
       return;
     }
@@ -132,6 +150,16 @@ export default function Dictate({ lang, onText, url = '/candidate/script/dictate
     sr.continuous = true;
     sr.interimResults = true;
     let finalText = '';
+    // If the phone's speech recognition never starts (no question, no sound), stop and say so
+    let started = false;
+    sr.onstart = () => { started = true; };
+    sr.onaudiostart = () => { started = true; };
+    const watchdog = window.setTimeout(() => {
+      if (started) return;
+      try { sr.abort(); } catch { /* already stopped */ }
+      setState('idle');
+      setError(t('dictate_unavailable'));
+    }, 8000);
     sr.onresult = (e: any) => {
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -141,16 +169,25 @@ export default function Dictate({ lang, onText, url = '/candidate/script/dictate
       setLive((finalText + interim).trim());
     };
     sr.onerror = (e: any) => {
+      window.clearTimeout(watchdog);
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError(t('dictate_no_mic'));
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') setError(t('dictate_unavailable'));
     };
     sr.onend = () => {
+      window.clearTimeout(watchdog);
       setState('idle');
       setLive('');
       if (finalText.trim()) onText(finalText.trim());
     };
     stop.current = () => sr.stop();
-    cleanup.current = () => sr.abort();
-    sr.start();
+    cleanup.current = () => { window.clearTimeout(watchdog); sr.abort(); };
+    try {
+      sr.start();
+    } catch {
+      window.clearTimeout(watchdog);
+      setError(t('dictate_unavailable'));
+      return;
+    }
     setSecs(0);
     setState('listening');
   };
@@ -192,6 +229,9 @@ export default function Dictate({ lang, onText, url = '/candidate/script/dictate
             <Square size={15} className="ico" /> {t('dictate_stop')}
           </button>
         </div>
+      )}
+      {state === 'asking' && (
+        <div className="dictate-live center"><Loader2 size={18} className="ico spin" /> {t('dictate_asking')}</div>
       )}
       {state === 'working' && (
         <div className="dictate-live center"><Loader2 size={18} className="ico spin" /> {t('dictate_working')}</div>

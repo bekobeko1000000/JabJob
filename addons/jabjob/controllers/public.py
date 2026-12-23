@@ -11,7 +11,8 @@ from .common import ApiError, api, body, current_role, route
 _logger = logging.getLogger(__name__)
 
 
-def _can_view_video(video):
+def _can_view_video(video, card=True):
+    """``card=False``: leave out the public skill card, whose video is only for people with the card's link."""
     role = current_role()
     user = request.env.user
     if role == 'staff':
@@ -38,7 +39,7 @@ def _can_view_video(video):
             return True
     # public skill card: the best published Vesume
     cand = video.candidate_id
-    return bool(cand.skill_card_public and video == cand.best_vesume_id)
+    return bool(card and cand.skill_card_public and video == cand.best_vesume_id)
 
 
 def _public_job(job):
@@ -282,6 +283,15 @@ class JabjobPublicApi(http.Controller):
             raise NotFound()
         return request.env['ir.binary']._get_stream_from(video.thumb_attachment_id).get_response(
             as_attachment=False)
+
+    @route('/videos/<int:video_id>/link', auth='public')
+    @api
+    def video_link(self, video_id):
+        """Where to play a video now: links end after an hour, and a new recording gets an MP4 copy."""
+        video = request.env['jabjob.video'].sudo().browse(video_id).exists()
+        if not video or video.state not in ('uploaded', 'published') or not _can_view_video(video, card=False):
+            raise NotFound()
+        return {'play_url': video.play_url(), 'processing': video.processing_state or None}
 
     @http.route('/api/jabjob/videos/<int:video_id>/stream', type='http', auth='public', methods=['GET'])
     def stream(self, video_id, **kw):

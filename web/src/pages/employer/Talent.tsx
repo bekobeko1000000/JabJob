@@ -191,7 +191,7 @@ export default function Talent() {
                     <StoryQuestion story={s} />
                     {s && (s.question || list.length > 1) && <span className="story-label">{s.label}</span>}
                   </div>
-                  <VideoPlayer key={s?.video.id || 0} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing} stamp={s?.question ? null : s?.video.created} autoPlay={top} muted loop controls={more} className="deck-video" />
+                  <VideoPlayer key={s?.video.id || 0} videoId={s?.video.id} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing} stamp={s?.question ? null : s?.video.created} autoPlay={top} muted loop controls={more} className="deck-video" />
                   <div className="card-info">
                     {top && <NextVideo index={story} count={list.length} onNext={() => setStory((n) => (n + 1) % list.length)} />}
                     {c.applied_job ? (

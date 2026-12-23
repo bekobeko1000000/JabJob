@@ -14,6 +14,7 @@ import tempfile
 _logger = logging.getLogger(__name__)
 
 MAX_HEIGHT = 720
+FPS = 30
 CRF = os.environ.get('JABJOB_VIDEO_CRF', '26')  # 23 = better, 28 = smaller
 
 
@@ -54,10 +55,12 @@ def transcode(src, workdir):
     mp4 = os.path.join(workdir, 'out.mp4')
     jpg = os.path.join(workdir, 'thumb.jpg')
     # Even width, height at most 720; keep the phone's portrait/landscape shape.
-    scale = f"scale=-2:'min({MAX_HEIGHT},trunc(ih/2)*2)',setsar=1"
+    # A steady 30 frames a second: phones stamp frames in milliseconds, which ffmpeg can take for 1000
+    # frames a second and fill up with copies. Phones can't play that. Normal (tv) colour range too.
+    scale = f"fps={FPS},scale=-2:'min({MAX_HEIGHT},trunc(ih/2)*2)':out_range=tv,format=yuv420p,setsar=1"
     _run(
         ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', src, '-vf', scale, '-c:v', 'libx264', '-preset', 'veryfast',
-         '-crf', CRF, '-threads', THREADS, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-ac', '1',
+         '-crf', CRF, '-threads', THREADS, '-color_range', 'tv', '-c:a', 'aac', '-b:a', '96k', '-ac', '1',
          '-movflags', '+faststart', mp4],
         timeout=900)
     duration = probe_duration(mp4)

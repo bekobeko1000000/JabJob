@@ -280,7 +280,7 @@ export default function Deck() {
               {top && drag.x > 40 && <div className="stamp yes">{tr('stamp_yes')}</div>}
               {top && drag.x < -40 && <div className="stamp no">{tr('stamp_no')}</div>}
               {top && drag.y < -60 && Math.abs(drag.x) < 60 && <div className="stamp star">{c.applied ? tr('stamp_yes') : tr('stamp_invite')}</div>}
-              <VideoPlayer key={s?.video.id || 0} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing}
+              <VideoPlayer key={s?.video.id || 0} videoId={s?.video.id} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing}
                 stamp={s?.question ? null : s?.video.created} autoPlay={top} muted loop controls={false} className="deck-video" />
               <div className="card-badges">
                 <StoryQuestion story={s} />

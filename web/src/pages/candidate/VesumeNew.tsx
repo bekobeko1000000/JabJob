@@ -32,6 +32,7 @@ export default function VesumeNew() {
   const [step, setStep] = useState<'script' | 'record' | 'review'>('script');
   const [progress, setProgress] = useState(0);
   const [video, setVideo] = useState<Video | null>(null);
+  const [takeUrl, setTakeUrl] = useState(''); // the recording still on this phone: plays at once, no download
   const [accept, setAccept] = useState<number[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -75,6 +76,7 @@ export default function VesumeNew() {
       duration: take.duration, take_count: takeCount,
     });
     setVideo(done.video);
+    setTakeUrl(take.url);
     setAccept((done.video.suggested_skills || []).map((s) => s.id));
     setStep('review');
   };
@@ -149,7 +151,7 @@ export default function VesumeNew() {
       {step === 'review' && video && (
         <>
           <h2>{role?.name}</h2>
-          <VideoPlayer src={video.play_url} poster={video.thumb_url} vtt={video.captions_vtt} stamp={video.created} className="tall" />
+          <VideoPlayer videoId={video.id} src={takeUrl || video.play_url} poster={video.thumb_url} vtt={video.captions_vtt} stamp={video.created} className="tall" />
           <HintBox video={video} />
           {video.feedback && <p className="small"><b>{t('feedback_private')}:</b> {video.feedback}</p>}
           {!!video.suggested_skills?.length && (

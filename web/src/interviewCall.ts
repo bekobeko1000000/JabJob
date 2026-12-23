@@ -8,6 +8,7 @@
 // arrives and answers it. A guest that reloads says hello again and the host starts a fresh
 // connection. Every message carries the connection id (sid) so late messages are ignored.
 import { api } from './api';
+import { videoMimeType } from './recording';
 
 export type CallState = 'idle' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'ended';
 
@@ -256,7 +257,7 @@ export class CallRecorder {
     // a timer, not requestAnimationFrame, so recording continues when the tab is in the background
     this.drawTimer = window.setInterval(this.draw, 1000 / 20);
     const stream = new MediaStream([...this.canvas.captureStream(20).getVideoTracks(), ...this.dest.stream.getAudioTracks()]);
-    this.mime = pickMime(['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']);
+    this.mime = videoMimeType();
     this.rec = new MediaRecorder(stream, { mimeType: this.mime || undefined, videoBitsPerSecond: 700_000, audioBitsPerSecond: 64_000 });
     this.mime = this.rec.mimeType || this.mime || 'video/webm';
     this.chunks = [];

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, RefreshCcw, Upload, X } from 'lucide-react';
+import { Camera, Play, RefreshCcw, Upload, X } from 'lucide-react';
 import SideTag from './SideTag';
 import StepBar from './StepBar';
 import { useI18n } from '../i18n';
 import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
 import { ApiError, track } from '../api';
+import { videoMimeType } from '../recording';
 
 // Camera recorder used for both modes:
 //  - "vesume": the candidate's own script scrolls over the camera like a
@@ -21,16 +22,33 @@ export interface Take {
   mimeType: string;
 }
 
-function pickMimeType(): string {
-  const candidates = [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-    'video/mp4;codecs=avc1,mp4a',
-    'video/mp4',
-  ];
-  if (typeof MediaRecorder === 'undefined') return '';
-  return candidates.find((c) => MediaRecorder.isTypeSupported(c)) || '';
+/** The finished take, filling the screen. It has its own play button: the player's usual controls
+ *  sit at the bottom, underneath "Retake" and "Use this take". */
+function TakePreview({ url }: { url: string }) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const toggle = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (v.paused) v.play().catch(() => {});
+    else v.pause();
+  };
+  return (
+    <>
+      <video ref={ref} className="cam-video preview" src={url} playsInline autoPlay
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+        onError={() => setFailed(true)} />
+      {failed ? (
+        <div className="cam-error" role="alert"><p>{t('take_cant_play')}</p></div>
+      ) : (
+        <button type="button" className="tap-play" aria-label={t(playing ? 'pause' : 'play')} onClick={toggle}>
+          {!playing && <span className="tap-play-icon"><Play size={30} fill="currentColor" /></span>}
+        </button>
+      )}
+    </>
+  );
 }
 
 export default function Recorder({
@@ -270,7 +288,7 @@ export default function Recorder({
   const begin = () => {
     const stream = streamRef.current;
     if (!stream) return;
-    const mimeType = pickMimeType();
+    const mimeType = videoMimeType();
     const rec = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 1_500_000 } : undefined);
     chunksRef.current = [];
     userStopRef.current = false;
@@ -399,8 +417,7 @@ export default function Recorder({
   // Guided flow: swiping the finished take forward is the same as "Next"
   const onTouchStart = (e: React.TouchEvent) => {
     const p = e.touches[0];
-    // The bottom of the picture has the player's own time slider
-    touch.current = step && phase === 'review' && e.touches.length === 1 && p.clientY < window.innerHeight * 0.7
+    touch.current = step && phase === 'review' && e.touches.length === 1
       ? { x: p.clientX, y: p.clientY } : null;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -430,7 +447,7 @@ export default function Recorder({
     <div className="camfull recorder" role="dialog" aria-modal="true" dir={document.documentElement.dir}
       onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {phase === 'review' && take ? (
-        <video className="cam-video preview" src={take.url} controls playsInline autoPlay />
+        <TakePreview key={take.url} url={take.url} />
       ) : (
         <video ref={liveRef} className={'cam-video live' + (facing === 'user' ? ' mirror' : '')} autoPlay muted playsInline />
       )}
