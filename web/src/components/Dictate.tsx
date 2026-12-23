@@ -2,11 +2,13 @@ import { Loader2, Mic, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { useI18n } from '../i18n';
+import { isIosApp } from '../native';
 import { mmss } from './Pace';
 
 // Voice notes for the Vesume script: the candidate talks, the server turns it into text
 // (speech to text in English or Arabic). If the server has no speech-to-text key, browsers
 // that can recognise speech themselves (Chrome, Android) do it on the phone instead.
+// The employer's job slides use it too (`url`), there with a round button (`compact`).
 const MAX_S = 180;
 const LOCALES: Record<string, string> = { ar: 'ar-EG', en: 'en-US', fr: 'fr-FR', de: 'de-DE', it: 'it-IT', es: 'es-ES' };
 
@@ -25,7 +27,12 @@ const toBase64 = (blob: Blob) =>
 
 type Mode = 'server' | 'browser' | 'off';
 
-export default function Dictate({ lang, onText }: { lang: string; onText: (text: string) => void }) {
+export default function Dictate({ lang, onText, url = '/candidate/script/dictate', anyLanguage, compact, buttonText }: {
+  lang: string; onText: (text: string) => void; url?: string;
+  /** Let the server hear which language it is, instead of expecting `lang` */
+  anyLanguage?: boolean;
+  compact?: boolean; buttonText?: string;
+}) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode | null>(null);
   const [state, setState] = useState<'idle' | 'listening' | 'working'>('idle');
@@ -37,12 +44,13 @@ export default function Dictate({ lang, onText }: { lang: string; onText: (text:
   const cleanup = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const browserSR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    api<{ enabled: boolean }>('/candidate/script/dictate')
+    // The iPhone app has no permission text for speech recognition, and iOS closes an app that tries without one
+    const browserSR = !isIosApp() && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+    api<{ enabled: boolean }>(url)
       .then((r) => setMode(r.enabled && pickMime() ? 'server' : browserSR ? 'browser' : 'off'))
       .catch(() => setMode(browserSR ? 'browser' : 'off'));
     return () => cleanup.current();
-  }, []);
+  }, [url]);
 
   useEffect(() => {
     if (state !== 'listening') return;
@@ -55,7 +63,9 @@ export default function Dictate({ lang, onText }: { lang: string; onText: (text:
     return () => window.clearInterval(id);
   }, [state]);
 
-  if (!mode || mode === 'off') return null;
+  if (!mode) return null;
+  // No voice typing here: the phone's own keyboard has a microphone that works in every text box
+  if (mode === 'off') return url.startsWith('/employer') && !compact ? <p className="muted small keyboard-mic"><Mic size={15} /> {t('keyboard_mic')}</p> : null;
 
   const startServer = async () => {
     let stream: MediaStream;
@@ -99,8 +109,8 @@ export default function Dictate({ lang, onText }: { lang: string; onText: (text:
       setState('working');
       try {
         const blob = new Blob(chunks, { type: rec.mimeType || mimeType || 'audio/webm' });
-        const out = await api<{ text: string }>('/candidate/script/dictate', {
-          audio: await toBase64(blob), mime_type: blob.type, language_code: lang,
+        const out = await api<{ text: string }>(url, {
+          audio: await toBase64(blob), mime_type: blob.type, language_code: anyLanguage ? '' : lang,
         });
         onText(out.text);
       } catch (e: any) {
@@ -152,10 +162,15 @@ export default function Dictate({ lang, onText }: { lang: string; onText: (text:
   };
 
   return (
-    <div className={'dictate ' + state}>
-      {state === 'idle' && (
+    <div className={'dictate ' + state + (compact ? ' compact' : '')}>
+      {state === 'idle' && compact && (
+        <button type="button" className="btn icon-only" onClick={start} aria-label={buttonText || t('dictate')} title={buttonText || t('dictate')}>
+          <Mic size={19} />
+        </button>
+      )}
+      {state === 'idle' && !compact && (
         <button type="button" className="btn dictate-btn block" onClick={start}>
-          <Mic size={18} className="ico" /> {t('dictate')}
+          <Mic size={18} className="ico" /> {buttonText || t('dictate')}
         </button>
       )}
       {state === 'listening' && (
@@ -181,7 +196,7 @@ export default function Dictate({ lang, onText }: { lang: string; onText: (text:
       {state === 'working' && (
         <div className="dictate-live center"><Loader2 size={18} className="ico spin" /> {t('dictate_working')}</div>
       )}
-      {state === 'idle' && !error && <p className="muted small">{t('dictate_help')}</p>}
+      {state === 'idle' && !error && !buttonText && !compact && <p className="muted small">{t('dictate_help')}</p>}
       {error && <p className="error small">{error}</p>}
     </div>
   );

@@ -108,6 +108,15 @@ class HrJob(models.Model):
         self.write({'description': html, 'description_auto': html})
         return True
 
+    def jabjob_use_own_description(self, text):
+        """The employer said or pasted a whole description: keep it as theirs, tidied line by line."""
+        from ..services import ai
+        self.ensure_one()
+        lines = [ai._basic_tidy(line) if line.strip() else '' for line in (text or '').splitlines()]
+        text = '\n'.join(lines).strip()[:6000]
+        if text and self._plain(self.description) in ('', self._plain(self.description_auto)):
+            self.write({'description': plaintext2html(text), 'description_auto': False})
+
     def jabjob_write_description(self, use_ai=True):
         from ..services import ai
         for job in self:

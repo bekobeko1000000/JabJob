@@ -29,6 +29,35 @@ def _limit(kind, cand_id, per_hour):
     _HITS[key] = hits
 
 
+def dictation(who):
+    """A voice note turned into text. GET says whether speech to text is switched on for this server."""
+    if request.httprequest.method == 'GET':
+        return {'enabled': ai.stt_enabled(request.env)}
+    if not ai.stt_enabled(request.env):
+        raise ApiError('Voice typing is not switched on yet. Please type instead.', 503, 'stt_off')
+    data = body()
+    try:
+        audio = base64.b64decode(data.get('audio') or '', validate=True)
+    except ValueError as exc:
+        raise ApiError('The recording could not be read. Please try again.') from exc
+    if len(audio) < 500:
+        raise ApiError('The recording is empty. Check your microphone and try again.')
+    if len(audio) > DICTATE_MAX_BYTES:
+        raise ApiError('The recording is too long. Keep it under 3 minutes.', 413, 'too_long')
+    _limit('dictate', who, 20)
+    mime = (data.get('mime_type') or 'audio/webm').split(';')[0][:40]
+    ext = {'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/wav': 'wav'}.get(mime, 'webm')
+    lang = (data.get('language_code') or '').lower()[:3] or None
+    try:
+        text, _segments = ai.transcribe_bytes(request.env, audio, mime, lang=lang, filename='voice.' + ext)
+    except Exception as exc:
+        _logger.exception('Dictation failed')
+        raise ApiError('We could not turn your voice into text. Please try again.', 502, 'stt_failed') from exc
+    text = (text or '').strip()
+    if not text:
+        raise ApiError('We could not hear any words. Speak a little louder and try again.', 400, 'no_speech')
+    return {'text': text}
+
 
 def set_photo(partner, data_url):
     """Save a profile photo or logo sent as a data: URL (JPEG/PNG/WebP); empty removes it."""
@@ -437,35 +466,8 @@ class JabjobCandidateApi(http.Controller):
     @route('/candidate/script/dictate', methods=['GET', 'POST'])
     @api
     def script_dictate(self):
-        """Voice notes for the Vesume script: the candidate speaks, we return the text.
-        GET says whether speech to text is switched on for this server."""
-        cand = require_candidate()
-        if request.httprequest.method == 'GET':
-            return {'enabled': ai.stt_enabled(request.env)}
-        if not ai.stt_enabled(request.env):
-            raise ApiError('Voice typing is not switched on yet. Please type your script.', 503, 'stt_off')
-        data = body()
-        try:
-            audio = base64.b64decode(data.get('audio') or '', validate=True)
-        except ValueError as exc:
-            raise ApiError('The recording could not be read. Please try again.') from exc
-        if len(audio) < 500:
-            raise ApiError('The recording is empty. Check your microphone and try again.')
-        if len(audio) > DICTATE_MAX_BYTES:
-            raise ApiError('The recording is too long. Keep it under 3 minutes.', 413, 'too_long')
-        _limit('dictate', cand.id, 20)
-        mime = (data.get('mime_type') or 'audio/webm').split(';')[0][:40]
-        ext = {'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/wav': 'wav'}.get(mime, 'webm')
-        lang = (data.get('language_code') or '').lower()[:3] or None
-        try:
-            text, _segments = ai.transcribe_bytes(request.env, audio, mime, lang=lang, filename='voice.' + ext)
-        except Exception as exc:
-            _logger.exception('Dictation failed')
-            raise ApiError('We could not turn your voice into text. Please try again.', 502, 'stt_failed') from exc
-        text = (text or '').strip()
-        if not text:
-            raise ApiError('We could not hear any words. Speak a little louder and try again.', 400, 'no_speech')
-        return {'text': text}
+        """Voice notes for the Vesume script: the candidate speaks, we return the text."""
+        return dictation(require_candidate().id)
 
     # -- applications (C1, C6, C7, C8) ---------------------------------
     @route('/candidate/apply', methods=['POST'])

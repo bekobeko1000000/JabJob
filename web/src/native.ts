@@ -27,6 +27,9 @@ export function isAppShell(): boolean {
   return Capacitor.isNativePlatform() && location.hostname === 'localhost';
 }
 
+/** Inside the installed iPhone app, on any page (not in Safari). */
+export const isIosApp = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
+
 /** Base of links people share or scan (job links, skill cards, QR codes): VITE_SHARE_ORIGIN when
  *  set, otherwise this page's own address. In the installed app, whose own address only exists
  *  inside the phone, the live web app. */
