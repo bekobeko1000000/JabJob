@@ -198,9 +198,9 @@ the job's video questions one by one (the job title stays on screen), then check
 needed; a job without questions asks for one instead. The employer sees every answer with its question in Review
 candidates, Compare answers and Talent.
 
-**Two sides, never mixed**: a session is either candidate or employer, chosen at sign-in and confirmed with a phone
-code. Every `/employer/...` endpoint refuses a candidate session and every `/candidate/...` endpoint refuses an
-employer session. One number can be registered on both sides, with a new code and its own sign-up each time.
+**One phone number, one side**: a number is either a candidate or an employer, never both, and it is confirmed with
+a code at sign-in. Every `/employer/...` endpoint refuses a candidate and every `/candidate/...` endpoint refuses
+an employer. Someone who needs both uses two numbers.
 
 **Screening link** (people found on other websites): every job has a second link, shown under the
 share kit. The candidate answers the job's video questions and sends everything once. They stay out of the deck until the answers are in; then they are first in the

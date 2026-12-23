@@ -4,7 +4,7 @@ import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 
 /** A page for the other side of JabJob. Employers never record answers and candidates never manage jobs,
- *  so going on takes a new sign-in, confirmed with a phone code. */
+ *  and a phone number is on one side only, so going on takes another number. */
 export default function OtherSide({ need }: { need: 'candidate' | 'employer' }) {
   const { me, logout } = useAuth();
   const { t } = useI18n();

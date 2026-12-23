@@ -165,41 +165,45 @@ class TestApi(HttpCase):
         code = self.call('/auth/otp/request', {'phone': phone})[1]['debug_code']
         return self.call('/auth/otp/verify', {'phone': phone, 'code': code, **data})
 
-    def test_two_sides_need_a_code(self):
-        """A session is on one side. The other side takes a new sign-in, and registering there first."""
-        phone = '+201001112233'
+    def test_one_number_one_side(self):
+        """A phone number is an employer or a candidate, never both."""
+        phone, other = '+201001112233', '+201001112244'
         # a new number that comes from a job link (side known, no name yet) gets the sign-up form
         self.assertTrue(self.verify(phone, role='candidate')[1].get('needs_signup'))
         self.login(phone, role='employer', name='Adel', company_name='JabJob Test Co')
         self.assertEqual(self.call('/candidate/profile')[0], 403)
-        # the old one-tap switch is gone
         self.assertEqual(self.call('/auth/role', {'role': 'candidate', 'consent': True})[0], 403)
-        self.assertEqual(self.call('/me')[1]['user']['role'], 'employer')
-        # asking to sign in as a candidate: told that the number is an employer's, still not a candidate
-        status, out = self.verify(phone, role='candidate')
-        self.assertEqual((status, out.get('other_side')), (200, 'employer'), out)
+        # signing in, or signing up again, as a candidate with this number: refused, and still an employer
+        for extra in ({}, {'name': 'Adel', 'consent': True, 'open_side': True}):
+            status, out = self.verify(phone, role='candidate', **extra)
+            self.assertEqual((status, out.get('other_side')), (200, 'employer'), out)
         self.assertEqual(self.call('/candidate/profile')[0], 403)
-        self.assertEqual(self.verify(phone, role='candidate', open_side=True)[0], 400)  # consent first
-        self.assertEqual(self.call('/auth/otp/verify', {'phone': phone, 'code': '000000', 'role': 'candidate',
-                                                        'open_side': True, 'consent': True})[0], 401)
-        status, out = self.verify(phone, role='candidate', open_side=True, consent=True)
-        self.assertEqual((status, out['user']['role']), (200, 'candidate'), out)
-        self.assertEqual(self.call('/candidate/profile')[0], 200)
+        user = self.env['res.users'].search([('login', '=', phone)])
+        self.assertFalse(self.env['jabjob.candidate'].search([('user_id', '=', user.id)]))
+        # nobody learns which side a number is on without its code
+        status, out = self.call('/auth/otp/verify', {'phone': phone, 'code': '000000', 'role': 'candidate'})
+        self.assertEqual((status, 'other_side' in out), (401, False))
+        self.assertEqual(self.verify(phone, role='employer')[1]['user']['company']['name'], 'JabJob Test Co')
+        # and the other way round
+        self.call('/auth/logout', {})
+        self.login(other, role='candidate', name='Mona', consent=True)
+        self.assertEqual(self.verify(other, role='employer', company_name='Mona Cafe')[1]['other_side'], 'candidate')
         self.assertEqual(self.call('/employer/jobs')[0], 403)
-        # back: a new code again, nothing more to fill in; without a choice the account's own side opens
-        status, out = self.verify(phone, role='employer')
-        self.assertEqual(out['user']['company']['name'], 'JabJob Test Co')
-        self.assertEqual(self.call('/candidate/profile')[0], 403)
-        self.assertEqual(self.verify(phone, role='candidate')[1]['user']['role'], 'candidate')
-        self.assertEqual(self.verify(phone)[1]['user']['role'], 'employer')
 
-    def test_candidate_registers_as_employer(self):
-        phone = '+201001112244'
-        self.login(phone, role='candidate', name='Mona', consent=True)
-        self.assertEqual(self.verify(phone, role='employer')[1]['other_side'], 'candidate')
-        self.assertEqual(self.verify(phone, role='employer', open_side=True)[0], 400)  # company name first
-        status, out = self.verify(phone, role='employer', open_side=True, company_name='Mona Cafe')
-        self.assertEqual(out['user']['company']['name'], 'Mona Cafe', out)
+    def test_old_account_with_both_sides(self):
+        """From before the rule: the account stays an employer, and the candidate side is closed."""
+        phone = '+201001112277'
+        self.login(phone, role='employer', name='Adel', company_name='JabJob Test Co')
+        user = self.env['res.users'].search([('login', '=', phone)])
+        self.env['jabjob.candidate'].create({'partner_id': user.partner_id.id, 'user_id': user.id})
+        self.assertEqual(self.verify(phone, role='candidate')[1]['other_side'], 'employer')
+        self.assertEqual(self.call('/candidate/profile')[0], 403)
+
+    def test_team_invite_needs_an_employer_number(self):
+        self.login('+201001112288', role='candidate', name='Mona', consent=True)
+        self.call('/auth/logout', {})
+        self.login('+201001112299', role='employer', name='Rana', company_name='Rana Co')
+        self.assertEqual(self.call('/employer/team/invite', {'phone': '+201001112288', 'role': 'viewer'})[0], 400)
 
     def _walk(self, prefix):
         """Status of every endpoint under a prefix for the signed-in session."""

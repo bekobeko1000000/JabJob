@@ -40,8 +40,6 @@ export default function Login() {
     const id = setTimeout(() => setWait((w) => w - 1), 1000);
     return () => clearTimeout(id);
   }, [wait]);
-  /** The number is registered, but only on the other side of JabJob */
-  const [otherSide, setOtherSide] = useState<{ invited: boolean } | null>(null);
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [consents, setConsents] = useState<Partial<Record<Purpose, boolean>>>({});
@@ -87,13 +85,9 @@ export default function Login() {
     });
 
   const check = async (p: string, c: string) => {
-    const out = await api<{ needs_signup?: boolean; other_side?: string; invited?: boolean }>('/auth/otp/verify', { phone: p, code: c, role: asked });
-    setOtherSide(null);
+    const out = await api<{ needs_signup?: boolean; other_side?: string }>('/auth/otp/verify', { phone: p, code: c, role: asked });
     if (out.needs_signup) setStep('signup');
-    else if (out.other_side) {
-      setOtherSide({ invited: !!out.invited });
-      setStep('other');
-    }
+    else if (out.other_side) setStep('other'); // one number, one side
     else await done();
   };
 
@@ -116,7 +110,7 @@ export default function Login() {
   const signup = () =>
     run(async () => {
       await api('/auth/otp/verify', {
-        phone, code, role, open_side: !!otherSide || undefined, name, company_name: company, consents, consent: !!consents.video, lang: lang === 'ar' ? 'ar_001' : undefined,
+        phone, code, role, name, company_name: company, consents, consent: !!consents.video, lang: lang === 'ar' ? 'ar_001' : undefined,
         ref: localStorage.getItem('jj-ref') || undefined,
       });
       await done();
@@ -214,21 +208,18 @@ export default function Login() {
         <div className="other-number">
           <p><b>{t(role === 'candidate' ? 'number_is_employer' : 'number_is_candidate')}</b></p>
           <p className="muted">{t(role === 'candidate' ? 'number_is_employer_help' : 'number_is_candidate_help')}</p>
-          <button className="btn primary block" onClick={() => { setPhone(''); setCode(''); setOtherSide(null); setStep('phone'); }}>{t('use_other_number')}</button>
-          <button className="btn block" onClick={() => setStep('signup')}>{t(role === 'candidate' ? 'register_as_candidate' : 'register_as_employer')}</button>
+          <button className="btn primary block" onClick={() => { setPhone(''); setCode(''); setStep('phone'); }}>{t('use_other_number')}</button>
           <button className="link" disabled={busy} onClick={useMySide}>{t(role === 'candidate' ? 'back_to_employer' : 'back_to_candidate')}</button>
         </div>
       )}
       {step === 'signup' && (
         <form onSubmit={(e) => (e.preventDefault(), signup())}>
           {devCode && <p className="dev-note">{t('test_number')}</p>}
-          {!otherSide && (
-            <label>
-              {t('your_name')}
-              <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
-            </label>
-          )}
-          {role === 'employer' && !otherSide?.invited && (
+          <label>
+            {t('your_name')}
+            <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+          </label>
+          {role === 'employer' && (
             <label>
               {t('company_name')}
               <input value={company} onChange={(e) => setCompany(e.target.value)} required />

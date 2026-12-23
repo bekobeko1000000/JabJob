@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeftRight, Bell, ChevronRight, FileText, Gift, Languages, LogOut, Moon, Shield, Sun, SunMoon, Trash2,
+  Bell, ChevronRight, FileText, Gift, Languages, LogOut, Moon, Shield, Sun, SunMoon, Trash2,
 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -19,12 +19,6 @@ export default function Account() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   if (!me) return null;
-
-  const other = me.role === 'candidate' ? 'employer' : me.role === 'employer' ? 'candidate' : null;
-  const switchRole = async () => {
-    if (!other) return;
-    await logout(`/login?as=${other}`); // the other side takes a new sign-in with a code
-  };
 
   const del = async () => {
     setBusy(true);
@@ -74,16 +68,6 @@ export default function Account() {
           <span className="row-main"><span className="row-title">{t('language')}</span></span>
           <span className="row-meta">{lang === 'en' ? 'English' : 'عربي'}</span>
         </button>
-        {other && (
-          <button className="list-row" onClick={switchRole}>
-            <span className="row-icon violet"><ArrowLeftRight size={19} /></span>
-            <span className="row-main">
-              <span className="row-title">{t(other === 'employer' ? 'switch_to_employer_short' : 'switch_to_candidate_short')}</span>
-              <span className="row-sub">{t('switch_intro_short')}</span>
-            </span>
-            <ChevronRight size={18} className="chev" />
-          </button>
-        )}
         <Link className="list-row" to="/inbox">
           <span className="row-icon brand"><Bell size={19} /></span>
           <span className="row-main"><span className="row-title">{t('notifications')}</span></span>
