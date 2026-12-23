@@ -4,6 +4,7 @@ import { ConsentChecks, REQUIRED, type Purpose } from '../components/Consent';
 import { LogoMark } from '../components/Logo';
 import { api, ApiError, track, type Job } from '../api';
 import JobLine from '../components/JobLine';
+import PasteLink from '../components/PasteLink';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { clearLoginDraft, loginDraft, saveLoginDraft } from '../loginDraft';
@@ -152,6 +153,7 @@ export default function Login() {
         <Link to={'/login?as=candidate' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'candidate' ? ' on' : '')}>{t('im_candidate')}</Link>
         <Link to={'/login?as=employer' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'employer' ? ' on' : '')}>{t('im_employer')}</Link>
       </div>}
+      {step === 'phone' && role === 'candidate' && !jobToken && <PasteLink />}
       {error && <p className="error" role="alert">{error}</p>}
       {step === 'phone' && (
         <form onSubmit={(e) => (e.preventDefault(), requestCode())}>
