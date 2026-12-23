@@ -1,6 +1,7 @@
 name: iOS submit for review
 # Creates (or updates) an App Store version, attaches an uploaded build, sets "What's New"
-# and submits it to App Review with release on approval. Listing texts come from store/metadata.
+# and submits it to App Review with release on approval. Listing texts and the reviewer's sign-in
+# and notes (review_information) come from store/metadata; keep the notes in step with store/listing.md.
 on:
   workflow_dispatch:
     inputs:
@@ -37,7 +38,7 @@ jobs:
           set -e
           M=fl/ios/metadata
           mkdir -p $M
-          cp -r store/metadata/apple/en-US store/metadata/apple/ar-SA $M/
+          cp -r store/metadata/apple/en-US store/metadata/apple/ar-SA store/metadata/apple/review_information $M/
           printf '%s\n' "$NOTES_EN" > $M/en-US/release_notes.txt
           printf '%s\n' "$NOTES_AR" > $M/ar-SA/release_notes.txt
           echo "2026 Superior Business Solutions Middle East LLC" > $M/copyright.txt

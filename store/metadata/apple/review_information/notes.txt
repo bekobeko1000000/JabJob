@@ -1,0 +1,11 @@
+JabJob is a hiring app for Egypt and the UAE that replaces the CV with a short video ("Vesume"). Sign in: enter the phone number +20 100 000 0909 and tap "Send code". This review number signs in without a code (real users get a one-time code on WhatsApp or SMS). This account is a candidate. For the hiring side, sign out, choose "I'm hiring" and sign in with +20 100 000 0808 the same way.
+
+What to try: record a Vesume with the in-app camera and teleprompter (Profile → Record), swipe jobs (Jobs → Swipe), and on the employer side describe a job in the chat, swipe candidates (Talent), and open a conversation (Messages).
+
+Native features: in-app camera and microphone recording with a teleprompter, push notifications for new messages and interview invites, the system share sheet for job links, haptic feedback on swipes, an offline screen, and Arabic (right-to-left) and English.
+
+User-generated content: every video, job and chat has Report; chats have Block (⋮ menu). Users agree to the Terms (zero tolerance for objectionable content) before signing in. Reports are reviewed within 24 hours; content is hidden automatically after 3 reports.
+
+Account deletion: Account → Delete account. Payments: the app sells nothing and shows no prices or links to buy.
+
+New in 1.0.2: links to app.jabjobs.com (for example a job link sent on WhatsApp) open in the app.
