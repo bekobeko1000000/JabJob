@@ -84,7 +84,8 @@ cat > s3.json <<JSON
   "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
 JSON
 # Hosts this server answers: the API, the web app (unless JABJOB_SERVE_APP=0) and the bare
-# domain + www, which redirect to the app (JABJOB_REDIRECT_DOMAINS, default derived).
+# domain + www (JABJOB_REDIRECT_DOMAINS, default derived): the landing page (web/site) on the first
+# of them; job, invite and all other links there redirect to the app.
 APP_HOST=${JABJOB_APP_ORIGIN#*://}; APP_HOST=${APP_HOST%%/*}
 SERVE_APP=${JABJOB_SERVE_APP:-1}
 if [ -z "${JABJOB_REDIRECT_DOMAINS+x}" ] && [ "${APP_HOST#app.}" != "$APP_HOST" ]; then
@@ -186,11 +187,35 @@ $(addr "$APP_HOST") {
 	}
 }
 CADDY
-    if [ -n "${JABJOB_REDIRECT_DOMAINS:-}" ]; then cat <<CADDY
+    if [ -n "${JABJOB_REDIRECT_DOMAINS:-}" ]; then
+      SITE_HOST=${JABJOB_REDIRECT_DOMAINS%% *}
+      cat <<CADDY
 
 $(addr $JABJOB_REDIRECT_DOMAINS) {
 	import security
-	redir https://$APP_HOST{uri} permanent
+	encode gzip
+
+	# Invite links (/?ref=CODE) belong to the app, which remembers who invited the person
+	@invite {
+		path /
+		query ref=*
+	}
+	handle @invite {
+		redir https://$APP_HOST{uri}
+	}
+
+	# The landing page
+	@site path / /index.html /ar /ar/* /assets/* /robots.txt /sitemap.xml
+	handle @site {
+		@alias not host $SITE_HOST
+		redir @alias https://$SITE_HOST{uri} permanent
+		reverse_proxy web:8081
+	}
+
+	# Everything else (/j/..., /card/..., /c/..., /privacy) opens in the app
+	handle {
+		redir https://$APP_HOST{uri} permanent
+	}
 }
 CADDY
     fi
@@ -212,6 +237,8 @@ done
 # 5. Build and start
 echo "==> Building and starting (the first build takes a few minutes)"
 $COMPOSE up -d --build
+# A running Caddy does not notice a rewritten Caddyfile by itself
+$COMPOSE exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || $COMPOSE restart caddy
 
 echo "==> Waiting for Odoo to finish installing JabJob"
 for i in $(seq 1 120); do

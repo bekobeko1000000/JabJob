@@ -32,7 +32,7 @@ jobs:
             done
             echo "DOWN $1 ($2): HTTP $code"; fail="$fail $1"
           }
-          check site https://jabjobs.com/   # forwards to the app; shared links start here
+          check site https://jabjobs.com/   # the landing page
           check app https://app.jabjobs.com/
           check api https://api.jabjobs.com/web/health
           [ -n "$MEDIA_URL" ] && check videos "$MEDIA_URL/health"

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jabjobs.com/sitemap.xml

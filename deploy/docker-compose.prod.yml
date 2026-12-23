@@ -5,7 +5,7 @@
 #     /odoo, /web       Odoo back office
 #     /jabjob-videos/   videos (presigned S3 URLs)
 #   https://$JABJOB_APP_ORIGIN: the web app (web/), which also passes /api and /jabjob-videos on
-#   https://jabjobs.com, www: redirect to the app
+#   https://jabjobs.com: the landing page (web/site); job and invite links there redirect to the app
 name: jabjob-prod
 
 services:
