@@ -46,7 +46,7 @@ export default function CandidateFacts({ c }: { c: CandidateCard }) {
           <div className="clip-grid">
             {c.clips.map((v) => (
               <div key={v.id} className="clip-item" data-controls>
-                <VideoPlayer src={v.play_url} poster={v.thumb_url} vtt={v.captions_vtt} />
+                <VideoPlayer videoId={v.id} src={v.play_url} poster={v.thumb_url} vtt={v.captions_vtt} />
                 <span className="small">{v.clip?.label || label(v.clip?.type)}</span>
               </div>
             ))}

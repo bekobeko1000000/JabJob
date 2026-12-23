@@ -283,6 +283,15 @@ class JabjobPublicApi(http.Controller):
         return request.env['ir.binary']._get_stream_from(video.thumb_attachment_id).get_response(
             as_attachment=False)
 
+    @route('/videos/<int:video_id>/link', auth='public')
+    @api
+    def video_link(self, video_id):
+        """Where to play a video now: links end after an hour, and a new recording gets an MP4 copy."""
+        video = request.env['jabjob.video'].sudo().browse(video_id).exists()
+        if not video or video.state not in ('uploaded', 'published') or not _can_view_video(video):
+            raise NotFound()
+        return {'play_url': video.play_url(), 'processing': video.processing_state or None}
+
     @http.route('/api/jabjob/videos/<int:video_id>/stream', type='http', auth='public', methods=['GET'])
     def stream(self, video_id, **kw):
         video = request.env['jabjob.video'].sudo().browse(video_id).exists()

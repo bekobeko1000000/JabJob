@@ -88,7 +88,7 @@ export default function JobInterview() {
         <JobLine title={job.title} employer={job.employer} />
         <p className="muted">{t('have_vesume')}</p>
         {job.vesume_prompt && <div className="prompt-box"><div className="muted small">{tr('what_to_say')}</div>{job.vesume_prompt}</div>}
-        <VideoPlayer src={mine.play_url} poster={mine.thumb_url} vtt={mine.captions_vtt} stamp={mine.created} className="tall" />
+        <VideoPlayer videoId={mine.id} src={mine.play_url} poster={mine.thumb_url} vtt={mine.captions_vtt} stamp={mine.created} className="tall" />
         {error && <p className="error">{error}</p>}
         <div className="apply-bar btn-pair">
           <button className="btn block" onClick={() => setRecording(true)}>{t('record_new')}</button>
