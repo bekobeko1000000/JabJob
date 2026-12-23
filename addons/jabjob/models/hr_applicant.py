@@ -551,6 +551,13 @@ class HrApplicant(models.Model):
             if (self.odoo_employee_ref or self.odoo_push_error) else None,
         }
 
+    def jabjob_answers_api(self):
+        """The answers sent for the job's questions, in the order of the questions."""
+        return [dict(v.to_api(), question=v.question_id.text or v.question_text or '')
+                for v in self.reply_video_ids.filtered(
+                    lambda v: v.sent_date and v.state in ('uploaded', 'published')).sorted(
+                        lambda v: v.question_id.sequence)]
+
     def to_api_candidate(self):
         self.ensure_one()
         job = self.job_id

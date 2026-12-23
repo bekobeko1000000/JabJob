@@ -120,6 +120,48 @@ class TestScreening(HttpCase):
         self.assertFalse(app['screening_open'])
         self.assertTrue(self.new_applicant_posts())
 
+    def test_no_vesume_needed(self):
+        """The answers are enough: someone without a Vesume applies, and the employer reviews and shortlists."""
+        _user, cand = make_candidate(self.env, '+201001110004', 'Tarek Answers', publish=False)
+        cand.language_line_ids.unlink()
+        self.login('+201001110004')
+        self.call('/candidate/apply', {'share_token': self.job.share_token}, status=400)  # a plain apply needs one
+        app = self.call('/candidate/apply', {'share_token': self.job.share_token, 'interview': True})['application']
+        for q in app['questions']:
+            self.answer(app, q)
+        self.call(f"/candidate/applications/{app['id']}/submit", {})
+        self.login('+201001110001')
+        card = self.call(f'/employer/jobs/{self.job.id}/deck', {})['cards'][0]
+        self.assertEqual((card['name'], card['vesume'], len(card['answers'])), ('Tarek Answers', None, 2))
+        out = self.call(f'/employer/jobs/{self.job.id}/swipe', {'candidate_id': cand.id, 'direction': 'right'})
+        self.assertTrue(out['answered'])
+        # Talent search shows the same: every answer with its question, and the job they applied for
+        found = [c for c in self.call('/employer/talent')['cards'] if c['id'] == cand.id]
+        self.assertEqual([a['question'] for a in found[0]['answers']], ['Why this hotel?', 'Tell us about a hard guest.'])
+        self.assertEqual(found[0]['applied_job'], {'id': self.job.id, 'title': self.job.name})
+        for path in ('applicants', 'pipeline', 'shortlist-pdf', 'export'):
+            res = self.url_open(f'/api/jabjob/employer/jobs/{self.job.id}/{path}')
+            self.assertIn(res.status_code, (200, 404), path)
+        self.call('/employer/dashboard')
+
+    def test_answers_stay_with_the_company(self):
+        """Another employer finds the Vesume in Talent search, but not the answers or the application."""
+        cand = self.outsider()
+        self.login('+201001110002')
+        app = self.apply()
+        for q in app['questions']:
+            self.answer(app, q)
+        self.call(f"/candidate/applications/{app['id']}/submit", {})
+        make_employer(self.env, '+201001110009', 'Other Co')
+        self.login('+201001110009')
+        found = [c for c in self.call('/employer/talent')['cards'] if c['id'] == cand.id]
+        self.assertEqual((found[0]['answers'], found[0]['applied_job']), ([], None))
+
+    def test_employer_cannot_answer(self):
+        self.login('+201001110001')
+        self.call('/candidate/apply', {'share_token': self.token, 'interview': True}, status=403)
+        self.call('/candidate/videos', {'kind': 'vesume', 'job_token': self.token}, status=403)
+
     def test_one_tap_apply_then_questions(self):
         cand = self.outsider()
         self.login('+201001110002')

@@ -299,9 +299,7 @@ class JabjobEmployerApi(http.Controller):
             card['super'] = bool(app and app.jabjob_super)
             card['invited'] = cand.id in invited
             # answers sent for this job's questions: one more story each on the card
-            card['answers'] = [dict(v.to_api(), question=v.question_id.text or v.question_text or '') for v in (
-                app.reply_video_ids.filtered(lambda v: v.sent_date and v.state in ('uploaded', 'published')).sorted(
-                    lambda v: v.question_id.sequence) if app else [])]
+            card['answers'] = app.jabjob_answers_api() if app else []
             cards.append(card)
         # "Seen by the employer" on the candidate's application timeline (first look only)
         if cards:
@@ -491,6 +489,7 @@ class JabjobEmployerApi(http.Controller):
     @api
     def bulk_reject(self):
         """Mass hiring helper: reject many applicants at once."""
+        employer_org()
         ids = to_ids(body().get('applicant_ids'))
         apps = request.env['hr.applicant'].sudo()
         for app_id in ids:

@@ -37,6 +37,7 @@ export default function Recorder({
   script,
   question,
   label,
+  job,
   minSeconds = 0,
   maxSeconds,
   thinkSeconds = 15,
@@ -50,6 +51,8 @@ export default function Recorder({
   question?: string;
   /** Small line above the question, e.g. "Question 1 of 3 · Four Seasons" */
   label?: string;
+  /** The job they are recording for, kept in view on every step */
+  job?: string;
   minSeconds?: number;
   maxSeconds: number;
   /** Reply mode: seconds to think before recording starts by itself */
@@ -464,6 +467,7 @@ export default function Recorder({
       )}
       {live && mode === 'reply' && question && (
         <div className="cam-question">
+          {job && <div className="q-job">{t('applying_for')} <b><bdi>{job}</bdi></b></div>}
           <div className="q-label">{label || t('question')}</div>
           <p>{question}</p>
         </div>

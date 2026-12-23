@@ -8,7 +8,8 @@ interface AuthState {
   loading: boolean;
   catalog: Catalog | null;
   refresh: () => Promise<Me | null>;
-  logout: () => Promise<void>;
+  /** Sign out, then open a page (the start page by default) */
+  logout: (to?: string) => Promise<void>;
   /** Unread notifications (the bell). */
   unread: number;
   setUnread: (n: number) => void;
@@ -59,14 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sign-out must always work, even on a slow or failing network (store review checks it):
   // each call gets a time limit, local state is cleared whatever happens, and the page is
   // reloaded so nothing from the old account stays in memory.
-  const logout = async () => {
+  const logout = async (to = '/') => {
     const limit = <T,>(p: Promise<T>) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
     const device = pushDevice();
     if (device) await limit(api('/push/unregister', { token: device.token }));
     sessionStorage.removeItem('jj-push-sent');
     await limit(api('/auth/logout', {}));
     setMe(null);
-    window.location.replace('/');
+    window.location.replace(to);
   };
 
   return <Ctx.Provider value={{ me, loading, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;

@@ -346,6 +346,7 @@ class JabjobClosingApi(http.Controller):
                                                        'code': (data.get('code') or '').strip()})
         except AccessDenied as exc:
             raise ApiError('Wrong or expired code.', 401, 'bad_code') from exc
+        request.session['jabjob_side'] = user.partner_id.jabjob_role
         return _me()
 
     # -- receipts by email -----------------------------------------------------------------------

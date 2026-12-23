@@ -165,7 +165,7 @@ class TeamInvite(models.Model):
         self.env['jabjob.notification'].sudo().notify(
             existing.partner_id if existing else False, 'team_invite',
             texts.text('team_invite', lang, name=user.partner_id.name, company=org.name,
-                       url=app_url.rstrip('/') + '/login'),
+                       url=app_url.rstrip('/') + '/login?as=employer'),
             phone=phone)
         return inv
 

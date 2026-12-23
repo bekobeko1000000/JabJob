@@ -53,11 +53,11 @@ TEXTS = {
     'cv_invite_hello_plain': {'en': 'Hello,', 'ar': 'أهلاً،'},
     'cv_invite_body': {
         'en': '{company} has your CV and would like to know you better for the {job} job.\n\n'
-              'Please respond with a short video interview: record a video resume of 30 to 60 seconds, then answer '
-              'the video questions ({n}). You can do it from your phone, in one sitting, with no app to install.',
+              'Please respond with a short video interview: confirm your phone number, then answer the video questions '
+              '({n}) on camera. You can do it from your phone, in one sitting, with no app to install.',
         'ar': '{company} عنده الـ CV بتاعك وحابب يتعرف عليك أكتر لوظيفة {job}.\n\n'
-              'من فضلك رد بمقابلة فيديو قصيرة: سجّل فيديو عن نفسك من 30 لـ 60 ثانية، وبعدها جاوب على أسئلة '
-              'الفيديو ({n}). تقدر تعملها من موبايلك في قعدة واحدة ومن غير ما تنزّل تطبيق.',
+              'من فضلك رد بمقابلة فيديو قصيرة: أكّد رقم موبايلك، وبعدها جاوب على أسئلة الفيديو ({n}) '
+              'بالكاميرا. تقدر تعملها من موبايلك في قعدة واحدة ومن غير ما تنزّل تطبيق.',
     },
     'cv_invite_button': {'en': 'Start the video interview', 'ar': 'ابدأ مقابلة الفيديو'},
     'cv_invite_footer': {

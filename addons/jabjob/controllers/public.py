@@ -169,8 +169,7 @@ class JabjobPublicApi(http.Controller):
         if not job or job.jabjob_state == 'draft':
             raise NotFound()
         data = _public_job(job)
-        # Every link leads to the same guided flow: the Vesume, then these questions, in one sitting.
-        # The screening link also asks for a new Vesume when they already have one.
+        # Every link leads to the same guided flow: these questions on camera, in one sitting.
         data['screening'] = screening
         data['question_count'] = len(job.question_ids)
         request.env['jabjob.cv.invite'].sudo().by_token(request.httprequest.args.get('inv')).filtered(

@@ -48,11 +48,13 @@ class TalentMark(models.Model):
     @api.model
     def search_pool(self, org, role_id=None, area_id=None, lang_code=None, availability=None, limit=20,
                     filters=None):
-        """Candidates with a published Vesume that this company has not swiped yet.
-        Featured first, then the newest Vesumes."""
+        """Candidates with a published Vesume, or who answered this company's questions, not swiped yet.
+        People who answered this company first, then featured, then the newest Vesumes."""
         marked = self.search([('org_id', '=', org.id)]).candidate_id
-        domain = [('id', 'not in', marked.ids), ('active', '=', True),
-                  ('video_ids.kind', '=', 'vesume'), ('video_ids.state', '=', 'published')]
+        answered = self.env['hr.applicant'].search(
+            [('job_id.employer_id', '=', org.id), ('answers_date', '!=', False)]).jabjob_candidate_id
+        domain = [('id', 'not in', marked.ids), ('active', '=', True), '|', ('id', 'in', answered.ids),
+                  '&', ('video_ids.kind', '=', 'vesume'), ('video_ids.state', '=', 'published')]
         if role_id:
             domain.append(('role_ids', 'in', [int(role_id)]))
         if area_id:
@@ -66,10 +68,14 @@ class TalentMark(models.Model):
         Candidate = self.env['jabjob.candidate']
         total = Candidate.search_count(domain)
         now = fields.Datetime.now()
-        featured = Candidate.search(domain + [('featured_until', '>', now)], order='featured_until desc', limit=limit)
+        own = Candidate.search(domain + [('id', 'in', answered.ids)], order='write_date desc', limit=limit)
+        domain.append(('id', 'not in', own.ids))
+        featured = Candidate.search(domain + [('featured_until', '>', now)], order='featured_until desc',
+                                    limit=limit - len(own)) if len(own) < limit else Candidate
         rest = Candidate.search(domain + [('id', 'not in', featured.ids)], order='write_date desc',
-                                limit=max(0, limit - len(featured)))
-        return total, featured | rest
+                                limit=limit - len(own) - len(featured)) \
+            if len(own) + len(featured) < limit else Candidate
+        return total, own | featured | rest
 
 
 def talent_filter_domain(f):

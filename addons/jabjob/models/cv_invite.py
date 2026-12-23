@@ -2,7 +2,7 @@
 
 The employer uploads CVs for a job, JabJob reads the name and email in each (services/cv.py), the
 employer checks the list and sends. Each person gets one email with the job's screening link, so the
-video resume and the answers arrive in the deck like everyone else's.
+video answers arrive in the deck like everyone else's.
 
 Privacy: the CV file is never stored, only name and email. The employer confirms these people may be
 contacted. Every email has a "do not contact me" link that works for every employer on JabJob. Lists

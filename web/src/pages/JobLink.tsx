@@ -69,7 +69,7 @@ export default function JobLink() {
       {job.benefits && job.benefits.length > 0 && (
         <section><h4>{t('benefits')}</h4><div className="chips">{job.benefits.map((b) => <span key={b} className="chip soft">{b}</span>)}</div></section>
       )}
-      {job.vesume_prompt && (
+      {!n && job.vesume_prompt && (
         <div className="prompt-box job-block">
           <div className="muted small">{tr('what_to_say')}</div>
           {job.vesume_prompt}
@@ -79,7 +79,7 @@ export default function JobLink() {
         <div className="card soft-card job-block">
           <strong>{t('screen_steps_title')}</strong>
           <ol className="small">
-            {!applied && <li>{t('screen_step_vesume')}</li>}
+            {me?.role !== 'candidate' && <li>{t('screen_step_code')}</li>}
             <li>{t('screen_step_questions').replace('{n}', String(n))}</li>
             <li>{t('screen_step_send')}</li>
           </ol>

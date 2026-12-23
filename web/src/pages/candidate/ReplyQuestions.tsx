@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, canAnswer, uploadVideo, type Application, type UploadInstructions, type Video } from '../../api';
 import InterviewSent from '../../components/InterviewSent';
 import Recorder, { type Take } from '../../components/Recorder';
+import JobLine from '../../components/JobLine';
 import StepBar from '../../components/StepBar';
 import VideoPlayer from '../../components/VideoPlayer';
 import { useI18n } from '../../i18n';
@@ -40,9 +41,8 @@ export default function ReplyQuestions() {
   // Sent already, too late, or the employer moved on: the application page says where things stand
   if (!canAnswer(app) || !app.questions.length) return <Navigate to={`/me/applications/${app.id}`} replace />;
   const q = app.questions[Math.min(index, app.questions.length - 1)];
-  // Guided flow: the video resume was step 1. The last step is always "check and send".
-  const intro = app.screening_open ? 1 : 0;
-  const total = app.questions.length + intro + 1;
+  // The last step is always "check and send"
+  const total = app.questions.length + 1;
   const allAnswered = app.questions.every((x) => x.answer);
 
   const onAccept = async (take: Take, takeCount: number) => {
@@ -70,8 +70,9 @@ export default function ReplyQuestions() {
 
   return (
     <div className="page narrow-page">
-      <StepBar n={allAnswered ? total : index + 1 + intro} total={total} />
+      <StepBar n={allAnswered ? total : index + 1} total={total} />
       <h1 className="page-title">{allAnswered ? t('check_and_send') : app.job.title}</h1>
+      <JobLine title={app.job.title} employer={app.job.employer} />
       {app.screening_open && <p className="muted small">{t('screen_unfinished')}</p>}
       <div className="steps">
         {app.questions.map((x, i) => (
@@ -85,7 +86,7 @@ export default function ReplyQuestions() {
       <p className="question-text">{q.text}</p>
       {recording ? (
         <Recorder key={q.id} mode="reply" question={q.text} maxSeconds={q.max_seconds || 90} onAccept={onAccept}
-          step={{ n: index + 1 + intro, total }} progress={progress}
+          step={{ n: index + 1, total }} progress={progress} job={app.job.title}
           label={t('question_from').replace('{employer}', app.job.employer || t('the_employer'))}
           onClose={() => (q.answer ? setRecording(false) : nav(`/me/applications/${app.id}`))} />
       ) : q.answer ? (

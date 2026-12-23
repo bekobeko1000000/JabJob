@@ -13,7 +13,6 @@ COUNTRY_CODES = ['EG', 'AE', 'SA', 'SD', 'SY', 'JO', 'LB', 'PS', 'IQ', 'YE', 'LY
                  'QA', 'BH', 'OM', 'PH', 'IN', 'PK', 'GB', 'US', 'FR', 'DE', 'IT', 'ES', 'RU', 'UA', 'TR']
 
 from .common import ApiError, api, body, current_role, route
-from .privacy import record_choices
 from ..models.otp import normalise_phone, otp_channel, sms_resend_available
 
 
@@ -37,8 +36,6 @@ def _me():
         org = user.partner_id.commercial_partner_id
         data['user']['company'] = {'id': org.id, 'name': org.name, 'verified': bool(org.jabjob_verified)}
         data['user']['team_role'] = user.partner_id.jabjob_team_role_of()
-        # Can switch to the candidate side without more questions?
-        data['user']['other_role_ready'] = bool(cand)
     if role in ('candidate', 'employer'):
         partner = user.partner_id.sudo()
         # PDPL: consents still to give for the current policy (the app asks before anything else)
@@ -47,7 +44,6 @@ def _me():
     if role == 'candidate':
         data['user']['candidate_id'] = cand.id
         data['user']['onboarded'] = bool(cand.role_ids and cand.language_line_ids)
-        data['user']['other_role_ready'] = bool(user.partner_id.parent_id)
     return data
 
 
@@ -125,7 +121,7 @@ class JabjobAuth(http.Controller):
             raise ApiError('This account is disabled.', 403, 'forbidden')
         if not user:
             role = data.get('role')
-            if role not in ('candidate', 'employer'):
+            if role not in ('candidate', 'employer') or 'name' not in data:
                 # Check the code without using it up, then ask for sign-up details.
                 if not request.env['jabjob.otp'].sudo().verify(phone, code, consume=False):
                     raise ApiError('Wrong or expired code.', 401, 'bad_code')
@@ -151,10 +147,26 @@ class JabjobAuth(http.Controller):
                     user.partner_id, {p: bool(v) for p, v in choices.items()}, channel='signup',
                     lang=data.get('lang') or user.partner_id.jabjob_lang, user=user,
                     ip=request.httprequest.remote_addr, user_agent=request.httprequest.headers.get('User-Agent'))
+        side = data.get('role') if data.get('role') in ('candidate', 'employer') else None
+        if side and side not in user.jabjob_sides():
+            # Signed up on the other side only. Say so first; registering here as well is their choice.
+            if not request.env['jabjob.otp'].sudo().verify(phone, code, consume=False):
+                raise ApiError('Wrong or expired code.', 401, 'bad_code')
+            if not data.get('open_side'):
+                return {'other_side': user.partner_id.jabjob_role, 'phone': phone,
+                        'invited': bool(request.env['jabjob.team.invite'].pending_for(phone))}
+            choices = _signup_choices(data, side)
+            user.jabjob_open_side(side, company_name=data.get('company_name'), consented=bool(choices.get('video')))
+            if choices:
+                request.env['jabjob.consent'].sudo().record(
+                    user.partner_id, {p: bool(v) for p, v in choices.items()}, channel='role_switch',
+                    lang=data.get('lang') or user.partner_id.jabjob_lang, user=user,
+                    ip=request.httprequest.remote_addr, user_agent=request.httprequest.headers.get('User-Agent'))
         try:
             request.session.authenticate(request.env, {'login': phone, 'type': 'jabjob_otp', 'code': code})
         except AccessDenied as exc:
             raise ApiError('Wrong or expired code.', 401, 'bad_code') from exc
+        request.session['jabjob_side'] = side or user.partner_id.jabjob_role
         return _me()
 
     @route('/me', auth='public')
@@ -165,43 +177,8 @@ class JabjobAuth(http.Controller):
     @route('/auth/role', methods=['POST'])
     @api
     def switch_role(self):
-        """Use the same account on the other side: candidate <-> employer.
-
-        One phone, one account: a recruiter can also look for a job, and anyone can try both
-        sides. The first switch to employer needs a company name; the first switch to
-        candidate needs the candidate's consent, as at sign-up.
-        """
-        data = body()
-        role = data.get('role')
-        current = current_role()
-        if current not in ('candidate', 'employer') or role not in ('candidate', 'employer'):
-            raise ApiError('Not allowed.', 403, 'forbidden')
-        user = request.env.user
-        partner = user.partner_id.sudo()
-        if role == current:
-            return _me()
-        if role == 'candidate':
-            Candidate = request.env['jabjob.candidate'].sudo()
-            cand = Candidate.search([('user_id', '=', user.id)], limit=1)
-            if not cand:
-                if not data.get('consent') and not (data.get('consents') or {}).get('video'):
-                    raise ApiError('Please accept the terms to use JabJob as a candidate.', 400, 'consent')
-                cand = Candidate.create({'partner_id': partner.id, 'user_id': user.id})
-                cand.consent_date = fields.Datetime.now()
-                record_choices(partner, 'candidate', _signup_choices(data, 'candidate'), 'role_switch')
-        else:
-            invite = request.env['jabjob.team.invite'].pending_for(partner.phone or user.login)
-            if invite and not partner.parent_id:
-                invite.accept(partner)
-            if not partner.parent_id:
-                name = (data.get('company_name') or '').strip()
-                if not name:
-                    raise ApiError('Please tell us your company name.', 400, 'company_name')
-                partner.parent_id = request.env['res.partner'].sudo().create(
-                    {'name': name, 'is_company': True, 'jabjob_role': 'employer'})
-                partner.jabjob_team_role = 'owner'
-        partner.jabjob_role = role
-        return _me()
+        """Older apps switched sides with one tap. That now takes a new sign-in with a code."""
+        raise ApiError('Sign out, then sign in again with your phone code to use the other side.', 403, 'forbidden')
 
     @route('/auth/delete-account', methods=['POST'])
     @api

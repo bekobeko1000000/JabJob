@@ -104,7 +104,6 @@ export interface Me {
   candidate_id?: number;
   onboarded?: boolean;
   /** The other side (candidate/employer) is set up: switching needs no questions. */
-  other_role_ready?: boolean;
   /** Unread notifications. */
   unread?: number;
   /** Unread chat messages. */
@@ -389,6 +388,10 @@ export interface CandidateCard {
   clips?: Video[];
   headline?: string;
   featured?: boolean;
+  /** Talent search: the job of this company they applied for */
+  applied_job?: { id: number; title: string } | null;
+  /** Answers sent to this company's questions */
+  answers?: (Video & { question?: string })[];
   match?: { score: number; reasons: string[] };
   casting?: Record<string, any>;
   applied?: boolean;

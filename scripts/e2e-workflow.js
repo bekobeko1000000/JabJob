@@ -143,12 +143,9 @@ const sfx = String(Date.now()).slice(-6);
     await emp.click('.warn-card .btn');
     await emp.waitForSelector('.warn-card', { state: 'detached' });
 
-    // A link for the other role asks for what is missing instead of dropping the person on their home page
+    // A link for the other side of JabJob is closed until they sign in there with a code
     await cands[1].goto(`${BASE}/employer/jobs/new`);
-    await cands[1].waitForURL(/\/switch\?to=employer/);
-    await cands[1].fill('form input', 'Karim Cafe');
-    await cands[1].click('form .btn.primary');
-    await cands[1].waitForURL(/\/employer\/jobs\/new$/);
+    await cands[1].waitForSelector('.other-side');
     await cands[1].goto(`${BASE}/me/applications`);
     await cands[1].waitForSelector('.app-card, .segmented');
   } catch (e) {

@@ -103,9 +103,6 @@ const mails = async () => (await (await fetch(`${MAIL}/api/v1/messages?limit=200
     await cand.click('button:has-text("Start the video interview")');
     await login(cand, '+97155' + sfx + '4', 'Mona Ali');
     await cand.waitForSelector('.cam-question');
-    await take(cand, 3);
-    await cand.waitForURL(/\/answer$/);
-    await cand.waitForSelector('.cam-question');
     await shot(cand, '07-candidate-answers');
     while (true) {
       await cand.waitForSelector('.cam-question, button:has-text("Send answers")');

@@ -155,10 +155,7 @@ async function record(page, seconds) {
   await cand.click('.segmented button:has-text("Saved")');
   await cand.waitForSelector('.job-card:has-text("Marina Hotel Test")');
   await cand.click('.job-card:has-text("Marina Hotel Test")');
-  // The job page offers the guided flow: the Vesume they have, or a new one, then the questions
-  await cand.click('button:has-text("Start the video interview")');
-  await cand.waitForSelector('button:has-text("Use this one")');
-  await shot(cand, '05d-candidate-use-my-vesume');
+  await cand.waitForSelector('button:has-text("Start the video interview")');
   // A swipe in the app stays a one-tap apply: the employer sends the questions later
   await cand.goto(`${BASE}/jobs`);
   await cand.fill('input.search', 'Marina Hotel Test');

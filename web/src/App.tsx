@@ -1,11 +1,10 @@
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { type ReactNode } from 'react';
 import { useAuth } from './auth';
-import { api } from './api';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
-import SwitchRole from './pages/SwitchRole';
+import OtherSide from './pages/OtherSide';
 import JobInterview from './pages/candidate/JobInterview';
 import FindJobs from './pages/FindJobs';
 import JobLink from './pages/JobLink';
@@ -54,23 +53,8 @@ function Guard({ role, children }: { role: 'candidate' | 'employer'; children: R
   const loc = useLocation();
   if (loading) return <PageSkeleton />;
   if (!me) return <Navigate to={`/login?as=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
-  if (me.role !== role) return <OtherSide role={role} />;
+  if (me.role !== role) return <OtherSide need={role} />;
   return <>{children}</>;
-}
-
-/** A link for the other side of JabJob (same phone, two roles): switch, then open it. */
-function OtherSide({ role }: { role: 'candidate' | 'employer' }) {
-  const { me, refresh } = useAuth();
-  const loc = useLocation();
-  const nav = useNavigate();
-  const ready = !!me?.other_role_ready;
-  useEffect(() => {
-    if (!ready) return;
-    api('/auth/role', { role }).then(refresh).catch(() => nav('/', { replace: true }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, role]);
-  if (!ready) return <Navigate to={`/switch?to=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
-  return <PageSkeleton />;
 }
 
 function Signed({ children }: { children: ReactNode }) {
@@ -88,7 +72,6 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/switch" element={<SwitchRole />} />
         <Route path="/jobs" element={<FindJobs />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
