@@ -59,6 +59,33 @@ class TestVideoProcessing(TransactionCase):
         video.action_delete()
         self.assertFalse(thumb.exists())
 
+    def test_uneven_phone_frames_become_30_a_second(self):
+        # Millisecond time stamps made ffmpeg write 1000 frames a second, which no iPhone plays
+        if not media.available():
+            raise unittest.SkipTest('ffmpeg not installed')
+        work = tempfile.mkdtemp()
+        src = os.path.join(work, 'in.webm')
+        subprocess.run(
+            ['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=360x640:rate=30:duration=3',
+             '-vf', "settb=1/1000,setpts='N*33+mod(N*7919,31)'", '-fps_mode', 'passthrough', '-enc_time_base', '1/1000',
+             '-c:v', 'libvpx', src], check=True, capture_output=True, timeout=120)
+        # Phones don't write the frame rate in the file: blank that field (DefaultDuration)
+        with open(src, 'rb') as f:
+            data = bytearray(f.read())
+        at = data.find(b'\x23\xe3\x83')
+        self.assertGreater(at, 0)
+        size = (data[at + 3] & 0x7f) + 4
+        data[at:at + size] = bytes([0xEC, 0x80 | (size - 2)]) + b'\0' * (size - 2)
+        with open(src, 'wb') as f:
+            f.write(data)
+        mp4, _jpg, duration = media.transcode(src, work)
+        out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                              'stream=pix_fmt,r_frame_rate,nb_frames', '-of', 'csv=p=0', mp4],
+                             capture_output=True, text=True, check=True).stdout.strip().split(',')
+        self.assertEqual(out[:2], ['yuv420p', '30/1'])
+        self.assertLess(int(out[2]), 100)
+        self.assertAlmostEqual(duration, 3, delta=0.2)
+
     def test_old_video_without_state_is_compressed(self):
         # Videos recorded before compression existed have no processing state
         if not media.available():

@@ -106,6 +106,8 @@ class TestApi(HttpCase):
 
         # another employer cannot see this job
         self.call('/auth/logout', {})
+        status, _ = self.call(f'/videos/{vid}/link')
+        self.assertEqual(status, 404, 'video numbers must not lead strangers to a video')
         self.login('+971503334444', role='employer', name='Other', company_name='Other Co')
         status, _ = self.call(f'/employer/jobs/{job_id}')
         self.assertEqual(status, 404)
