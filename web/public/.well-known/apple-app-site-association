@@ -1,0 +1,64 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "62XH7MUF7G.com.jabjob.app"
+        ],
+        "components": [
+          {
+            "/": "/me"
+          },
+          {
+            "/": "/employer"
+          },
+          {
+            "/": "/jobs"
+          },
+          {
+            "/": "/inbox"
+          },
+          {
+            "/": "/j/*"
+          },
+          {
+            "/": "/c/*"
+          },
+          {
+            "/": "/card/*"
+          },
+          {
+            "/": "/messages*"
+          },
+          {
+            "/": "/me/applications*"
+          },
+          {
+            "/": "/me/vesumes*"
+          },
+          {
+            "/": "/me/interested*"
+          },
+          {
+            "/": "/me/alerts*"
+          },
+          {
+            "/": "/employer/jobs*"
+          },
+          {
+            "/": "/employer/calendar*"
+          },
+          {
+            "/": "/employer/talent*"
+          },
+          {
+            "/": "/employer/company*"
+          },
+          {
+            "/": "/employer/interviews*"
+          }
+        ]
+      }
+    ]
+  }
+}

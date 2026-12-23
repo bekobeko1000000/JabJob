@@ -22,6 +22,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- JabJob links (job links, messages, notifications) open here instead of the browser.
+                 Android checks https://app.jabjobs.com/.well-known/assetlinks.json at install time.
+                 Keep the paths in step with web/public/.well-known/apple-app-site-association.
+                 Payment pages are left out: checkout happens in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.jabjobs.com" />
+                <data android:path="/me" />
+                <data android:path="/employer" />
+                <data android:path="/jobs" />
+                <data android:path="/inbox" />
+                <data android:pathPrefix="/j/" />
+                <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/card/" />
+                <data android:pathPrefix="/messages" />
+                <data android:pathPrefix="/me/applications" />
+                <data android:pathPrefix="/me/vesumes" />
+                <data android:pathPrefix="/me/interested" />
+                <data android:pathPrefix="/me/alerts" />
+                <data android:pathPrefix="/employer/jobs" />
+                <data android:pathPrefix="/employer/calendar" />
+                <data android:pathPrefix="/employer/talent" />
+                <data android:pathPrefix="/employer/company" />
+                <data android:pathPrefix="/employer/interviews" />
+            </intent-filter>
+
         </activity>
 
         <provider
