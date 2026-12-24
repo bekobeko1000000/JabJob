@@ -287,7 +287,7 @@ class TestApi(HttpCase):
 
     def test_track_events(self):
         self.assertEqual(self.call('/track', {'name': 'hack'})[0], 400)
-        self.assertEqual(self.call('/track', {'name': 'camera_error', 'platform': 'ios', 'source': 'vesume:NotAllowedError'})[0], 200)
+        self.assertEqual(self.call('/track', {'name': 'camera_error', 'platform': 'ios', 'source': 'app:NotAllowedError'})[0], 200)
         status, _out = self.call('/track', {'name': 'job_link_view', 'platform': 'android', 'source': 'qr'})
         self.assertEqual(status, 200)
         ev = self.env['jabjob.event'].search([], limit=1)

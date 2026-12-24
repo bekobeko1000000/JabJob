@@ -21,8 +21,8 @@ const SCRIPT = 'My name is Mona and I have worked at front desks for ten years.'
   let n = 0;
   /** The recording screen; ``fail``: names of the errors the camera gives, one per try ('hang': no answer),
    *  after which it works. The last one repeats when ``always``. */
-  const record = async ({ fail, always, app, device = 'iPhone 14', lang = 'en' }) => {
-    const c = await browser.newContext({ ...devices[device], permissions: ['camera', 'microphone'] });
+  const record = async ({ fail, always, app, device = 'iPhone 14', lang = 'en', userAgent = devices[device].userAgent }) => {
+    const c = await browser.newContext({ ...devices[device], userAgent, permissions: ['camera', 'microphone'] });
     const post = (path, data) => c.request.post(BASE + '/api/jabjob' + path, { data, headers: { 'X-JabJob': '1' } });
     const phone = '+2010' + String(Date.now()).slice(-6) + String(10 + n++);
     const { debug_code: code } = await (await post('/auth/otp/request', { phone })).json();
@@ -31,6 +31,7 @@ const SCRIPT = 'My name is Mona and I have worked at front desks for ten years.'
     await c.addInitScript(({ fail, always, app, lang }) => {
       localStorage.setItem('jj_lang', lang);
       if (app === 'ios') window.webkit = { messageHandlers: { bridge: { postMessage() {} } } };
+      if (app === 'shortcut') Object.defineProperty(navigator, 'standalone', { value: true });
       if (app === 'android') sessionStorage.setItem('jj-app-origin', 'https://localhost');
       if (fail === 'missing') return Object.defineProperty(navigator, 'mediaDevices', { value: undefined });
       const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -67,7 +68,7 @@ const SCRIPT = 'My name is Mona and I have worked at front desks for ten years.'
       check('iPhone app, refused: Settings button', (await s.p.locator('.cam-error a').getAttribute('href')) === 'app-settings:');
       check('iPhone app, refused: no phone camera button, upload instead',
         (await s.p.locator('.cam-error input[capture]').count()) === 0 && (await s.p.locator('.cam-error input[type=file]').count()) === 1);
-      check('the reason is reported', s.events.some((e) => e.name === 'camera_error' && e.source === 'vesume:NotAllowedError'), JSON.stringify(s.events));
+      check('the reason is reported', s.events.some((e) => e.name === 'camera_error' && e.source === 'app:NotAllowedError'), JSON.stringify(s.events));
       await s.p.evaluate(() => { window.allow(); document.dispatchEvent(new Event('visibilitychange')); });
       check('allowed in Settings and back: the camera opens by itself', (await ready(s.p)) && !(await s.p.locator('.cam-error').count()));
       await s.p.reload(); // iPhones close the app when the permission changes
@@ -96,6 +97,15 @@ const SCRIPT = 'My name is Mona and I have worked at front desks for ten years.'
       await s.p.evaluate(() => window.allow());
       await s.p.click('.cam-error button');
       check('browser: Try again opens the camera', await ready(s.p));
+    })(),
+    (async () => {
+      const text = await box(await record({ fail: ['NotAllowedError'], always: true, app: 'shortcut' }));
+      check('Home Screen shortcut, refused: says so', /Home Screen shortcut/.test(text) && /NotAllowedError · shortcut/.test(text), text);
+    })(),
+    (async () => {
+      const userAgent = devices['iPhone 14'].userAgent.replace(/ Version\/\S+| Safari\/\S+/g, '');
+      const text = await box(await record({ fail: ['NotAllowedError'], always: true, app: 'other', userAgent }));
+      check("inside another app, refused: says to use Safari", /Safari or Chrome/.test(text) && /· other app/.test(text), text);
     })(),
     (async () => {
       const s = await record({ fail: ['NotReadableError'] });

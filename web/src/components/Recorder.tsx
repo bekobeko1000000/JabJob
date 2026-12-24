@@ -6,7 +6,7 @@ import StepBar from './StepBar';
 import { useI18n } from '../i18n';
 import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
 import { ApiError, track } from '../api';
-import { CameraError, cameraMessage, cameraSettingsUrl, openCamera, phoneCameraWorks, type CameraProblem } from '../camera';
+import { CameraError, cameraMessage, cameraSettingsUrl, openCamera, phoneCameraWorks, runningIn, type CameraProblem } from '../camera';
 import { videoMimeType } from '../recording';
 
 // Camera recorder used for both modes:
@@ -151,7 +151,7 @@ export default function Recorder({
         if (cancelled) return;
         const problem = e instanceof CameraError ? e.problem : 'other';
         setCamera({ problem, code: e.message });
-        track('camera_error', { source: `${mode}:${e.message}` });
+        track('camera_error', { source: `${runningIn()}:${e.message}` });
       })
       .finally(() => clearTimeout(slow));
     return () => {
@@ -530,7 +530,7 @@ export default function Recorder({
       {live && ready && (phase === 'idle' || phase === 'think') && <div className="cam-hint">{t('tap_to_record')}</div>}
       {live && (error || camera) && (
         <div className="cam-error" role="alert">
-          <p>{error || t(cameraMessage(camera!.problem))}{!error && camera!.code && <small dir="ltr"> ({camera!.code})</small>}</p>
+          <p>{error || t(cameraMessage(camera!.problem))}{!error && camera!.code && <small dir="ltr"> ({camera!.code} · {runningIn()})</small>}</p>
           <div className="row">
             {camera?.problem === 'denied' && settingsUrl && (
               <a className="btn primary" href={settingsUrl}><Settings size={17} className="ico" /> {t('camera_settings')}</a>
