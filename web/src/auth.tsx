@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, REACH, SIGNED_OUT, isUnreachable, type Catalog, type Me } from './api';
 import { pushDevice } from './native';
+import { clearScriptDraft } from './scriptDraft';
 import { usePoll } from './components/ui';
 
 interface AuthState {
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // each call gets a time limit, local state is cleared whatever happens, and the page is
   // reloaded so nothing from the old account stays in memory.
   const logout = async (to = '/') => {
+    clearScriptDraft();
     const limit = <T,>(p: Promise<T>) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
     const device = pushDevice();
     if (device) await limit(api('/push/unregister', { token: device.token }));
