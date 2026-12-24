@@ -39,6 +39,14 @@ export async function openCamera(facing: 'user' | 'environment'): Promise<MediaS
 
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 
+/** Where JabJob is running. On iPhones a Home Screen shortcut and a page inside another app look
+ *  just like the installed app, but have no JabJob page in Settings. */
+export function runningIn(): 'app' | 'shortcut' | 'other app' | 'browser' {
+  if (inApp()) return 'app';
+  if ((navigator as { standalone?: boolean }).standalone) return 'shortcut';
+  return isIos() && !/Safari\//.test(navigator.userAgent) ? 'other app' : 'browser';
+}
+
 /** iPhone app: the JabJob page in the phone's Settings (the app hands such links to iOS). */
 export const cameraSettingsUrl = () => (inApp() && isIos() ? 'app-settings:' : null);
 
@@ -48,7 +56,12 @@ export const phoneCameraWorks = (problem: CameraProblem) => !(inApp() && problem
 
 /** What to say, as a text key. */
 export function cameraMessage(problem: CameraProblem) {
-  if (problem === 'denied') return !inApp() ? 'camera_denied_web' : isIos() ? 'camera_denied_ios' : 'camera_denied_android';
+  if (problem === 'denied') {
+    const where = runningIn();
+    if (where === 'app') return isIos() ? 'camera_denied_ios' : 'camera_denied_android';
+    if (where === 'other app') return 'camera_unsupported';
+    return where === 'shortcut' ? 'camera_denied_shortcut' : 'camera_denied_web';
+  }
   if (problem === 'busy') return 'camera_busy';
   if (problem === 'slow') return 'camera_slow';
   if (problem === 'unsupported') return 'camera_unsupported';

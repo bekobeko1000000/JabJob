@@ -40,7 +40,7 @@ class JabjobEvent(models.Model):
     platform = fields.Selection(PLATFORMS, default='web')
     lang = fields.Selection([('en', 'English'), ('ar', 'Arabic')], default='en')
     job_id = fields.Many2one('hr.job', ondelete='set null')
-    source = fields.Char(help='utm_source or ?src= of the link, e.g. whatsapp, tiktok, qr. For a camera that did not open: screen and reason.')
+    source = fields.Char(help='utm_source or ?src= of the link, e.g. whatsapp, tiktok, qr. For a camera that did not open: where JabJob ran and the reason.')
 
     @api.model
     def _gc_old_events(self, days=400):
