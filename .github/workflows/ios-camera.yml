@@ -1,0 +1,62 @@
+name: iOS camera check
+# Does the iPhone app ask for the camera and microphone on the server's page? Runs the real app in
+# the simulator (which has a microphone but no camera) with a small probe. Results are annotations.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/ios-camera.yml', '.github/ios-camera/**']
+
+jobs:
+  camera:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_APP_SERVER_URL: https://app.jabjobs.com
+      - run: npx cap sync ios
+      - run: cp ../.github/ios-camera/CapacitorView.swift ios/App/App/CapacitorView.swift
+      - name: Build for simulator
+        working-directory: web/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/build.log" | tail -5 \
+            || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -5 | sed 's/^/::error::/'; exit 1; }
+      - name: Ask for the camera
+        shell: bash {0}
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([x['identifier'] for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']][-1])")
+          DEV=$(xcrun simctl create camera com.apple.CoreSimulator.SimDeviceType.iPhone-15 "$RT")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b | tail -1
+          probe() { # name, what to ask for
+            xcrun simctl terminate "$DEV" com.jabjob.app 2>/dev/null
+            D=$(xcrun simctl get_app_container "$DEV" com.jabjob.app data)
+            rm -f "$D/Documents/probe.txt"
+            SIMCTL_CHILD_PROBE="$2" xcrun simctl launch "$DEV" com.jabjob.app >/dev/null
+            sleep 28
+            echo "::notice title=$1 (${RT##*.})::$(tr '\n' '|' < "$D/Documents/probe.txt" 2>/dev/null || echo 'no answer')"
+          }
+          ALL="{video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},audio:true}"
+          xcrun simctl install "$DEV" "$APP"
+          probe "first time, camera and microphone" "$ALL"
+          probe "first time, microphone only" "{audio:true}"
+          xcrun simctl spawn "$DEV" log show --last 2m --style compact --predicate 'subsystem == "com.apple.TCC" OR (subsystem == "com.apple.WebKit" AND category == "WebRTC")' 2>/dev/null \
+            | grep -iE 'jabjob|prompt|denied|usage' | cut -c1-400 | sort -u | tail -6 | sed 's/^/::warning title=system log::/'
+          xcrun simctl privacy "$DEV" grant microphone com.jabjob.app
+          xcrun simctl privacy "$DEV" grant camera com.jabjob.app
+          probe "allowed, camera and microphone" "$ALL"
+          probe "allowed, microphone only" "{audio:true}"
