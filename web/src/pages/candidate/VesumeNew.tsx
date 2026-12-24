@@ -1,6 +1,6 @@
 import { Loader2, Sparkles, Timer, Undo2 } from 'lucide-react';
 import Dictate from '../../components/Dictate';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, uploadVideo, type UploadInstructions, type Video } from '../../api';
 import { useAuth } from '../../auth';
@@ -13,6 +13,7 @@ import { PaceGauge, ScriptFit, countWords, usePace } from '../../components/Pace
 const MIN_S = 30;
 const MAX_S = 60;
 import VideoPlayer from '../../components/VideoPlayer';
+import { clearScriptDraft, saveScriptDraft, scriptDraft } from '../../scriptDraft';
 import { useI18n, tr } from '../../i18n';
 import { PageSkeleton } from '../../components/ui';
 import SearchPicker, { titleOptions } from '../../components/SearchPicker';
@@ -20,15 +21,16 @@ import SearchPicker, { titleOptions } from '../../components/SearchPicker';
 // A job link never comes here: it has its own guided flow (JobInterview).
 // Screens C4 (script), C4b (record with teleprompter) and C5 (review and publish).
 export default function VesumeNew() {
-  const { catalog } = useAuth();
+  const { catalog, me } = useAuth();
   const { t, lang } = useI18n();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const jobToken = params.get('job');
-  const [roleId, setRoleId] = useState<number | null>(Number(params.get('role')) || null);
-  const [script, setScript] = useState('');
+  const [draft] = useState(() => scriptDraft(me?.id));
+  const [roleId, setRoleId] = useState<number | null>(Number(params.get('role')) || draft?.roleId || null);
+  const [script, setScript] = useState(draft?.script || '');
   const [wpm, setWpm] = usePace();
-  const [spoken, setSpoken] = useState(lang === 'ar' ? 'ar' : 'en');
+  const [spoken, setSpoken] = useState(draft?.spoken || (lang === 'ar' ? 'ar' : 'en'));
   const [step, setStep] = useState<'script' | 'record' | 'review'>('script');
   const [progress, setProgress] = useState(0);
   const [video, setVideo] = useState<Video | null>(null);
@@ -38,7 +40,9 @@ export default function VesumeNew() {
   const [busy, setBusy] = useState(false);
   const [polishing, setPolishing] = useState(false);
   const [before, setBefore] = useState<string | null>(null);
-  const [aiUsed, setAiUsed] = useState(false);
+  const [aiUsed, setAiUsed] = useState(!!draft?.aiUsed);
+
+  useEffect(() => saveScriptDraft(me?.id, { script, roleId, spoken, aiUsed }), [me?.id, script, roleId, spoken, aiUsed]);
 
   if (jobToken) return <Navigate to={`/j/${jobToken}/interview`} replace />;
   if (!catalog) return <PageSkeleton />;
@@ -86,6 +90,7 @@ export default function VesumeNew() {
     setBusy(true);
     try {
       await api(`/candidate/videos/${video.id}/publish`, { accept_skill_ids: accept });
+      clearScriptDraft();
       nav('/me/vesumes');
     } catch (e: any) {
       setError(e.message);

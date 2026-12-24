@@ -18,6 +18,7 @@ EVENTS = [
     ('apply_start', 'Apply started from a job link'),
     ('vesume_record_start', 'Video recording started'),
     ('reply_record_start', 'Answer recording started'),
+    ('camera_error', 'Camera did not open'),
     ('job_chat_start', 'Job chat started'),
     ('vesume_share_video', 'Vesume shared as a video'),
     ('hired_card_share', 'Hired card shared'),
@@ -39,7 +40,7 @@ class JabjobEvent(models.Model):
     platform = fields.Selection(PLATFORMS, default='web')
     lang = fields.Selection([('en', 'English'), ('ar', 'Arabic')], default='en')
     job_id = fields.Many2one('hr.job', ondelete='set null')
-    source = fields.Char(help='utm_source or ?src= of the link, e.g. whatsapp, tiktok, qr.')
+    source = fields.Char(help='utm_source or ?src= of the link, e.g. whatsapp, tiktok, qr. For a camera that did not open: screen and reason.')
 
     @api.model
     def _gc_old_events(self, days=400):
