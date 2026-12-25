@@ -32,7 +32,8 @@ jobs:
         env:
           VITE_APP_SERVER_URL: https://192.0.2.1   # reserved for documentation: nothing answers
       # Without this the app hands the made-up address to Safari
-      - run: sed -i '' "s/allowNavigation: \[/allowNavigation: ['192.0.2.1', /" capacitor.config.ts && grep -n "192.0.2.1" capacitor.config.ts
+      - run: |
+          sed -i '' "s/allowNavigation: \[/allowNavigation: ['192.0.2.1', /" capacitor.config.ts && grep -n "192.0.2.1" capacitor.config.ts
       - run: npx cap sync ios
       - name: Build for simulator
         working-directory: web/ios/App
