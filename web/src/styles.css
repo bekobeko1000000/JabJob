@@ -100,6 +100,11 @@ label.check input { width: auto; margin-top: .2rem; }
   justify-content: center; gap: 1.2rem; background: var(--card); transition: opacity .3s ease;
 }
 .launch.leaving { opacity: 0; }
+.launch-failed { gap: .5rem; padding: 24px; text-align: center; }
+.launch-failed > * { max-width: 340px; }
+.launch-failed h1 { margin: 1.25rem 0 0; font-size: 1.5rem; }
+.launch-failed p { margin: 0; color: var(--muted); }
+.launch-failed .btn { width: 100%; margin-top: 1.25rem; min-height: 52px; }
 .launch-tag { margin: 0; color: var(--muted); font-weight: 600; animation: lg-rise .5s ease-out 1.25s both; }
 main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
 

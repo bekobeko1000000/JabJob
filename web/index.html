@@ -9,6 +9,29 @@
     <meta name="apple-itunes-app" content="app-id=6843769173, app-argument=https://app.jabjobs.com/" />
     <title>JabJob · No CV. Show your skill.</title>
     <link rel="icon" href="/favicon.svg" />
+    <!-- The page arrived but the app's files did not (server going down, weak signal): say so
+         instead of leaving a blank screen. React replaces this if the files still arrive. -->
+    <script>
+      (function () {
+        function show() {
+          var root = document.getElementById('root');
+          if (!root || root.firstChild) return;
+          // A stylesheet still on its way would keep the page blank
+          document.querySelectorAll('link[rel=stylesheet]').forEach(function (l) {
+            if (l.sheet) return;
+            l.media = 'print';
+            l.onload = function () { l.media = 'all'; };
+          });
+          root.innerHTML = '<div style="min-height:90vh;display:flex;flex-direction:column;justify-content:center;max-width:340px;margin:0 auto;padding:24px;text-align:center;font:16px/1.45 -apple-system,system-ui,Roboto,sans-serif">'
+            + '<h1 style="font-size:22px;margin:0 0 8px">Can\'t open JabJob</h1>'
+            + '<p style="margin:0 0 8px">Check your internet, or try again in a few minutes.</p>'
+            + '<p dir="rtl" lang="ar" style="margin:0">مش قادرين نفتح JabJob. اتأكد من النت، أو جرّب تاني بعد كام دقيقة.</p>'
+            + '<button onclick="location.reload()" style="margin-top:24px;padding:15px;border:0;border-radius:14px;background:#d6272c;color:#fff;font-size:17px;font-weight:600">Try again · جرّب تاني</button></div>';
+        }
+        setTimeout(show, 12000);
+        window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') show(); }, true);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

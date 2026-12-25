@@ -104,7 +104,22 @@ export function normaliseServer(input: string): string {
   return url.replace(/\/+$/, '');
 }
 
-export function openServer(server: string, path = '/') {
+/** Shell only: does the server answer, with JabJob behind it? Loads a small picture, because that
+ *  works across addresses and fails on an error page or a Wi-Fi sign-in page. A server that is down
+ *  usually never answers, hence the time limit. */
+export function serverAnswers(server: string, ms = 10000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const end = (ok: boolean) => { clearTimeout(timer); img.onload = img.onerror = null; resolve(ok); };
+    const timer = setTimeout(() => { end(false); img.src = ''; }, ms);
+    img.onload = () => end(true);
+    img.onerror = () => end(false);
+    img.src = `${server}/favicon.svg?t=${Date.now()}`;
+  });
+}
+
+/** Go to the server's pages. Returns the full address, to go there again if it doesn't open. */
+export function openServer(server: string, path = '/'): string {
   localStorage.setItem(SERVER_KEY, server);
   // A tapped notification opens its own screen (a tapped link, given as the path, comes first)
   const open = localStorage.getItem(PUSH_OPEN_KEY);
@@ -116,6 +131,7 @@ export function openServer(server: string, path = '/') {
   const push = localStorage.getItem(PUSH_KEY);
   if (push) target.searchParams.set('jjpush', push);
   location.replace(target.toString());
+  return target.toString();
 }
 
 /** On the server's pages: remember that we are inside the app, for "Change server". */
