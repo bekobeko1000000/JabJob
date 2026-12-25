@@ -1,6 +1,8 @@
 name: iOS server-down check
 # Opens the real iPhone app in the simulator against an address that never answers, and takes
 # pictures: it must say "Can't open JabJob" within about 15 seconds, not stay on the logo.
+# "up" is the opposite: with a server that answers (the web app, served on the runner without its
+# API) the app must open the sign-in or start page.
 on:
   workflow_dispatch:
   push:
@@ -14,14 +16,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ['', '1f834c973cb7781d72ebfd1b10f666d115f09c14']
+        include:
+          - { name: down, host: 192.0.2.1, path: '' }   # reserved for documentation: nothing answers
+          - { name: up, host: 127.0.0.1, path: ':8443' }
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ matrix.ref }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -30,10 +32,10 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_APP_SERVER_URL: https://192.0.2.1   # reserved for documentation: nothing answers
-      # Without this the app hands the made-up address to Safari
+          VITE_APP_SERVER_URL: https://${{ matrix.host }}${{ matrix.path }}
+      # Without this the app hands the address to Safari
       - run: |
-          sed -i '' "s/allowNavigation: \[/allowNavigation: ['192.0.2.1', /" capacitor.config.ts && grep -n "192.0.2.1" capacitor.config.ts
+          sed -i '' "s/allowNavigation: \[/allowNavigation: ['${{ matrix.host }}', /" capacitor.config.ts && grep -n "${{ matrix.host }}" capacitor.config.ts
       - run: npx cap sync ios
       - name: Build for simulator
         working-directory: web/ios/App
@@ -43,7 +45,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/build.log" | tail -5 \
             || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -5 | sed 's/^/::error::/'; exit 1; }
-      - name: Fresh install, server off
+      - name: Fresh install
         shell: bash {0}
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
@@ -51,6 +53,23 @@ jobs:
           DEV=$(xcrun simctl create down com.apple.CoreSimulator.SimDeviceType.iPhone-15 "$RT")
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b | tail -1
           sleep 20
+          if [ "${{ matrix.name }}" = up ]; then
+            cd "$RUNNER_TEMP"
+            openssl req -x509 -newkey rsa:2048 -nodes -days 90 -keyout key.pem -out cert.pem -subj /CN=127.0.0.1 \
+              -addext subjectAltName=IP:127.0.0.1 -addext extendedKeyUsage=serverAuth -addext basicConstraints=critical,CA:TRUE 2>/dev/null
+            xcrun simctl keychain "$DEV" add-root-cert cert.pem
+            cat > serve.py <<'PY'
+          import http.server, os, ssl
+          os.chdir(os.environ['GITHUB_WORKSPACE'] + '/web/dist')
+          s = http.server.ThreadingHTTPServer(('127.0.0.1', 8443), http.server.SimpleHTTPRequestHandler)
+          c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          c.load_cert_chain(os.environ['RUNNER_TEMP'] + '/cert.pem', os.environ['RUNNER_TEMP'] + '/key.pem')
+          s.socket = c.wrap_socket(s.socket, server_side=True)
+          s.serve_forever()
+          PY
+            python3 serve.py > serve.log 2>&1 &
+            sleep 2; curl -s --cacert cert.pem -o /dev/null -w 'local server: %{http_code}\n' https://127.0.0.1:8443/favicon.svg
+          fi
           xcrun simctl install "$DEV" "$APP"
           mkdir -p "$RUNNER_TEMP/shots"
           xcrun simctl launch "$DEV" com.jabjob.app
@@ -59,6 +78,7 @@ jobs:
             while [ $(( $(date +%s) - T0 )) -lt $s ]; do sleep 1; done
             xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/shots/$s-seconds.png"
           done
+          echo "requests:"; head -20 "$RUNNER_TEMP/serve.log" 2>/dev/null
           # Small copies in the log, for whoever can't download the pictures
           for f in "$RUNNER_TEMP"/shots/*.png; do
             sips -s format jpeg -s formatOptions 40 -Z 500 "$f" --out "${f%.png}.jpg" >/dev/null
@@ -66,5 +86,5 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: ios-server-down-${{ matrix.ref || 'now' }}
+          name: ios-server-down-${{ matrix.name }}
           path: ${{ runner.temp }}/shots/*.png
