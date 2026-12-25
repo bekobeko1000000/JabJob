@@ -55,9 +55,15 @@ jobs:
           sleep 20
           if [ "${{ matrix.name }}" = up ]; then
             cd "$RUNNER_TEMP"
-            openssl req -x509 -newkey rsa:2048 -nodes -days 90 -keyout key.pem -out cert.pem -subj /CN=127.0.0.1 \
-              -addext subjectAltName=IP:127.0.0.1 -addext extendedKeyUsage=serverAuth -addext basicConstraints=critical,CA:TRUE 2>/dev/null
-            xcrun simctl keychain "$DEV" add-root-cert cert.pem
+            # A root certificate the simulator trusts, and one for the server signed by it
+            printf '%s\n' '[req]' 'distinguished_name=dn' 'prompt=no' '[dn]' 'CN=JabJob test' \
+              '[ca]' 'basicConstraints=critical,CA:TRUE' 'keyUsage=critical,keyCertSign' 'subjectKeyIdentifier=hash' \
+              '[leaf]' 'basicConstraints=critical,CA:FALSE' 'keyUsage=critical,digitalSignature,keyEncipherment' \
+              'extendedKeyUsage=serverAuth' 'subjectAltName=IP:127.0.0.1' > ssl.cnf
+            openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 90 -keyout ca.key -out ca.pem -config ssl.cnf -extensions ca
+            openssl req -newkey rsa:2048 -nodes -keyout key.pem -out leaf.csr -config ssl.cnf -subj /CN=127.0.0.1
+            openssl x509 -req -sha256 -in leaf.csr -CA ca.pem -CAkey ca.key -set_serial 2 -days 90 -extfile ssl.cnf -extensions leaf -out cert.pem
+            xcrun simctl keychain "$DEV" add-root-cert ca.pem
             cat > serve.py <<'PY'
           import http.server, os, ssl
           os.chdir(os.environ['GITHUB_WORKSPACE'] + '/web/dist')
@@ -68,7 +74,7 @@ jobs:
           s.serve_forever()
           PY
             python3 serve.py > serve.log 2>&1 &
-            sleep 2; curl -s --cacert cert.pem -o /dev/null -w 'local server: %{http_code}\n' https://127.0.0.1:8443/favicon.svg
+            sleep 2; curl -sS --cacert ca.pem -o /dev/null -w 'local server: %{http_code}\n' https://127.0.0.1:8443/favicon.svg
           fi
           xcrun simctl install "$DEV" "$APP"
           mkdir -p "$RUNNER_TEMP/shots"
