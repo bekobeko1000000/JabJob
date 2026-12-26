@@ -8,6 +8,8 @@ import { serverMessage } from './serverMessages';
 export class ApiError extends Error {
   code: string;
   status: number;
+  /** No answer at all within the time limit (asking again at once would only double the wait) */
+  timedOut = false;
   constructor(message: string, code: string, status: number) {
     super(message);
     this.code = code;
@@ -44,7 +46,7 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
       const err = e as ApiError;
       if (err.code === 'signed_out') window.dispatchEvent(new Event(SIGNED_OUT));
       if (err.code !== 'unreachable') throw err;
-      if (!left) {
+      if (!left || err.timedOut) {
         if (m === 'GET') setUnreachable(true);
         throw err;
       }
@@ -64,23 +66,47 @@ function setUnreachable(v: boolean) {
   window.dispatchEvent(new Event(REACH));
 }
 
+// A server that is down often doesn't refuse: it just never answers, and the browser waits a minute
+// or more. Reading and signing in therefore have a time limit. Other calls don't: some do long work
+// (AI, video), and cutting those off could make people send them twice.
+const READ_LIMIT_MS = 30000;
+const SIGN_IN_LIMIT_MS = 25000;
+/** Reading takes longer than this: show the "not answering" bar while we go on waiting. */
+const SLOW_MS = 8000;
+
 async function request<T>(url: string, method: string, body: unknown): Promise<T> {
+  const limit = method === 'GET' ? READ_LIMIT_MS : url.startsWith(BASE + '/auth/') ? SIGN_IN_LIMIT_MS : 0;
+  const stop = new AbortController();
+  const timer = limit ? setTimeout(() => stop.abort(), limit) : 0;
+  const slow = method === 'GET' ? setTimeout(() => setUnreachable(true), SLOW_MS) : 0;
+  const lost = (status: number) => {
+    const err = new ApiError(tr('no_connection'), 'unreachable', status);
+    err.timedOut = stop.signal.aborted;
+    return err;
+  };
   let res: Response;
-  try {
-    res = await fetch(url, {
-      method,
-      credentials: 'include',
-      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(tr('no_connection'), 'unreachable', 0);
-  }
   let data: any = null;
   try {
-    data = await res.json();
-  } catch {
-    /* empty or non-JSON body */
+    try {
+      res = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-JabJob': '1' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: stop.signal,
+      });
+    } catch {
+      throw lost(0);
+    }
+    try {
+      data = await res.json();
+    } catch {
+      if (stop.signal.aborted) throw lost(0);
+      /* empty or non-JSON body */
+    }
+  } finally {
+    clearTimeout(timer);
+    clearTimeout(slow);
   }
   if (!res.ok) {
     const err = data?.error;

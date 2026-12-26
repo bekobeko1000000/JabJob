@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ConsentChecks, REQUIRED, type Purpose } from '../components/Consent';
 import { LogoMark } from '../components/Logo';
@@ -52,6 +52,18 @@ export default function Login() {
   const [consents, setConsents] = useState<Partial<Record<Purpose, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Say that something is happening, and show a failure even when the keyboard has pushed the top of
+  // the form off the screen
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const id = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(id);
+  }, [busy]);
+  const errorLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorLine.current?.scrollIntoView({ block: 'center' }); }, [error]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -154,7 +166,7 @@ export default function Login() {
         <Link to={'/login?as=employer' + (next ? `&next=${encodeURIComponent(next)}` : '')} replace onClick={() => setStep('phone')} className={'seg-link' + (role === 'employer' ? ' on' : '')}>{t('im_employer')}</Link>
       </div>}
       {step === 'phone' && role === 'candidate' && !jobToken && <PasteLink />}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert" ref={errorLine}>{error}</p>}
       {step === 'phone' && (
         <form onSubmit={(e) => (e.preventDefault(), requestCode())}>
           <label>
@@ -164,7 +176,8 @@ export default function Login() {
               value={phone} onChange={(e) => setPhone(e.target.value)} required
             />
           </label>
-          <button className="btn whatsapp block" disabled={busy}>{t('send_code')}</button>
+          <button className="btn whatsapp block" disabled={busy}>{t(busy ? 'sending_code' : 'send_code')}</button>
+          {slow && <p className="muted small" role="status">{t('still_trying')}</p>}
           <button type="button" className="link email-login" onClick={() => { setError(''); setCode(''); setStep('email'); }}>{t('login_with_email')}</button>
           <p className="muted small login-terms">
             {t('agree_prefix')} <Link to="/terms">{t('terms')}</Link> {t('agree_and')} <Link to="/privacy">{t('privacy')}</Link>.
@@ -185,6 +198,7 @@ export default function Login() {
           </label>
           {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
           <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
+          {slow && <p className="muted small" role="status">{t('still_trying')}</p>}
           <div className="resend-row">
             {wait > 0 ? (
               <span className="muted small">{t('resend_in')} {wait}s</span>
@@ -208,7 +222,8 @@ export default function Login() {
             <input type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
           </label>
           <p className="muted small">{t('login_email_help')}</p>
-          <button className="btn primary block" disabled={busy}>{t('send_code')}</button>
+          <button className="btn primary block" disabled={busy}>{t(busy ? 'sending_code' : 'send_code')}</button>
+          {slow && <p className="muted small" role="status">{t('still_trying')}</p>}
           <button type="button" className="link" onClick={() => setStep('phone')}>{t('login_with_phone')}</button>
         </form>
       )}
@@ -222,6 +237,7 @@ export default function Login() {
           </label>
           {devCode && <p className="dev-note">{t('dev_code')}: <b>{devCode}</b></p>}
           <button className="btn primary block" disabled={busy || code.length !== 6}>{t('verify')}</button>
+          {slow && <p className="muted small" role="status">{t('still_trying')}</p>}
           <button type="button" className="link" onClick={() => setStep('email')}>{t('back')}</button>
         </form>
       )}
@@ -249,6 +265,7 @@ export default function Login() {
           <ConsentChecks purposes={[...REQUIRED[role], 'marketing']} required={REQUIRED[role]}
             value={consents} onChange={setConsents} />
           <button className="btn primary block" disabled={busy}>{t('create_account')}</button>
+          {slow && <p className="muted small" role="status">{t('still_trying')}</p>}
         </form>
       )}
       {changeServerUrl() && !/(^|\.)jabjobs\.com$/.test(location.hostname) && (
