@@ -7,6 +7,7 @@ import { useAuth } from '../auth';
 import { interruptedLogin } from '../loginDraft';
 import { useI18n, type Key } from '../i18n';
 import { Logo } from '../components/Logo';
+import { PageSkeleton } from '../components/ui';
 import PasteLink from '../components/PasteLink';
 import WelcomeTour, { tourDone } from '../components/WelcomeTour';
 
@@ -24,6 +25,12 @@ const STEPS: Record<'candidate' | 'employer', [typeof Video, Key, Key][]> = {
 };
 
 export default function Landing() {
+  const { me, known } = useAuth();
+  // The server can't be reached: don't show a signed-in person the page for new visitors
+  return me || known ? <Start /> : <PageSkeleton />;
+}
+
+function Start() {
   const { me } = useAuth();
   const { t } = useI18n();
   const [side, setSide] = useState<'candidate' | 'employer'>('candidate');
