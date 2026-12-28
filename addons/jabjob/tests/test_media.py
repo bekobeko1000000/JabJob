@@ -25,6 +25,37 @@ class TestVideoProcessing(TransactionCase):
         with open(path, 'rb') as f:
             return f.read()
 
+    def _shape(self, path):
+        out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                              'stream=width,height', '-of', 'csv=p=0', path],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        return tuple(int(x) for x in out.split(','))
+
+    def test_camera_turns_after_start(self):
+        """The first moments are landscape, the rest portrait: the video is portrait, not stretched wide."""
+        if not media.available():
+            raise unittest.SkipTest('ffmpeg not installed')
+        work = tempfile.mkdtemp()
+        for name, size, seconds in (('a', '1280x720', 0.5), ('b', '720x1280', 3)):
+            # A white square in the middle: it must stay a square
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                            f'color=black:s={size}:r=30:d={seconds},drawbox=x=(iw-360)/2:y=(ih-360)/2:w=360:h=360:c=white:t=fill',
+                            '-c:v', 'libvpx', '-b:v', '2M', os.path.join(work, name + '.webm')], check=True, timeout=120)
+        with open(os.path.join(work, 'list'), 'w') as f:
+            f.write('file a.webm\nfile b.webm\n')
+        src = os.path.join(work, 'in.webm')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', os.path.join(work, 'list'),
+                        '-c', 'copy', src], check=True, timeout=120)
+        mp4, jpg, _duration = media.transcode(src, work)
+        self.assertEqual(self._shape(mp4), (404, 720))
+        self.assertEqual(self._shape(jpg)[0], 480)
+        self.assertGreater(self._shape(jpg)[1], 800)
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', '2', '-i', mp4, '-frames:v', '1', '-f', 'rawvideo',
+                              '-pix_fmt', 'gray', '-'], capture_output=True, check=True, timeout=120).stdout
+        wide = sum(p > 128 for p in raw[360 * 404:361 * 404])
+        tall = sum(p > 128 for p in raw[202::404])
+        self.assertAlmostEqual(wide, tall, delta=6)
+
     def test_compress_local_video(self):
         if not media.available():
             raise unittest.SkipTest('ffmpeg not installed')

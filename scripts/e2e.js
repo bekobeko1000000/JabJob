@@ -510,7 +510,7 @@ async function record(page, seconds) {
     await emp.click('.sheet-foot .btn.primary');
   }
   await emp.goto(`${BASE}/employer/talent`);
-  await emp.click('.talent-bar button:has-text("Filters")');
+  await emp.click('.talent-page .page-head button:has-text("Filters")');
   await emp.waitForSelector('.sheet');
   await emp.waitForTimeout(500);
     await shot(emp, '38-talent-filters');

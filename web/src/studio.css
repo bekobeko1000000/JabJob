@@ -257,6 +257,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); box-shadow
 .cam-question .q-label { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rec); opacity: 1; }
 [dir='rtl'] .cam-question .q-label { letter-spacing: 0; text-transform: none; font-size: .82rem; }
 .cam-question p { margin: .3rem 0 0; font-family: var(--serif); font-size: 1.75rem; line-height: 1.05; }
+.cam-question p.long { font-size: 1.3rem; line-height: 1.12; } /* leaves room to see your face */
 .cam-tune { position: relative; z-index: 2; display: flex; gap: .8rem; margin: .6rem 1.2rem 0; font-size: .72rem; color: rgba(255,255,255,.8); }
 .cam-tune label { flex: 1; margin: 0; gap: .2rem; font-size: .72rem; }
 .cam-tune input[type='range'] { padding: 0; border: 0; background: transparent; accent-color: #fff; height: 18px; }
@@ -377,7 +378,6 @@ label.pace.light input[type='range'] { padding: 0; border: 0; background: transp
 .cam-tune { background: rgba(20, 19, 16, .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: .6rem .8rem; color: #fff; font-size: .78rem; }
 .cam-tune .pace-head span { font-size: .78rem; }
 /* video: tap to play (decks) and the recording date/time stamp */
-.player { position: relative; }
 .tap-play { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; cursor: pointer; }
 button.tap-play { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
 .tap-play-icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: rgba(251, 248, 242, .92); color: #141310; box-shadow: 0 10px 30px rgba(0,0,0,.3); padding-inline-start: 4px; }
@@ -430,7 +430,7 @@ button.tap-play { width: 100%; height: 100%; padding: 0; border: 0; border-radiu
 /* proof clips */
 .clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; margin: .6rem 0; }
 .clip-item { display: grid; gap: .25rem; }
-.clip-item video, .clip-item .player { aspect-ratio: 9 / 16; max-height: 240px; border-radius: 14px; overflow: hidden; }
+.clip-item video, .clip-item .player { aspect-ratio: 9 / 16; max-height: 420px; border-radius: 14px; overflow: hidden; }
 .choice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 1rem 0; }
 .choice { display: grid; place-items: center; gap: .35rem; padding: 1rem .5rem; border-radius: 18px; border: 1px solid var(--line-strong); background: var(--card); font: inherit; font-weight: 600; font-size: .88rem; cursor: pointer; color: var(--ink); }
 .choice.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
@@ -472,7 +472,7 @@ body.sheet-open { overflow: hidden; }
 .score-list { margin: 0; padding-inline-start: 1rem; display: grid; gap: .2rem; }
 
 /* job page */
-.job-video { margin: .6rem 0; max-height: 60vh; }
+.job-video { margin: .6rem 0; max-height: 76vh; }
 .job-desc { white-space: pre-wrap; line-height: 1.55; }
 ul.ticks { padding-inline-start: 1.1rem; margin: .3rem 0; display: grid; gap: .2rem; }
 .job-details-form { display: grid; gap: .6rem; }
