@@ -9,6 +9,8 @@ interface AuthState {
   loading: boolean;
   /** Could not ask the server who is signed in: not the same as signed out. */
   unknown: boolean;
+  /** The server has said who is signed in, or that nobody is. Until then, show neither side. */
+  known: boolean;
   catalog: Catalog | null;
   refresh: () => Promise<Me | null>;
   /** Sign out, then open a page (the start page by default) */
@@ -27,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const [unknown, setUnknown] = useState(false);
+  const [known, setKnown] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [unread, setUnread] = useState(0);
   const [unreadChats, setUnreadChats] = useState(0);
@@ -45,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setMe(out.user);
     setUnknown(false);
+    setKnown(true);
     setUnread(out.user?.unread || 0);
     setUnreadChats(out.user?.unread_chats || 0);
     return out.user;
@@ -101,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.replace(to);
   };
 
-  return <Ctx.Provider value={{ me, loading, unknown, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ me, loading, unknown, known, catalog, refresh, logout, unread, setUnread, unreadChats, setUnreadChats }}>{children}</Ctx.Provider>;
 }
 
 /** True while JabJob can't be reached (no internet, or the server is restarting). */

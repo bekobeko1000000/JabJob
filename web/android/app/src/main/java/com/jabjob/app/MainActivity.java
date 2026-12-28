@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // Not white while the start page loads
+        if (bridge != null) bridge.getWebView().setBackgroundColor(getColor(R.color.launch_background));
     }
 
     /**

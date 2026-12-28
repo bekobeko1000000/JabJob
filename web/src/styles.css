@@ -100,6 +100,7 @@ label.check input { width: auto; margin-top: .2rem; }
   justify-content: center; gap: 1.2rem; background: var(--card); transition: opacity .3s ease;
 }
 .launch.leaving { opacity: 0; }
+.launch.still .launch-tag { animation: none; }
 .launch-failed { gap: .5rem; padding: 24px; text-align: center; }
 .launch-failed > * { max-width: 340px; }
 .launch-failed h1 { margin: 1.25rem 0 0; font-size: 1.5rem; }

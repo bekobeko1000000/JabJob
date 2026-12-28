@@ -9,6 +9,13 @@
     <meta name="apple-itunes-app" content="app-id=6843769173, app-argument=https://app.jabjobs.com/" />
     <title>JabJob · No CV. Show your skill.</title>
     <link rel="icon" href="/favicon.svg" />
+    <!-- Dark or light before the first paint (src/theme.tsx does the same once it has loaded) -->
+    <script>
+      try {
+        var choice = localStorage.getItem('jj-theme') || 'auto';
+        document.documentElement.dataset.theme = choice === 'dark' || (choice === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      } catch (e) { /* src/theme.tsx sets it */ }
+    </script>
     <!-- The page arrived but the app's files did not (server going down, weak signal): say so
          instead of leaving a blank screen. React replaces this if the files still arrive. -->
     <script>

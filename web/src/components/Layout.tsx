@@ -9,7 +9,7 @@ import { useAuth, useUnreachable } from '../auth';
 import { useI18n, type Key } from '../i18n';
 import { haptic } from '../theme';
 import { Avatar } from './ui';
-import { LogoMark, Wordmark } from './Logo';
+import { Logo, LogoMark, Wordmark } from './Logo';
 import SideTag, { sideOf } from './SideTag';
 
 type Tab = { to: string; icon: LucideIcon; label: Key; end?: boolean; badge?: number; center?: boolean };
@@ -43,7 +43,7 @@ const BARE = /\/deck$|^\/messages\/\d+/;
 const NO_PULL = /^\/employer\/interviews\/\d+|^\/i\/|\/deck$|\/vesume\/new$|\/answer$|\/interview$|\/chat$|\/jobs\/new$|^\/messages\/\d+|\/pipeline$/;
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { me, unread, unreadChats } = useAuth();
+  const { me, unread, unreadChats, known, unknown } = useAuth();
   const { t, lang, setLang } = useI18n();
   const unreachable = useUnreachable();
   const { pathname, search } = useLocation();
@@ -74,6 +74,17 @@ export default function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (tabIndex >= 0) lastTab.current = tabIndex;
   }, [tabIndex]);
+
+  // Start page, not known yet who is signed in: the logo stays, exactly as the installed app's
+  // launch screen left it (Opening.tsx), so a signed-in person never sees the signed-out page.
+  if (pathname === '/' && !known && !unknown && !unreachable) {
+    return (
+      <div className="launch still" role="status">
+        <Logo width={200} />
+        <p className="launch-tag">{t('tagline')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={'app' + (tabs.length && !focus ? ' has-tabs' : '') + (focus ? ' focus-mode' : '')
@@ -119,7 +130,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/account" className="avatar-btn" title={t('account')} aria-label={t('account')}>
               <Avatar name={me.name} src={me.photo_url} size={32} />
             </NavLink>
-          ) : (
+          ) : known && (
             <Link to="/login" className="btn small-btn primary">{t('sign_in')}</Link>
           )}
         </div>
