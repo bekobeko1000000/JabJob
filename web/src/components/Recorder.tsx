@@ -6,7 +6,7 @@ import StepBar from './StepBar';
 import { useI18n } from '../i18n';
 import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
 import { ApiError, track } from '../api';
-import { CameraError, cameraMessage, cameraSettingsUrl, openCamera, phoneCameraWorks, runningIn, type CameraProblem } from '../camera';
+import { askUpright, CameraError, cameraMessage, cameraSettingsUrl, openCamera, phoneCameraWorks, runningIn, type CameraProblem } from '../camera';
 import { videoMimeType } from '../recording';
 
 // Camera recorder used for both modes:
@@ -91,6 +91,7 @@ export default function Recorder({
   const { t } = useI18n();
   const liveRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const turnedRef = useRef<MediaStream | null>(null); // the stream we already asked to stand upright
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const accRef = useRef(0); // seconds recorded in earlier segments (before a pause)
@@ -160,6 +161,17 @@ export default function Recorder({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [facing, camKey]);
+
+  // A wide picture on a phone held upright: ask once for a tall one (never while recording).
+  // The size comes from the picture itself: phones disagree on what the camera's settings mean.
+  const checkShape = () => {
+    const v = liveRef.current;
+    const stream = streamRef.current;
+    if (!v || !stream || turnedRef.current === stream || recRef.current?.state === 'recording') return;
+    if (v.videoWidth <= v.videoHeight || !matchMedia('(orientation: portrait) and (pointer: coarse)').matches) return;
+    turnedRef.current = stream;
+    askUpright(stream).catch(() => {});
+  };
 
   // Back from Settings, a call or another app: try the camera again without being asked
   const failed = !!camera && camera.problem !== 'slow';
@@ -468,7 +480,8 @@ export default function Recorder({
       {phase === 'review' && take ? (
         <TakePreview key={take.url} url={take.url} />
       ) : (
-        <video ref={liveRef} className={'cam-video live' + (facing === 'user' ? ' mirror' : '')} autoPlay muted playsInline />
+        <video ref={liveRef} className={'cam-video live' + (facing === 'user' ? ' mirror' : '')} autoPlay muted playsInline
+          onLoadedMetadata={checkShape} onResize={checkShape} />
       )}
       {live && <div className="cam-shade" />}
       {live && phase !== 'recording' && <div className="cam-grid" />}
@@ -506,7 +519,7 @@ export default function Recorder({
         <div className="cam-question">
           {job && <div className="q-job">{t('applying_for')} <b><bdi>{job}</bdi></b></div>}
           <div className="q-label">{label || t('question')}</div>
-          <p>{question}</p>
+          <p className={question.length > 90 ? 'long' : undefined}>{question}</p>
         </div>
       )}
       {phase === 'think' && ready && (

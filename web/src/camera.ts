@@ -37,6 +37,12 @@ export async function openCamera(facing: 'user' | 'environment'): Promise<MediaS
   }
 }
 
+/** Some iPhones answer our request for a tall picture with a wide one, showing only a strip of the
+ *  face. Asking the other way round gives the tall picture. */
+export async function askUpright(stream: MediaStream) {
+  await stream.getVideoTracks()[0]?.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } });
+}
+
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /** Where JabJob is running. On iPhones a Home Screen shortcut and a page inside another app look

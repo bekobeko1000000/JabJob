@@ -70,7 +70,7 @@ export default function Talent() {
       setTimeout(() => {
         setCards((cs) => (cs || []).slice(1));
         setTotal((n) => n - 1);
-        setLeaving(null); setDrag(0); setMore(false);
+        setLeaving(null); setDrag(0); setMore(false); setStory(0);
       }, 220);
     } catch (e) {
       toast((e as ApiError).message, 'bad');
@@ -106,13 +106,18 @@ export default function Talent() {
   const nFilters = activeCount(f, ['role_id']);
 
   return (
-    <div className="page deck-page talent-page">
+    <div className={'page deck-page talent-page' + (view === 'swipe' ? ' swiping' : '')}>
       <div className="page-head">
         <h1 className="page-title">{t('find_talent')}</h1>
         <div className="segmented">
           <button className={view === 'swipe' ? 'on' : ''} onClick={() => setView('swipe')}><Layers size={15} /> {t('swipe')}</button>
           <button className={view === 'saved' ? 'on' : ''} onClick={() => setView('saved')}><Bookmark size={15} /> {t('saved_talent')}</button>
         </div>
+        {view === 'swipe' && (
+          <button className={'btn small-btn' + (nFilters ? ' soft' : '')} onClick={() => setShowFilters(true)}>
+            <SlidersHorizontal size={15} /> {t('filters')}{nFilters ? ` · ${nFilters}` : ''}
+          </button>
+        )}
       </div>
 
       {view === 'saved' ? (
@@ -139,10 +144,25 @@ export default function Talent() {
           <div className="talent-bar">
             <SearchPicker name="role" title={t('pick_role')} placeholder={t('all_roles')} options={titleOptions(catalog)} categories={catalog.categories}
               value={f.role_id ? [+f.role_id] : []} onChange={(v) => set('role_id', v[0] ? String(v[0]) : '')} />
-            <button className={'btn small-btn' + (nFilters ? ' soft' : '')} onClick={() => setShowFilters(true)}>
-              <SlidersHorizontal size={15} /> {t('filters')}{nFilters ? ` · ${nFilters}` : ''}
-            </button>
+            <label className="screen-job"><span>{t('swipe_right_for')}</span>
+              <select value={jobId} onChange={(e) => setJobId(e.target.value)}>
+                <option value="">{t('just_save')}</option>
+                {jobs.map((j) => <option key={j.id} value={j.id}>{t('shortlist_for_job').replace('{job}', j.title)}</option>)}
+              </select>
+            </label>
           </div>
+          {job && (
+            <div className="screen-opts">
+              <label className="check"><input type="checkbox" checked={sendQ} onChange={(e) => setSendQ(e.target.checked)} /> {t('send_questions_now')}</label>
+              {sendQ && (
+                <select value={hours} onChange={(e) => setHours(+e.target.value)} aria-label={t('answer_within')}>
+                  <option value={2}>{t('answer_2h')}</option>
+                  <option value={24}>{t('answer_24h')}</option>
+                  <option value={72}>{t('answer_72h')}</option>
+                </select>
+              )}
+            </div>
+          )}
           <Sheet open={showFilters} title={t('filters')} count={total} onClose={() => setShowFilters(false)} onReset={() => setF({ role_id: f.role_id })}>
             <label className="field-label">{t('job_types')}</label>
             <select value={f.availability || ''} onChange={(e) => set('availability', e.target.value)}>
@@ -151,26 +171,6 @@ export default function Talent() {
             </select>
             <CandidateFilterFields f={f} set={set} catalog={catalog} />
           </Sheet>
-          <div className="card screening-card">
-            <label className="screen-job">{t('swipe_right_for')}
-              <select value={jobId} onChange={(e) => setJobId(e.target.value)}>
-                <option value="">{t('just_save')}</option>
-                {jobs.map((j) => <option key={j.id} value={j.id}>{t('shortlist_for_job').replace('{job}', j.title)}</option>)}
-              </select>
-            </label>
-            {job && (
-              <div className="screen-opts">
-                <label className="check"><input type="checkbox" checked={sendQ} onChange={(e) => setSendQ(e.target.checked)} /> {t('send_questions_now')}</label>
-                {sendQ && (
-                  <select value={hours} onChange={(e) => setHours(+e.target.value)} aria-label={t('answer_within')}>
-                    <option value={2}>{t('answer_2h')}</option>
-                    <option value={24}>{t('answer_24h')}</option>
-                    <option value={72}>{t('answer_72h')}</option>
-                  </select>
-                )}
-              </div>
-            )}
-          </div>
           <div className="muted small">{t('talent_count').replace('{n}', String(Math.max(0, total)))}</div>
           <div className="deck">
             {cards && !current && <div className="card center muted">{t('no_more')}</div>}
@@ -191,7 +191,7 @@ export default function Talent() {
                     <StoryQuestion story={s} />
                     {s && (s.question || list.length > 1) && <span className="story-label">{s.label}</span>}
                   </div>
-                  <VideoPlayer key={s?.video.id || 0} videoId={s?.video.id} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing} stamp={s?.question ? null : s?.video.created} autoPlay={top} muted loop controls={more} className="deck-video" />
+                  <VideoPlayer key={s?.video.id || 0} videoId={s?.video.id} src={s?.video.play_url || null} poster={s?.video.thumb_url} vtt={s?.video.captions_vtt} processing={s?.video.processing} stamp={s?.question ? null : s?.video.created} autoPlay={top} loop controls={more} className="deck-video" />
                   <div className="card-info">
                     {top && <NextVideo index={story} count={list.length} onNext={() => setStory((n) => (n + 1) % list.length)} />}
                     {c.applied_job ? (

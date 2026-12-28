@@ -153,7 +153,7 @@ export default function JobSwipe({ jobs }: { jobs: Job[] }) {
               onPointerDown={top ? (e) => { if (!(e.target as HTMLElement).closest('button, a')) start.current = { x: e.clientX, y: e.clientY }; } : undefined}
               onPointerMove={top ? (e) => start.current && setDrag({ x: e.clientX - start.current.x, y: e.clientY - start.current.y }) : undefined}
               onPointerUp={top ? onUp : undefined} onPointerCancel={top ? onUp : undefined}>
-              {s.kind === 'video' && <VideoPlayer key={j.id + 'v'} src={s.src || null} poster={s.poster} autoPlay={top} muted loop controls={false} className="deck-video" />}
+              {s.kind === 'video' && <VideoPlayer key={j.id + 'v'} src={s.src || null} poster={s.poster} autoPlay={top} loop controls={false} className="deck-video" />}
               {s.kind === 'photo' && <img className="job-swipe-bg photo" src={serverUrl(s.src || '') || ''} alt="" draggable={false} />}
               {top && all.length > 1 && <StoryBars count={all.length} index={Math.min(story, all.length - 1)} />}
               {top && drag.x > 40 && <div className="stamp yes">{t('apply')}</div>}

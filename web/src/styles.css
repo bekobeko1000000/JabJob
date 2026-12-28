@@ -176,8 +176,8 @@ section { margin-bottom: 1rem; }
 
 /* video */
 .player { position: relative; background: #000; border-radius: 12px; overflow: hidden; }
-.player video { width: 100%; display: block; max-height: 70vh; background: #000; }
-.player.tall video { aspect-ratio: 9 / 16; object-fit: cover; max-height: 60vh; }
+.player video { width: 100%; display: block; max-height: 76vh; background: #000; }
+.player.tall video { aspect-ratio: 9 / 16; object-fit: cover; max-height: 76vh; }
 .video-empty { background: var(--line); border-radius: 12px; aspect-ratio: 9/16; display: grid; place-items: center; color: var(--muted); max-height: 60vh; }
 .unmute { position: absolute; top: .6rem; inset-inline-end: .6rem; border: 0; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; padding: .35rem .55rem; cursor: pointer; }
 
