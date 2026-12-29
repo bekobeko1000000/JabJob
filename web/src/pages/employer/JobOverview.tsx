@@ -277,7 +277,7 @@ export default function JobOverview() {
               <div className="row">
                 <button className="link" onClick={() => setDetails(true)}><PencilLine size={14} /> {t('edit_details')}</button>
                 <button className="link" onClick={() => setEditing(true)}>{tr('edit_prompt')}</button>
-                <Link className="link" to={`/employer/jobs/${job.id}/chat`}>{tr('change_by_chat')}</Link>
+                <Link className="link" to={`/employer/jobs/${job.id}/chat`}>{t('js_edit_slides')}</Link>
               </div>
             </>
           )}

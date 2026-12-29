@@ -122,21 +122,18 @@ async function record(page, seconds) {
   await cand.click('button:has-text("Create alert")');
   await cand.waitForSelector('.list-row:has-text("reception")');
 
-  // Employer: chat to create the job, publish, share kit, swipe
+  // Employer: describe the job, check its slides, publish, share kit, swipe
   const emp = await mk();
   if (!PHONE) await emp.setViewportSize({ width: 1200, height: 860 });
   await login(emp, 'employer', '+97156' + sfx + '2', 'Rana Test', 'Marina Hotel Test');
   await emp.waitForURL(`${BASE}/employer`);
   await emp.waitForSelector('.dashboard .week-strip');
   await emp.click('main a.job-tile.add');
-  await emp.fill('.composer textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month');
-  await emp.click('.composer button');
-  await emp.waitForSelector('.msg.typing', { state: 'detached' });
-  await emp.fill('.composer textarea', 'Full time shifts, 9,000 to 11,000 AED per month');
-  await emp.click('.composer button');
-  await emp.waitForSelector('.msg.typing', { state: 'detached' });
-  await emp.waitForSelector('button:has-text("Publish job")');
-  await shot(emp, '06-employer-job-chat');
+  await emp.fill('.slides-page.start textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month. Full time shifts, 9,000 to 11,000 AED per month');
+  await emp.click('button:has-text("Make my slides")');
+  await emp.waitForSelector('.slide-track');
+  await shot(emp, '06-employer-job-slides');
+  await emp.locator('.slide-dots button').last().click();
   await emp.click('button:has-text("Publish job")');
   await emp.waitForSelector('text=Share kit');
   await shot(emp, '07-employer-job-share-kit');

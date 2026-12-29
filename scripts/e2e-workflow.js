@@ -51,12 +51,13 @@ const sfx = String(Date.now()).slice(-6);
     const { job } = await call(emp, '/employer/jobs/chat', { message: 'I need 1 receptionist in Dubai Marina, fluent English, full time, 9000 to 11000 AED a month' });
     const J = `/employer/jobs/${job.id}`;
 
-    // Publish sits right under the chat
+    // Publish is on the last slide
     await emp.goto(`${BASE}${J}/chat`);
-    await emp.waitForSelector('.chat .btn.block.big');
-    await emp.locator('.chat .btn.block.big').scrollIntoViewIfNeeded();
-    await shot(emp, '01-publish-under-chat');
-    await emp.click('.chat .btn.block.big');
+    await emp.waitForSelector('.slide-track');
+    await emp.locator('.slide-dots button').last().click();
+    await emp.waitForSelector('.slide:not([inert]) .slide-list');
+    await shot(emp, '01-publish-on-last-slide');
+    await emp.click('.slide-nav .btn.primary');
     await emp.waitForURL(new RegExp(J + '$'));
     if (process.env.VERIFY) { // the stack runs with company verification on: the job waits, and says what is missing
       await emp.waitForSelector('.warn-card a[href*="#verify"]');

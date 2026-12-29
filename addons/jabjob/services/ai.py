@@ -408,6 +408,7 @@ Rules:
 - Write the Vesume prompt as one instruction to the candidate (what to say on video, 30 to 60 seconds), and 2 or 3 video reply questions about the actual job.
 - Fill requirements (one short line each) only with what the employer states.
 - Once the role is known, always write the job description. {description_rules} If the current card has one the employer edited, return it unchanged unless they ask to change it.
+- When the employer dictates or pastes a job description of their own (several sentences on duties or conditions), that is the description: keep all their points, their order and their wording, ignore the word limit, and only remove filler words, repeats and speech-to-text slips.
 - Never filter on gender, age or looks unless the role is a casting role. Do not invent requirements the employer did not state.
 - Reply in the employer's language (English or Arabic).
 Today is {today}.
@@ -462,7 +463,7 @@ def _job_chat_claude(env, job, history):
     messages[-1]['content'] += f'\n\n(Current job card, for reference: {current})'
     response = client.beta.messages.create(
         model=model,
-        max_tokens=4000,
+        max_tokens=8000,   # room for a long description of the employer's own
         betas=['server-side-fallback-2026-07-01'],
         fallbacks='default',
         system=SYSTEM_PROMPT.format(today=datetime.date.today().isoformat(), catalogue=_catalogue(env),
@@ -642,7 +643,11 @@ class RuleBasedJobChat:
         card = job.to_api(detail=True)
         messages = [m['body'].lower() for m in history if m['author'] == 'employer']
         low = ' '.join(messages)
-        role, hit, role_text = self._find_role(messages)
+        # A whole description names other jobs too ("reports to the operations manager"): its first line has the title
+        heads = [m.strip().splitlines()[0] if len(m.split()) >= 40 else m for m in messages if m.strip()]
+        role, hit, role_text = self._find_role(heads)
+        if not role and heads != messages and not self._typed_title(history):
+            role, hit, role_text = self._find_role(messages)
         if not role:
             role = job.jabjob_role_id
             hit = role.name.lower() if role else ''
@@ -784,6 +789,8 @@ def apply_job_card(env, job, card):
     elif role and role.category_id and job.category_id in (
             env['jabjob.category'], env.ref('jabjob.cat_other', raise_if_not_found=False)):
         vals['category_id'] = role.category_id.id
+    if title and not role and not job.jabjob_role_id and not job.category_id and not vals.get('category_id'):
+        vals['category_id'] = env.ref('jabjob.cat_other').id   # a job needs one of the two to be published
     for key in ('career_level', 'education_level', 'workplace'):
         if card.get(key):
             vals[key] = card[key]
@@ -891,6 +898,86 @@ def write_description(env, job, use_ai=True):
         except Exception:
             _logger.exception('Claude job description failed; using the basic one')
     return _basic_description(job, arabic)
+
+
+# ----------------------------------------------------------------------
+# Job slides: rewrite the description, write a question
+# ----------------------------------------------------------------------
+REWRITE_PROMPT = """You edit a job description for JabJob, a hiring app with no CVs. You get the current text and the change the employer asked for, often dictated on a phone, so read through typos and slips.
+Make that change and leave everything else exactly as it is: same language, same wording, same layout (plain text, list lines start with "- "). Never add duties, benefits, numbers, requirements or promises the employer did not ask for, and nothing about gender, age or looks. Return only the full new description."""
+
+QUESTION_PROMPT = """You write one interview question for JabJob. A candidate answers it on video in up to 90 seconds, in one take.
+Write one clear, open question about the real work of this job, at most 30 words, easy to say out loud, asking one thing. Use the language of the employer's note, or of the job when there is no note (Egyptian Arabic stays simple and friendly).
+If the employer says what they want to know, ask exactly that. If there is a current question, change it as they ask, or with no note write a better version. Do not repeat the other questions. Never ask about gender, age, looks, religion, marriage, children, pregnancy or health. Return only the question."""
+
+
+def _claude_text(env, system, prompt, max_tokens=3000):
+    """One plain-text answer from Claude, or '' when there is no key or the call fails."""
+    if not _claude_key(env):
+        return ''
+    try:
+        import anthropic
+        client = anthropic.Anthropic(api_key=_claude_key(env), timeout=40.0)
+        response = client.beta.messages.create(
+            model=os.environ.get('JABJOB_CLAUDE_MODEL') or DEFAULT_CLAUDE_MODEL,
+            max_tokens=max_tokens,
+            betas=['server-side-fallback-2026-07-01'],
+            fallbacks='default',
+            system=system,
+            messages=[{'role': 'user', 'content': prompt}],
+            output_config={'effort': 'low'},
+        )
+        if response.stop_reason in ('refusal', 'max_tokens'):
+            return ''
+        return ''.join(b.text for b in response.content if b.type == 'text').strip()
+    except Exception:
+        _logger.exception('Claude could not write the job slide')
+        return ''
+
+
+def rewrite_description(env, job, text, note):
+    """The description with the employer's change made, or '' when the assistant is not available."""
+    return _claude_text(env, REWRITE_PROMPT, f'Job title: {job.name}\n\nCurrent description:\n{text}\n\n'
+                                             f'Change to make:\n{note}')[:4000]
+
+
+SPARE_QUESTIONS = [
+    ('Walk us through a normal working day in your last job.', 'احكيلنا عن يوم شغل عادي في آخر شغلانة ليك.'),
+    ('Tell us about something at work you are proud of, and what you did.',
+     'احكيلنا عن حاجة عملتها في الشغل وفخور بيها.'),
+    ('Tell us about a time a customer or colleague was upset. What did you do?',
+     'احكيلنا عن مرة عميل أو زميل كان متضايق. عملت إيه؟'),
+    ('What would you do in your first week with us?', 'هتعمل إيه في أول أسبوع معانا؟'),
+    ('How do you organise your work when many things are urgent at once?',
+     'بترتب شغلك إزاي لما كذا حاجة تبقى مستعجلة في نفس الوقت؟'),
+    ('What do you find hardest in this kind of work, and how do you deal with it?',
+     'إيه أصعب حاجة في الشغل ده بالنسبة لك، وبتتعامل معاها إزاي؟'),
+]
+
+
+def write_question(env, job, note='', current='', others=()):
+    """One video question for the job. Without the assistant: the employer's own words as a question,
+    or one from a short list that the job does not have yet."""
+    note, current = (note or '').strip(), (current or '').strip()
+    others = [o.strip() for o in others if o and o.strip()]
+    card = {'title': job.name, 'skills': job.jabjob_skill_ids.mapped('name'),
+            'languages': job.language_req_ids.language_id.mapped('name'),
+            'description': job._plain(job.description)[:2000]}
+    text = _claude_text(env, QUESTION_PROMPT, '\n\n'.join([
+        f'Job:\n{json.dumps(card, ensure_ascii=False)}',
+        f'Other questions (do not repeat):\n{chr(10).join(others) or "(none)"}',
+        f'Current question:\n{current or "(none)"}',
+        f'What the employer wants:\n{note or "(nothing said: suggest a useful one)"}']), max_tokens=1000)
+    if text:
+        return text.strip('"“” \n')[:500]
+    if note and current:
+        return ''   # changing a text as asked needs the assistant
+    if note:
+        text = _basic_tidy(note)
+        return text[:500]
+    arabic = bool(re.search('[\u0600-\u06ff]', ' '.join([job.name or ''] + others)))
+    spare = [q[1 if arabic else 0] for q in SPARE_QUESTIONS]
+    return next((q for q in spare if q not in others and q != current), '')
 
 
 # ----------------------------------------------------------------------

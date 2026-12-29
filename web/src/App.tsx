@@ -23,7 +23,7 @@ import Team from './pages/employer/Team';
 import CompanyPage from './pages/public/CompanyPage';
 import ReplyQuestions from './pages/candidate/ReplyQuestions';
 import EmployerJobs from './pages/employer/Jobs';
-import JobChat from './pages/employer/JobChat';
+import JobSlides from './pages/employer/JobSlides';
 import JobOverview from './pages/employer/JobOverview';
 import Deck from './pages/employer/Deck';
 import Shortlist from './pages/employer/Shortlist';
@@ -109,8 +109,8 @@ export default function App() {
         <Route path="/employer/company" element={<Guard role="employer"><CompanyEdit /></Guard>} />
         <Route path="/employer/team" element={<Guard role="employer"><Team /></Guard>} />
         <Route path="/employer/talent" element={<Guard role="employer"><Talent /></Guard>} />
-        <Route path="/employer/jobs/new" element={<Guard role="employer"><JobChat /></Guard>} />
-        <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobChat /></Guard>} />
+        <Route path="/employer/jobs/new" element={<Guard role="employer"><JobSlides /></Guard>} />
+        <Route path="/employer/jobs/:id/chat" element={<Guard role="employer"><JobSlides /></Guard>} />
         <Route path="/employer/jobs/:id" element={<Guard role="employer"><JobOverview /></Guard>} />
         <Route path="/employer/jobs/:id/deck" element={<Guard role="employer"><Deck /></Guard>} />
         <Route path="/employer/jobs" element={<Guard role="employer"><EmployerJobs /></Guard>} />

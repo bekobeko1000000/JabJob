@@ -5,6 +5,7 @@ from werkzeug.exceptions import NotFound
 from odoo import fields, http
 from odoo.http import request
 
+from .candidate import _limit, dictation
 from .common import (ApiError, api, body, employer_applicant, employer_job, employer_org, reader_lang, route,
                      to_ids)
 from ..models.catalog import AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, PAY_PERIOD, WORKPLACE
@@ -108,11 +109,15 @@ class JabjobEmployerApi(http.Controller):
         if job.jabjob_state == 'closed':
             raise ApiError('This job is closed.')
         Msg = request.env['jabjob.chat.message'].sudo()
-        Msg.create({'job_id': job.id, 'author': 'employer', 'body': message[:4000]})
+        Msg.create({'job_id': job.id, 'author': 'employer', 'body': message[:8000]})
         result = ai.job_chat(request.env(su=True), job, Msg.history(job))
         ai.apply_job_card(request.env(su=True), job, result.get('job') or {})
-        if result.get('ready') and not (result.get('job') or {}).get('description'):
-            job.jabjob_write_description(use_ai=False)  # the offline assistant: from the card
+        if job.name != 'New job' and not (result.get('job') or {}).get('description'):
+            # the offline assistant: the employer's own words when they gave a full description, else from the card
+            if len(message.split()) >= 40:
+                job.jabjob_use_own_description(message)
+            else:
+                job.jabjob_write_description(use_ai=False)
         Msg.create({'job_id': job.id, 'author': 'assistant', 'body': result.get('reply') or 'OK.'})
         return {'job': _job_detail(job), 'reply': result.get('reply'), 'ready': bool(result.get('ready'))}
 
@@ -199,7 +204,40 @@ class JabjobEmployerApi(http.Controller):
             if not texts:
                 raise ApiError('Keep at least one question.')
             job.jabjob_set_questions(texts[:5])
+        if not job.jabjob_role_id and not job.category_id and 'title' in data:
+            job.category_id = env.ref('jabjob.cat_other')   # a job needs a role or a category to be published
         return {'job': _job_detail(job)}
+
+    @route('/employer/jobs/<int:job_id>/write', methods=['POST'])
+    @api
+    def job_write_slide(self, job_id):
+        """Write one slide of the job: the description changed as the employer asks, or a video question.
+        Nothing is saved here: the employer sees the text first and can still change it."""
+        job = employer_job(job_id)
+        data = body()
+        note = str(data.get('note') or '').strip()[:4000]
+        text = str(data.get('text') or '').strip()[:6000]
+        _limit('job_slide', request.env.user.id, 60)
+        env = request.env(su=True)
+        if data.get('part') == 'question':
+            others = [str(q) for q in data.get('others') or []][:5]
+            out = ai.write_question(env, job, note, text, others)
+        elif not text:
+            out = ai.write_description(env, job)
+        elif note:
+            out = ai.rewrite_description(env, job, text, note)
+        else:
+            raise ApiError('Say what to change.')
+        if not out:
+            raise ApiError('The assistant is not available right now. Please change the text yourself.', 503, 'ai_off')
+        return {'text': out}
+
+    @route('/employer/dictate', methods=['GET', 'POST'])
+    @api
+    def employer_dictate(self):
+        """The employer talks instead of typing on the job slides."""
+        employer_org()
+        return dictation(f'employer-{request.env.user.id}')
 
     @route('/employer/jobs/<int:job_id>/description', methods=['POST'])
     @api

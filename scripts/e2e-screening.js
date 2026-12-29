@@ -63,15 +63,14 @@ async function takeAndSwipe(page, seconds, before) {
     await login(emp, '+97156' + sfx + '3', 'Rana Test', 'Screening Hotel');
     await emp.waitForSelector('.dashboard .week-strip');
     await emp.click('main a.job-tile.add');
-    for (const text of ['I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month', 'Full time shifts, 9,000 to 11,000 AED per month']) {
-      await emp.fill('.composer textarea', text);
-      await emp.click('.composer button');
-      await emp.waitForSelector('.msg.typing', { state: 'detached' });
-    }
-    await emp.evaluate(() => window.scrollTo(0, 0));
+    await emp.fill('.slides-page.start textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month. Full time shifts, 9,000 to 11,000 AED per month');
+    await emp.click('button:has-text("Make my slides")');
+    await emp.waitForSelector('.slide-track');
     await shot(emp, '00a-employer-describes-job');
-    await emp.locator('.job-summary .job-desc').scrollIntoViewIfNeeded();   // the chat wrote the description
+    await emp.click('.slide-dots button >> nth=1');   // the description is written already
+    await emp.waitForSelector('.slide:not([inert])[aria-label="Job description"]');
     await shot(emp, '00b-employer-job-description');
+    await emp.locator('.slide-dots button').last().click();
     await emp.click('button:has-text("Publish job")');
     await emp.waitForSelector('.screening-link');
     await emp.locator('.screening-link').scrollIntoViewIfNeeded();

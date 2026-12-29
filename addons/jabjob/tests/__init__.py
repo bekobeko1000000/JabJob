@@ -27,4 +27,5 @@ from . import test_cv_invite
 from . import test_description
 from . import test_job_chat
 from . import test_workflow
+from . import test_job_slides
 from . import test_sessions

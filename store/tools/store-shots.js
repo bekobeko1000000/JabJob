@@ -89,12 +89,11 @@ async function candidate(cam, name, script, i, shots) {
     await login(p, 'employer', `+97156${sfx}92`, 'Karim Adel', 'Nile Grand Hotel');
     await p.waitForURL(`${BASE}/employer`);
     await p.click('main a:has-text("New job")');
-    await p.fill('.composer textarea', 'I need 2 receptionists for our Dubai Marina hotel, fluent English, start next month');
-    await p.click('.composer button'); await p.waitForSelector('.msg.typing', { state: 'detached' });
-    await p.fill('.composer textarea', 'Full time shifts, 9,000 to 11,000 AED per month');
-    await p.click('.composer button'); await p.waitForSelector('.msg.typing', { state: 'detached' });
-    await p.waitForSelector('button:has-text("Publish job")'); await p.waitForTimeout(800);
+    await p.fill('.slides-page.start textarea', 'I need 2 receptionists for our Dubai Marina hotel, fluent English, start next month. Full time shifts, 9,000 to 11,000 AED per month');
+    await p.click('button:has-text("Make my slides")');
+    await p.waitForSelector('.slide-track'); await p.waitForTimeout(800);
     await shot(p, 'en-job-chat');
+    await p.locator('.slide-dots button').last().click();
     await p.click('button:has-text("Publish job")');
     await p.waitForSelector('text=Share kit');
     await p.click('a:has-text("Review candidates")');

@@ -56,11 +56,10 @@ const mails = async () => (await (await fetch(`${MAIL}/api/v1/messages?limit=200
     await login(emp, '+97156' + sfx + '3', 'Rana Test', 'Marina Test Hotel');
     await emp.waitForSelector('.dashboard .week-strip');
     await emp.click('main a.job-tile.add');
-    for (const text of ['I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month', 'Full time shifts, 9,000 to 11,000 AED per month']) {
-      await emp.fill('.composer textarea', text);
-      await emp.click('.composer button');
-      await emp.waitForSelector('.msg.typing', { state: 'detached' });
-    }
+    await emp.fill('.slides-page.start textarea', 'I need 3 receptionists for our Dubai Marina hotel, fluent English, start next month. Full time shifts, 9,000 to 11,000 AED per month');
+    await emp.click('button:has-text("Make my slides")');
+    await emp.waitForSelector('.slide-track');
+    await emp.locator('.slide-dots button').last().click();
     await emp.click('button:has-text("Publish job")');
     await emp.waitForSelector('.cv-invites');
     await shot(emp, '01-employer-upload-cvs', '.screening-link');

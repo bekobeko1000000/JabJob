@@ -1,7 +1,7 @@
 # JabJob MVP — "No CV" hiring
 
 Candidates record short skill videos ("Vesumes") instead of sending a CV. Employers
-describe a job in a chat, share a link, swipe through candidates (right to shortlist,
+describe a job (spoken, typed or pasted) and check it as slides, share a link, swipe through candidates (right to shortlist,
 left to reject), send follow-up video questions, invite the best to a round 2
 interview and hire. Everything is stored in **Odoo 19 Community** (Recruitment).
 
@@ -245,7 +245,7 @@ All routes are under `/api/jabjob`, JSON in and out, and need the header `X-JabJ
 |---|---|
 | Auth | `auth/otp/request`, `auth/otp/verify`, `auth/logout`, `me`, `catalog` |
 | Candidate | `candidate/profile`, `candidate/videos` (+ `complete`, `publish`, `delete`), `candidate/script/tidy`, `candidate/apply`, `candidate/applications` (+ `submit`, `book`), `candidate/notifications` |
-| Employer | `employer/jobs`, `employer/jobs/chat`, `employer/jobs/<id>` (+ `publish`, `close`, `deck`, `swipe`, `undo`, `applicants`, `questions/send`, `slots`, `round2`, `bulk/reject`), `employer/applicants/<id>/rate`, `.../decide` |
+| Employer | `employer/jobs`, `employer/jobs/chat`, `employer/jobs/<id>` (+ `write` one slide with the assistant, `publish`, `close`, `deck`, `swipe`, `undo`, `applicants`, `questions/send`, `slots`, `round2`, `bulk/reject`), `employer/applicants/<id>/rate`, `.../decide` |
 | Public | `public/jobs/<token>`, `public/card/<slug>` |
 
 ## Settings
@@ -254,7 +254,7 @@ Environment variables (see `docker-compose.yml` and `.env.example`):
 
 | Variable | Meaning |
 |---|---|
-| `ANTHROPIC_API_KEY` | Turns on the Claude job-chat assistant and script tidy. Without it a rule-based assistant is used. |
+| `ANTHROPIC_API_KEY` | Turns on the Claude assistant for the job slides and script tidy. Without it a rule-based assistant is used. |
 | `JABJOB_CLAUDE_MODEL` | Default `claude-opus-5-5`. |
 | `JABJOB_STT`, `JABJOB_STT_API_KEY` | Speech to text: `none`, `elevenlabs` or `openai`. Without it, captions come from the teleprompter script. |
 | `JABJOB_STORAGE` | `s3` or `local` (Odoo attachments, for development). |
