@@ -92,7 +92,7 @@ export default function JobInterview() {
         {error && <p className="error">{error}</p>}
         <div className="apply-bar btn-pair">
           <button className="btn block" onClick={() => setRecording(true)}>{t('record_new')}</button>
-          <button className="btn primary block" disabled={busy} onClick={reuse}>{t('use_this_vesume')} →</button>
+          <button className="btn primary block" disabled={busy} onClick={reuse}>{t('use_this_vesume')} {t('arrow')}</button>
         </div>
       </div>
     );

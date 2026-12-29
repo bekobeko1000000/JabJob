@@ -167,8 +167,8 @@ them to Cloudflare R2, S3, B2 or Spaces (30 days). Restore the database:
 restarts what stopped answering. For alerts on your phone, install the ntfy app, subscribe to a
 long secret topic and set `JABJOB_ALERT_URL=https://ntfy.sh/<topic>`. Set `SENTRY_DSN` for error
 reports from the server and the app (no phone numbers are sent). The "Uptime check" workflow
-(`.github/workflows/uptime.yml`) checks the app, the API and the video CDN from outside every 10
-minutes and alerts through GitHub email and the `JABJOB_ALERT_URL` repository secret.
+(`.github/workflows/uptime.yml`) checks the app, the API and the video CDN from outside every few
+hours (a backup; see docs/LAUNCH-SETUP.md for the real alarm) and alerts through GitHub email and the `JABJOB_ALERT_URL` repository secret.
 
 **4. Phone** — open https://app.jabjobs.com, or install the APK from the latest
 "Android app" run in GitHub Actions (it opens app.jabjobs.com by default).
@@ -376,6 +376,7 @@ python3 scripts/smoke.py 1234567         # S3 upload/playback smoke test against
 NODE_PATH=$(npm root -g) node scripts/e2e.js   # full browser flow with Playwright and a fake camera
 MOBILE=1 NODE_PATH=$(npm root -g) node scripts/e2e.js   # the same flow on a phone screen (Pixel 7)
 NODE_PATH=$(npm root -g) node scripts/e2e-screening.js   # the screening link, on a phone screen
+NODE_PATH=$(npm root -g) node scripts/e2e-signed-in.js   # staying signed in, the sign-in code screen, the open-in-app banner (local stack only)
 ```
 
 `e2e.js` writes screenshots to `/tmp/shots`. `BASE_URL` changes the web address.

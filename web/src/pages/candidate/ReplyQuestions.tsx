@@ -32,11 +32,11 @@ export default function ReplyQuestions() {
       const first = a.questions.findIndex((q) => !q.answer);
       setIndex(first >= 0 ? first : 0);
       setRecording(first >= 0);
-    });
+    }).catch((e) => setError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (!app) return <PageSkeleton />;
+  if (!app) return error ? <div className="card narrow error">{error}</div> : <PageSkeleton />;
   if (sent) return <InterviewSent title={app.job.title} employer={app.job.employer} />;
   // Sent already, too late, or the employer moved on: the application page says where things stand
   if (!canAnswer(app) || !app.questions.length) return <Navigate to={`/me/applications/${app.id}`} replace />;
@@ -98,7 +98,7 @@ export default function ReplyQuestions() {
       ) : null}
       {error && <p className="error">{error}</p>}
       {allAnswered && !recording && (
-        <div className="apply-bar"><button className="btn primary block big" onClick={submit}>{t('send_answers')} →</button></div>
+        <div className="apply-bar"><button className="btn primary block big" onClick={submit}>{t('send_answers')} {t('arrow')}</button></div>
       )}
     </div>
   );

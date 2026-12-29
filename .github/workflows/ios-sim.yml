@@ -90,3 +90,32 @@ jobs:
             xcrun simctl shutdown "$DEV" || true
           done
           exit $FAIL
+      - name: Film the launch, dark and light
+        shell: bash {0}
+        run: |
+          # The launch screen must have the app's own background: dark on a dark phone, cream on a light one
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([x['identifier'] for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']][-1])")
+          DEV=$(xcrun simctl create film com.apple.CoreSimulator.SimDeviceType.iPhone-15 "$RT")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b | tail -1
+          xcrun simctl install "$DEV" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
+          sleep 20
+          # The first start on a fresh simulator is very slow: don't film that one
+          xcrun simctl launch "$DEV" com.jabjob.app; sleep 40
+          mkdir -p "$RUNNER_TEMP/film"; cd "$RUNNER_TEMP/film"
+          for look in dark light; do
+            xcrun simctl terminate "$DEV" com.jabjob.app
+            xcrun simctl ui "$DEV" appearance $look
+            sleep 5
+            xcrun simctl io "$DEV" recordVideo --codec=h264 --force $look.mp4 & REC=$!
+            sleep 4
+            xcrun simctl launch "$DEV" com.jabjob.app
+            sleep 12
+            kill -INT $REC; wait $REC
+            # A small copy in the log, for whoever can't download the film
+            avconvert --source $look.mp4 --output small-$look.mp4 --preset Preset640x480 --replace >/dev/null
+            echo "FILM $look $(base64 -i small-$look.mp4 | tr -d '\n')"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-launch-film
+          path: ${{ runner.temp }}/film/*.mp4

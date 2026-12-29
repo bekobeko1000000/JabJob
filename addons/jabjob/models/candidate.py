@@ -110,6 +110,9 @@ class JabjobCandidate(models.Model):
         existing = Applicant.search([('job_id', '=', job.id), ('jabjob_candidate_id', '=', candidate.id)], limit=1)
         if existing:
             return existing
+        # Two taps at the same moment: the second one waits here, fails, is run again by Odoo and
+        # then finds the first one's application instead of adding another.
+        self.env.cr.execute('UPDATE jabjob_candidate SET write_date = write_date WHERE id = %s', [candidate.id])
         vesume = vesume or candidate.vesume_for_role(job.jabjob_role_id)
         score, _reasons = matching.score(candidate, job)
         app = Applicant.create({

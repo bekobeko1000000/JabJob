@@ -1,13 +1,14 @@
 import { BadgeCheck, Flame, Sparkle, Users, Video as VideoIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, cvInvite, serverUrl, linkSource, track, type Job } from '../api';
+import { api, ApiError, cvInvite, serverUrl, linkSource, track, type Job } from '../api';
 import { useAuth } from '../auth';
 import { useI18n, tr } from '../i18n';
 import { htmlToText } from '../text';
 import ReportButton from '../components/ReportButton';
 import JobFacts from '../components/JobFacts';
 import { payText } from '../components/JobItem';
+import OpenInApp from '../components/OpenInApp';
 import { ago, Avatar, PageSkeleton } from '../components/ui';
 import VideoPlayer from '../components/VideoPlayer';
 
@@ -22,7 +23,8 @@ export default function JobLink() {
 
   useEffect(() => {
     const inv = cvInvite(token || '');
-    api<{ job: Job }>(`/public/jobs/${token}` + (inv ? `?inv=${encodeURIComponent(inv)}` : '')).then((o) => setJob(o.job)).catch(() => setError(tr('bad_job_link')));
+    api<{ job: Job }>(`/public/jobs/${token}` + (inv ? `?inv=${encodeURIComponent(inv)}` : '')).then((o) => setJob(o.job))
+      .catch((e) => setError(e instanceof ApiError && e.status === 404 ? tr('bad_job_link') : e.message || tr('try_again')));
     if (token) track('job_link_view', { job_token: token, source: linkSource() });
   }, [token]);
   if (error) return <div className="card narrow error">{error}</div>;
@@ -45,6 +47,7 @@ export default function JobLink() {
   );
   return (
     <div className="card narrow job-link">
+      <OpenInApp />
       {job.employer_slug ? <Link className="job-hero" to={`/c/${job.employer_slug}`}>{company}</Link> : <div className="job-hero">{company}</div>}
       <h2>{job.headcount > 1 ? `${job.headcount} × ` : ''}{job.title}</h2>
       {payText(job) && <div className="job-pay">{payText(job)}</div>}

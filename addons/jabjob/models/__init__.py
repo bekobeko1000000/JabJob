@@ -6,6 +6,7 @@ from . import hr_applicant
 from . import swipe
 from . import slot
 from . import otp
+from . import ir_http
 from . import res_users
 from . import res_partner
 from . import notification

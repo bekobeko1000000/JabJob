@@ -111,9 +111,12 @@ echo 'JABJOB_ALERT_URL=https://ntfy.sh/YOUR_TOPIC' | sudo tee -a deploy/.env
    **Actions** → **New repository secret**: name `JABJOB_ALERT_URL`, value the same address.
    Then the **Variables** tab → **New repository variable**: name `JABJOB_MEDIA_URL`, value the
    Worker address that step 1 printed (`https://jabjob-media.<name>.workers.dev`).
-   The "Uptime check" workflow then runs every 10 minutes; GitHub also emails you when it fails.
-4. Optional, for 1-minute checks and a status page: a free https://uptimerobot.com account with
-   monitors for `https://app.jabjobs.com` and `https://api.jabjobs.com/web/health`.
+   This is only a backup: GitHub runs the "Uptime check" workflow hours apart, not every 10 minutes
+   (on 25 December 2026 an outage was seen once and alerted nobody's phone).
+4. **Needed for a real alarm:** a https://uptimerobot.com account with monitors for
+   `https://app.jabjobs.com` and `https://app.jabjobs.com/web/health`, and its phone app with
+   notifications on. It checks every few minutes from outside, so it also notices when the whole
+   server is off (the server's own alerts can't).
 
 ## 3. Sign-in codes from an official WhatsApp sender, with SMS fallback
 

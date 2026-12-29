@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Play, RefreshCcw, Upload, X } from 'lucide-react';
+import { Camera, Play, RefreshCcw, Settings, Upload, X } from 'lucide-react';
 import SideTag from './SideTag';
 import StepBar from './StepBar';
 import { useI18n } from '../i18n';
 import { PaceGauge, countWords, readSeconds as readSecs, usePace } from './Pace';
 import { ApiError, track } from '../api';
+import { askUpright, CameraError, cameraMessage, cameraSettingsUrl, openCamera, phoneCameraWorks, runningIn, type CameraProblem } from '../camera';
 import { videoMimeType } from '../recording';
 
 // Camera recorder used for both modes:
 //  - "vesume": the candidate's own script scrolls over the camera like a
 //    teleprompter, with a words-per-minute pace gauge and text size. 30 to 60 seconds.
 //  - "reply": the employer's question stays on screen. Up to 90 seconds.
+/** No answer from the camera after this long: say something instead of a black screen */
+const SLOW_MS = 10_000;
+
 // Unlimited retakes; nothing leaves the device until "Use this take".
 // Studio theme: the recorder fills the whole screen like a phone camera app.
 
@@ -87,6 +91,7 @@ export default function Recorder({
   const { t } = useI18n();
   const liveRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const turnedRef = useRef<MediaStream | null>(null); // the stream we already asked to stand upright
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const accRef = useRef(0); // seconds recorded in earlier segments (before a pause)
@@ -107,6 +112,7 @@ export default function Recorder({
   const [take, setTake] = useState<Take | null>(null);
   const [takes, setTakes] = useState(0);
   const [error, setError] = useState('');
+  const [camera, setCamera] = useState<{ problem: CameraProblem; code: string } | null>(null);
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [wpm, setPace] = usePace();
@@ -133,25 +139,48 @@ export default function Recorder({
     let cancelled = false;
     setReady(false);
     streamRef.current?.getTracks().forEach((x) => x.stop());
-    if (!navigator.mediaDevices) {
-      setError(t('camera_error'));
-      return;
-    }
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true })
+    const slow = setTimeout(() => setCamera({ problem: 'slow', code: '' }), SLOW_MS);
+    openCamera(facing)
       .then((stream) => {
         if (cancelled) return stream.getTracks().forEach((x) => x.stop());
         streamRef.current = stream;
         if (liveRef.current) liveRef.current.srcObject = stream;
-        setError('');
+        setCamera(null);
         setReady(true);
       })
-      .catch(() => setError(t('camera_error')));
+      .catch((e) => {
+        if (cancelled) return;
+        const problem = e instanceof CameraError ? e.problem : 'other';
+        setCamera({ problem, code: e.message });
+        track('camera_error', { source: `${runningIn()}:${e.message}` });
+      })
+      .finally(() => clearTimeout(slow));
     return () => {
       cancelled = true;
+      clearTimeout(slow);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [facing, camKey]);
+
+  // A wide picture on a phone held upright: ask once for a tall one (never while recording).
+  // The size comes from the picture itself: phones disagree on what the camera's settings mean.
+  const checkShape = () => {
+    const v = liveRef.current;
+    const stream = streamRef.current;
+    if (!v || !stream || turnedRef.current === stream || recRef.current?.state === 'recording') return;
+    if (v.videoWidth <= v.videoHeight || !matchMedia('(orientation: portrait) and (pointer: coarse)').matches) return;
+    turnedRef.current = stream;
+    askUpright(stream).catch(() => {});
+  };
+
+  // Back from Settings, a call or another app: try the camera again without being asked
+  const failed = !!camera && camera.problem !== 'slow';
+  useEffect(() => {
+    if (!failed) return;
+    const onVis = () => { if (document.visibilityState === 'visible') setCamKey((k) => k + 1); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [failed]);
 
   useEffect(
     () => () => {
@@ -389,6 +418,7 @@ export default function Recorder({
   };
 
   const fromGallery = (file: File) => {
+    setError('');
     const url = URL.createObjectURL(file);
     const probe = document.createElement('video');
     probe.preload = 'metadata';
@@ -439,6 +469,7 @@ export default function Recorder({
   const remaining = Math.max(0, maxSeconds - elapsed);
   const mmss = (s: number) => { const x = Math.ceil(s); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
   const live = phase !== 'review';
+  const settingsUrl = cameraSettingsUrl();
   const r = 38;
   const circ = 2 * Math.PI * r;
 
@@ -449,7 +480,8 @@ export default function Recorder({
       {phase === 'review' && take ? (
         <TakePreview key={take.url} url={take.url} />
       ) : (
-        <video ref={liveRef} className={'cam-video live' + (facing === 'user' ? ' mirror' : '')} autoPlay muted playsInline />
+        <video ref={liveRef} className={'cam-video live' + (facing === 'user' ? ' mirror' : '')} autoPlay muted playsInline
+          onLoadedMetadata={checkShape} onResize={checkShape} />
       )}
       {live && <div className="cam-shade" />}
       {live && phase !== 'recording' && <div className="cam-grid" />}
@@ -487,7 +519,7 @@ export default function Recorder({
         <div className="cam-question">
           {job && <div className="q-job">{t('applying_for')} <b><bdi>{job}</bdi></b></div>}
           <div className="q-label">{label || t('question')}</div>
-          <p>{question}</p>
+          <p className={question.length > 90 ? 'long' : undefined}>{question}</p>
         </div>
       )}
       {phase === 'think' && ready && (
@@ -509,16 +541,25 @@ export default function Recorder({
         </div>
       )}
       {live && ready && (phase === 'idle' || phase === 'think') && <div className="cam-hint">{t('tap_to_record')}</div>}
-      {error && (
+      {live && (error || camera) && (
         <div className="cam-error" role="alert">
-          <p>{error}</p>
+          <p>{error || t(cameraMessage(camera!.problem))}{!error && camera!.code && <small dir="ltr"> ({camera!.code} · {runningIn()})</small>}</p>
           <div className="row">
+            {camera?.problem === 'denied' && settingsUrl && (
+              <a className="btn primary" href={settingsUrl}><Settings size={17} className="ico" /> {t('camera_settings')}</a>
+            )}
             <button className="btn" onClick={() => { setError(''); setCamKey((k) => k + 1); }}>{t('camera_retry')}</button>
-            {/* Opens the phone's own camera app, which works even when the browser is not allowed to use the camera */}
-            <label className="btn primary">
-              <Camera size={17} className="ico" /> {t('phone_camera')}
-              <input type="file" accept="video/*" capture="user" onChange={(e) => e.target.files?.[0] && fromGallery(e.target.files[0])} />
-            </label>
+            {!camera || phoneCameraWorks(camera.problem) ? (
+              <label className="btn primary">
+                <Camera size={17} className="ico" /> {t('phone_camera')}
+                <input type="file" accept="video/*" capture="user" onChange={(e) => e.target.files?.[0] && fromGallery(e.target.files[0])} />
+              </label>
+            ) : (
+              <label className="btn">
+                <Upload size={17} className="ico" /> {t('upload_gallery')}
+                <input type="file" accept="video/*" onChange={(e) => e.target.files?.[0] && fromGallery(e.target.files[0])} />
+              </label>
+            )}
           </div>
         </div>
       )}
@@ -567,7 +608,7 @@ export default function Recorder({
               <button className="btn ghost" disabled={sending} onClick={retake}>{t('retake')}</button>
               <button className="btn lime" disabled={sending} onClick={accept}>
                 {sending ? (progress < 100 ? `${t('uploading')} ${progress}%` : `${t('checking')}…`)
-                  : sendError ? t('send_again') : step ? `${t('next')} →` : t('use_take')}
+                  : sendError ? t('send_again') : step ? `${t('next')} ${t('arrow')}` : t('use_take')}
               </button>
             </div>
           </div>

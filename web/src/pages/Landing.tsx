@@ -4,8 +4,11 @@ import {
   ArrowRight, Briefcase, CalendarCheck, Hand, MessageCircle, QrCode, Search, Sparkles, Video, Zap,
 } from 'lucide-react';
 import { useAuth } from '../auth';
+import { interruptedLogin } from '../loginDraft';
 import { useI18n, type Key } from '../i18n';
 import { Logo } from '../components/Logo';
+import { PageSkeleton } from '../components/ui';
+import PasteLink from '../components/PasteLink';
 import WelcomeTour, { tourDone } from '../components/WelcomeTour';
 
 const STEPS: Record<'candidate' | 'employer', [typeof Video, Key, Key][]> = {
@@ -22,11 +25,19 @@ const STEPS: Record<'candidate' | 'employer', [typeof Video, Key, Key][]> = {
 };
 
 export default function Landing() {
+  const { me, known } = useAuth();
+  // The server can't be reached: don't show a signed-in person the page for new visitors
+  return me || known ? <Start /> : <PageSkeleton />;
+}
+
+function Start() {
   const { me } = useAuth();
   const { t } = useI18n();
   const [side, setSide] = useState<'candidate' | 'employer'>('candidate');
   const [tour, setTour] = useState(() => !tourDone() && !me);
+  const [resume] = useState(() => (me ? null : interruptedLogin()));
   if (me) return <Navigate to={me.role === 'employer' ? '/employer' : '/me'} replace />;
+  if (resume) return <Navigate to={resume} replace />;
   if (tour) return <WelcomeTour onDone={() => setTour(false)} />;
   return (
     <div className="landing">
@@ -35,6 +46,7 @@ export default function Landing() {
         <span className="pill"><Sparkles size={14} /> {t('hero_pill')}</span>
         <h1>{t('tagline')}</h1>
         <p className="lead">{t('landing_lead')}</p>
+        <PasteLink />
         <div className="choice">
           <Link to="/login?as=candidate" className="choice-card">
             <span className="choice-icon brand"><Video size={26} /></span>

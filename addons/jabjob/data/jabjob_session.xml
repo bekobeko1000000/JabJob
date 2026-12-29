@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <function model="ir.http" name="_jabjob_set_session_lifetime"/>
+</odoo>

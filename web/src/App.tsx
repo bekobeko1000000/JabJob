@@ -49,18 +49,18 @@ import StopInvites from './pages/public/StopInvites';
 import InterviewReport from './pages/public/InterviewReport';
 
 function Guard({ role, children }: { role: 'candidate' | 'employer'; children: ReactNode }) {
-  const { me, loading } = useAuth();
+  const { me, loading, unknown } = useAuth();
   const loc = useLocation();
-  if (loading) return <PageSkeleton />;
+  if (loading || (unknown && !me)) return <PageSkeleton />;
   if (!me) return <Navigate to={`/login?as=${role}&next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (me.role !== role) return <OtherSide need={role} />;
   return <>{children}</>;
 }
 
 function Signed({ children }: { children: ReactNode }) {
-  const { me, loading } = useAuth();
+  const { me, loading, unknown } = useAuth();
   const loc = useLocation();
-  if (loading) return <PageSkeleton />;
+  if (loading || (unknown && !me)) return <PageSkeleton />;
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   return <>{children}</>;
 }

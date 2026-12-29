@@ -13,7 +13,9 @@ from ..services import texts
 OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
 OTP_MAX_PER_HOUR = 5
-OTP_MAX_PER_IP_HOUR = 20
+# Mobile networks and offices put many people behind one address: a low limit here would lock out
+# candidates who all open the same job link.
+OTP_MAX_PER_IP_HOUR = 60
 
 
 def otp_channel():
@@ -71,7 +73,7 @@ class JabjobOtp(models.Model):
         """Create a code for this phone and text it (send=False: test numbers, shown on screen).
 
         channel: 'sms' or 'whatsapp' to override JABJOB_OTP_CHANNEL (the "Send by SMS instead" button).
-        Limits keep SMS costs and abuse down: 5 codes an hour per phone, 20 per address, and
+        Limits keep SMS costs and abuse down: 5 codes an hour per phone, 60 per address, and
         real messages only to the countries in JABJOB_SMS_COUNTRIES (default Egypt and UAE).
         """
         phone = normalise_phone(phone)
@@ -110,13 +112,17 @@ class JabjobOtp(models.Model):
     @api.model
     def verify(self, phone, code, consume=True):
         phone = normalise_phone(phone)
-        otp = self.sudo().search([('phone', '=', phone), ('used', '=', False),
-                                  ('expires', '>', fields.Datetime.now())], limit=1)
-        if not otp or otp.attempts >= OTP_MAX_ATTEMPTS:
+        # Any code that is still valid works: after "Send again" the first message often arrives
+        # late, and people type the one they see. Wrong tries count on the newest code.
+        valid = self.sudo().search([('phone', '=', phone), ('used', '=', False),
+                                    ('expires', '>', fields.Datetime.now())])
+        newest = valid[:1]
+        if not newest or newest.attempts >= OTP_MAX_ATTEMPTS:
             return False
-        if not hmac.compare_digest(otp.code_hash, self._hash(phone, (code or '').strip())):
-            otp.attempts += 1
+        digest = self._hash(phone, (code or '').strip())
+        if not any(hmac.compare_digest(otp.code_hash, digest) for otp in valid):
+            newest.attempts += 1
             return False
         if consume:
-            otp.used = True
+            valid.used = True
         return True

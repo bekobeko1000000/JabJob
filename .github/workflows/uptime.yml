@@ -1,9 +1,10 @@
-# Uptime check from outside the server, every 10 minutes (GitHub may run it a few minutes late).
+# Uptime check from outside the server. A BACKUP ONLY: it asks for every 10 minutes, but GitHub
+# really ran it about every 5 to 8 hours (December 2026), so an outage can go unseen for hours.
+# The real alarm must be a monitoring service that checks every few minutes (docs/LAUNCH-SETUP.md).
 # A failed run means JabJob is down for users: GitHub emails whoever last changed this file, and
 # with the repository secret JABJOB_ALERT_URL (the same ntfy topic as deploy/.env) the phone
 # gets a push too. The server's own watchdog (deploy/watchdog.sh) restarts things; this catches
 # what it cannot: the whole server, DNS, HTTPS certificates, the network.
-# For checks every minute and a status page, also add these URLs to UptimeRobot or Better Stack.
 name: Uptime check
 
 on:
@@ -36,7 +37,9 @@ jobs:
           check app https://app.jabjobs.com/
           check api https://api.jabjobs.com/web/health
           [ -n "$MEDIA_URL" ] && check videos "$MEDIA_URL/health"
+          [ -n "$ALERT_URL" ] || echo "::warning::No JABJOB_ALERT_URL secret: nobody's phone is alerted, only GitHub's own email."
           if [ -n "$fail" ]; then
+            echo "::error::Not answering from outside:$fail"
             [ -n "$ALERT_URL" ] && curl -fsS -m 10 -H "Title: JabJob is down" -H "Priority: high" \
               -d "Not answering from outside:$fail. Check the server." "$ALERT_URL" >/dev/null || true
             exit 1
