@@ -221,6 +221,7 @@ CADDY
     fi
   fi
 } > Caddyfile
+if [ -f Caddyfile.extra ]; then cat Caddyfile.extra >> Caddyfile; fi
 # Readable by the containers (Odoo runs as uid 100), not by other users on the server.
 chown 100:101 odoo.conf && chmod 640 odoo.conf
 chmod 644 s3.json   # only used inside the private Docker network

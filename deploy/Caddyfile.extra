@@ -1,0 +1,9 @@
+
+halose7a.com, www.halose7a.com {
+  encode gzip
+  reverse_proxy 172.19.0.1:8090
+}
+
+halose7a.ai, www.halose7a.ai, halose7a.online, www.halose7a.online {
+  redir https://halose7a.com{uri} permanent
+}
