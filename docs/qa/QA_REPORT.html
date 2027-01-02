@@ -5,7 +5,7 @@ code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px so
 <p>2 January 2027. Branch <code>qa/full-regression</code>, tested at commit <code>2f039e2</code> and documented after it; compared with <code>main</code> at <code>464cc8d</code>.</p>
 <h2>1. Summary</h2>
 <p><strong>Recommendation: GO WITH CONDITIONS</strong> for this branch. The version on <code>main</code> should not stay live as it is: it has 13 High defects, all fixed here.</p>
-<p>40 defects were found or carried in: 0 Critical, 13 High, 17 Medium, 10 Low. All are fixed. 10 smaller points are open; none is High. The suite passes on a fresh clone with an empty database: 263 of 263 tests. No worker phone or email appeared in any answer before round 2.</p>
+<p>40 defects were found or carried in: 0 Critical, 13 High, 16 Medium, 11 Low. All are fixed. 10 smaller points are open; none is High. The suite passes on a fresh clone with an empty database: 263 of 263 tests. No worker phone or email appeared in any answer before round 2.</p>
 <p>Conditions before or right after release:</p>
 <ol>
 <li>Merge this branch and run <code>sudo deploy/update.sh main</code>. It upgrades the database (module 19.0.1.32.0). Then run <code>sudo deploy/install.sh</code> once, because it writes the web server settings that are part of QA-03. If videos are already on Cloudflare R2, run <code>sudo deploy/move-videos-to-r2.sh</code> too, to update the video worker. Do it soon: the repository is public, so the fixes show what was wrong.</li>
@@ -488,9 +488,9 @@ code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px so
 </tr>
 <tr>
 <td>QA-28</td>
-<td><b class="m">Medium</b></td>
+<td><b class="l">Low</b></td>
 <td>Performance</td>
-<td>App files were sent uncompressed</td>
+<td>The web container sent app files uncompressed</td>
 <td><code>482fce7</code></td>
 <td>NET-01, NET-10</td>
 </tr>
@@ -610,7 +610,7 @@ code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px so
 <td>QA-36</td>
 <td><b class="l">Low</b></td>
 <td>Security</td>
-<td>Pages had no security headers</td>
+<td>The web container sent no security headers</td>
 <td><code>024c13b</code></td>
 <td>NET-10</td>
 </tr>
@@ -800,7 +800,7 @@ code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px so
 <tr>
 <td>QA-28</td>
 <td>Open the jobs page for the first time on slow 3G.</td>
-<td>First jobs screen on slow 3G: 25.5 s, now 8.4 s.</td>
+<td>First jobs screen on slow 3G: 25.5 s locally, now 8.4 s. The live site was not affected: its front server (Caddy) already compressed them, as checked on 2 January.</td>
 <td>Compression was off in nginx.</td>
 <td><code>web/nginx.conf:37</code></td>
 </tr>
@@ -905,7 +905,7 @@ code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px so
 <tr>
 <td>QA-36</td>
 <td>Read the headers of any page.</td>
-<td>Added.</td>
+<td>Added. The live site already sent these headers through Caddy, as checked on 2 January.</td>
 <td>None were set in nginx.</td>
 <td><code>web/nginx.conf:96</code></td>
 </tr>

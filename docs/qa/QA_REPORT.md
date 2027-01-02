@@ -6,7 +6,7 @@
 
 **Recommendation: GO WITH CONDITIONS** for this branch. The version on `main` should not stay live as it is: it has 13 High defects, all fixed here.
 
-40 defects were found or carried in: 0 Critical, 13 High, 17 Medium, 10 Low. All are fixed. 10 smaller points are open; none is High. The suite passes on a fresh clone with an empty database: 263 of 263 tests. No worker phone or email appeared in any answer before round 2.
+40 defects were found or carried in: 0 Critical, 13 High, 16 Medium, 11 Low. All are fixed. 10 smaller points are open; none is High. The suite passes on a fresh clone with an empty database: 263 of 263 tests. No worker phone or email appeared in any answer before round 2.
 
 Conditions before or right after release:
 
@@ -118,7 +118,7 @@ All of these are fixed. Each server defect has a test that was seen failing with
 | QA-22 | Medium | Screens | Pages slid sideways on a 320 px phone | `cce75c1` | SCREENS |
 | QA-23 | Medium | Screens | Account was blank when signed out | `29cc091` | SCREENS |
 | QA-24 | Medium | Screens | A page that does not exist loaded for ever | `a69a546` | SCREENS |
-| QA-28 | Medium | Performance | App files were sent uncompressed | `482fce7` | NET-01, NET-10 |
+| QA-28 | Low | Performance | The web container sent app files uncompressed | `482fce7` | NET-01, NET-10 |
 | QA-29 | Medium | Offline | A page stayed empty after the connection came back | `e2b5d02` | NET-04 |
 | QA-34 | Medium | Video | A Vesume could be published without its file | `f101fc0` | qa_34 |
 | QA-35 | Medium | Privacy | The chat of a confidential job showed the recruiter's name | `5832142` | qa_35 |
@@ -133,7 +133,7 @@ All of these are fixed. Each server defect has a test that was seen failing with
 | QA-27 | Low | Arabic | Two kinds of digits on one screen | `494b7e2` | Checked by hand, no automated test |
 | QA-30 | Low | Screens | The worker home slid sideways in Arabic at 320 px | `0426457` | SCREENS |
 | QA-31 | Low | Moderation | Dismissing a late report left the content hidden | `47b1c9a` | qa_31 |
-| QA-36 | Low | Security | Pages had no security headers | `024c13b` | NET-10 |
+| QA-36 | Low | Security | The web container sent no security headers | `024c13b` | NET-10 |
 | QA-39 | Low | Interviews | Negative or endless interview lengths were saved | `f84229b` | qa_39 |
 
 How to see each one on the old version, the cause and the place. File lines are those before the fix.
@@ -163,7 +163,7 @@ How to see each one on the old version, the cause and the place. File lines are 
 | QA-22 | Open any page at 320 px. | Header and titles fit. | The word mark and role label did not shrink. | `web/src/design.css:448` |
 | QA-23 | Signed out, open /account. | It asks for the sign-in and comes back. | The route had no sign-in check. | `web/src/App.tsx:64` |
 | QA-24 | Open an application or job that was removed. | It says so and offers a way out. | A failed load was treated as still loading. | `web/src/components/ui.tsx:3`, `web/src/i18n.tsx:205` |
-| QA-28 | Open the jobs page for the first time on slow 3G. | First jobs screen on slow 3G: 25.5 s, now 8.4 s. | Compression was off in nginx. | `web/nginx.conf:37` |
+| QA-28 | Open the jobs page for the first time on slow 3G. | First jobs screen on slow 3G: 25.5 s locally, now 8.4 s. The live site was not affected: its front server (Caddy) already compressed them, as checked on 2 January. | Compression was off in nginx. | `web/nginx.conf:37` |
 | QA-29 | Go offline, open a page, go online again. | It loads by itself. | Nothing asked the page to load again. | `web/src/components/Layout.tsx:1`, `web/src/components/ui.tsx:5` |
 | QA-34 | Ask for an upload address, send nothing, call complete and publish. | The server checks that the file arrived. | The server took the app's word. | `models/video.py:165`, `services/storage.py:38` |
 | QA-35 | Apply to a confidential job and get a chat message from the recruiter. | Hidden until round 2. | The message always carried the sender's name. | `controllers/chat.py:76`, `models/message.py:90` |
@@ -178,7 +178,7 @@ How to see each one on the old version, the cause and the place. File lines are 
 | QA-27 | In Arabic, open plans or a job with dates. | One kind. | Dates used the browser's default Arabic digits. | `web/src/components/JobFacts.tsx:6`, `web/src/components/VideoPlayer.tsx:11`, `web/src/components/ui.tsx:129`, `web/src/i18n.tsx:1409` |
 | QA-30 | Open the worker home in Arabic at 320 px with an interview waiting. | The buttons wrap. | The two buttons could not wrap. | `web/src/design.css:198` |
 | QA-31 | Report an item until it is hidden, report it once more, dismiss the last report. | Any report on the item brings it back. | Only the report that caused the hiding was marked. | `models/report.py:113` |
-| QA-36 | Read the headers of any page. | Added. | None were set in nginx. | `web/nginx.conf:96` |
+| QA-36 | Read the headers of any page. | Added. The live site already sent these headers through Caddy, as checked on 2 January. | None were set in nginx. | `web/nginx.conf:96` |
 | QA-39 | Create interview times with a length of -30 or 100000 minutes. | 5 minutes to 8 hours. | The length was not checked. | `controllers/employer.py:488` |
 
 Open:
