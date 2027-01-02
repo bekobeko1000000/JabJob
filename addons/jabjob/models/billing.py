@@ -278,10 +278,11 @@ class JabjobPayment(models.Model):
                 if pay.kind == 'boost' and pay.candidate_id:
                     pay.candidate_id.featured_until = fields.Datetime.now()
             return pay
-        if pay.state == 'paid':
-            return pay  # repeated callback
+        if pay.state in ('paid', 'refunded'):
+            return pay  # repeated callback, also one that arrives after the refund
         success = obj.get('success') is True and not obj.get('pending') and not obj.get('error_occured')
-        amount_ok = int(obj.get('amount_cents') or 0) == int(round(pay.amount * 100))
+        amount_ok = int(obj.get('amount_cents') or 0) == int(round(pay.amount * 100)) and \
+            (obj.get('currency') or pay.currency) == pay.currency
         if success and amount_ok and pay.kind == 'boost':
             cand = pay.candidate_id
             now = fields.Datetime.now()
