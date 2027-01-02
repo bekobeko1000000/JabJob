@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, Briefcase, Layers, ClipboardList, House, LayoutDashboard, MessageCircle, Building2, Search, User,
@@ -8,7 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useAuth, useUnreachable } from '../auth';
 import { useI18n, type Key } from '../i18n';
 import { haptic } from '../theme';
-import { Avatar } from './ui';
+import { Avatar, RefreshContext } from './ui';
 import { Logo, LogoMark, Wordmark } from './Logo';
 import SideTag, { sideOf } from './SideTag';
 
@@ -56,9 +56,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   const inner = pathname !== '/' && pathname !== home && !tabs.some((x) => x.to === pathname);
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav(home));
   const [refreshKey, setRefreshKey] = useState(0);
+  const reloadPage = useCallback(() => setRefreshKey((k) => k + 1), []);
   const pull = usePullToRefresh(!NO_PULL.test(pathname), () => {
     haptic(15);
-    setRefreshKey((k) => k + 1);
+    reloadPage();
   });
 
   // A new screen starts at the top, like in a native app
@@ -147,7 +148,9 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
       <main key={refreshKey}>
-        <div className={'page-anim' + slide} key={pathname}>{children}</div>
+        <RefreshContext.Provider value={reloadPage}>
+          <div className={'page-anim' + slide} key={pathname}>{children}</div>
+        </RefreshContext.Provider>
       </main>
       {tabs.length > 0 && !focus && (
         <nav className="tabbar icon-tabs" aria-label="JabJob">

@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleCheck, CircleAlert, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api';
+import { ApiError, isUnreachable, REACH } from '../api';
 import { useI18n } from '../i18n';
 import { haptic } from '../theme';
 
@@ -10,10 +10,25 @@ export function Skeleton({ h = 14, w = '100%', r = 8, style }: { h?: number; w?:
   return <span className="skeleton" style={{ height: h, width: w, borderRadius: r, ...style }} />;
 }
 
+/** Loads the current page again (Layout provides it). */
+export const RefreshContext = createContext<() => void>(() => window.location.reload());
+
 /** Grey placeholder shaped like a typical page: a title and a few cards. */
 export function PageSkeleton({ cards = 3 }: { cards?: number }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState<ApiError | null>(null);
+  const refresh = useContext(RefreshContext);
+  // Its request got no answer and the connection is back: ask again. Only a page that has nothing
+  // to show yet is still a skeleton, so nothing typed is lost.
+  useEffect(() => {
+    let lost = isUnreachable();
+    const on = () => {
+      if (isUnreachable()) lost = true;
+      else if (lost) refresh();
+    };
+    window.addEventListener(REACH, on);
+    return () => window.removeEventListener(REACH, on);
+  }, [refresh]);
   // The page is still waiting and its request was refused: say so instead of loading for ever.
   // No answer at all (status 0) is the offline bar's job.
   useEffect(() => {
