@@ -115,6 +115,9 @@ class JabjobSubscription(models.Model):
         plan = self.plan_of(employer)
         if not plan:
             return
+        # Count one request at a time per company: several swipes at the same moment would each see the
+        # old number and all pass. The second one waits here, fails, and Odoo runs it again.
+        self.env.cr.execute('UPDATE res_partner SET write_date = write_date WHERE id = %s', [employer.id])
         used = self.usage(employer)
         if what == 'job' and used['jobs'] >= plan.jobs_per_month:
             raise PlanLimit(f'Your {plan.name} plan allows {plan.jobs_per_month} open job(s) every 30 days. '
