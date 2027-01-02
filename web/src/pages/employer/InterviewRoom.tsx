@@ -123,7 +123,7 @@ function QuestionList({ qs, setQs, live, startedAt }: { qs: IQuestion[]; setQs: 
       <div className="row iv-add">
         <input value={draft} placeholder={t('iv_add_question')} onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { setQs([...qs, { text: draft.trim(), source: 'own', area: 'skills' }]); setDraft(''); } }} />
-        <button className="btn soft" disabled={!draft.trim()} onClick={() => { setQs([...qs, { text: draft.trim(), source: 'own', area: 'skills' }]); setDraft(''); }}><Plus size={15} /></button>
+        <button className="btn soft" aria-label={t('iv_add_question')} disabled={!draft.trim()} onClick={() => { setQs([...qs, { text: draft.trim(), source: 'own', area: 'skills' }]); setDraft(''); }}><Plus size={15} /></button>
       </div>
     </div>
   );
