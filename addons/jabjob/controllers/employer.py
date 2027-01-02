@@ -485,9 +485,9 @@ class JabjobEmployerApi(http.Controller):
             if not start or start < fields.Datetime.now():
                 raise ApiError('Each slot needs a start time in the future.')
             Slot.create({'job_id': job.id, 'start': start,
-                         'duration_minutes': int(item.get('duration_minutes') or 30),
+                         'duration_minutes': min(max(int(item.get('duration_minutes') or 30), 5), 480),
                          'mode': item.get('mode') if item.get('mode') in ('in_person', 'video') else 'in_person',
-                         'location': item.get('location') or False})
+                         'location': str(item.get('location') or '')[:500] or False})
         if not had_times and job.jabjob_free_slots():
             job.jabjob_waiting_for_times().jabjob_tell_new_times()
         return {'slots': [s.to_api() for s in job.slot_ids]}
