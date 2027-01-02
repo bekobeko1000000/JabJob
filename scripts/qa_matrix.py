@@ -76,7 +76,26 @@ for path in sorted(logs.glob('*.txt')):
         live.append({'id': path.stem.upper(), 'what': f'scripts/{path.stem}', 'log': path.name, 'seen': text.strip().splitlines()[-2][:160] if text.count('\n') > 1 else '',
                      'status': 'PASS' if code and code.group(1) == '0' else 'FAIL'})
 
-results = {'endpoints': endpoints, 'cases': cases, 'live': live}
+# Screens: the crawler's three parts count as one case
+crawl = [x for x in live if x['id'].startswith(('QA_SCREENS', 'QA_PRESS'))]
+live.append({'id': 'SCREENS', 'what': 'scripts/qa_screens: every screen, two languages, three sizes, every control',
+             'seen': f'{len(crawl)} runs', 'log': '', 'status': 'PASS' if crawl and all(x['status'] == 'PASS' for x in crawl) else 'FAIL'})
+
+# -- workflows -------------------------------------------------------------------------------------
+workflows = []
+for wid, role, prio, what, refs in json.loads((OUT / 'workflows.json').read_text()):
+    found = []
+    for ref in refs:
+        group, _, part = ref.partition(':')
+        got = [c for c in cases if c['id'].rsplit('-', 1)[0] == group and part in c['test']] if part else \
+              [x for x in live if x['id'] == ref]
+        if not got:
+            sys.exit(f'{wid}: nothing called {ref}')
+        found += got
+    workflows.append({'id': wid, 'role': role, 'priority': prio, 'what': what, 'cases': [c['id'] for c in found],
+                      'status': 'PASS' if all(c['status'] == 'PASS' for c in found) else 'FAIL'})
+
+results = {'workflows': workflows, 'endpoints': endpoints, 'cases': cases, 'live': live}
 (OUT / 'evidence').mkdir(parents=True, exist_ok=True)
 (OUT / 'evidence/results.json').write_text(json.dumps(results, indent=1))
 
@@ -84,10 +103,16 @@ by_rule = defaultdict(list)
 for c in cases:
     for r in c['endpoints']:
         by_rule[r].append(c['id'])
-lines = ['# Traceability: endpoint to test case', '',
+lines = ['# Traceability', '',
          'Made by `scripts/qa_matrix.py` from the code and the logs of the last run. "Answers seen" are the HTTP',
          'statuses in those logs. Every endpoint is also called by the access cases QA-ACCESS-01 to 13 (signed out,',
          'expired session, wrong side, other company, viewer, missing header, 11 kinds of broken input).', '']
+lines += ['## Workflows', '', '| ID | Role | Priority | Workflow | Cases | Result |', '|---|---|---|---|---|---|']
+lines += [f"| {w['id']} | {w['role']} | {w['priority']} | {w['what']} | {', '.join(w['cases'])} | {w['status']} |" for w in workflows]
+lines += ['', '## Screens', '', 'Every route in `web/src/App.tsx`, opened by `scripts/qa_screens.js` in English and Arabic at 320, 360 and',
+          '1280 pixels, with every control pressed at 360 pixels (case SCREENS).', '', '| Route | Case |', '|---|---|']
+lines += [f'| `{r}` | SCREENS |' for r in re.findall(r'<Route path="([^"]+)"', (ROOT / 'web/src/App.tsx').read_text())]
+lines += ['', '# Endpoints', '']
 for mod in sorted({e['module'] for e in endpoints}):
     lines += [f'## {mod}', '', '| Endpoint | Method | Sign-in | Cases | Answers seen |', '|---|---|---|---|---|']
     for e in [x for x in endpoints if x['module'] == mod]:
@@ -105,4 +130,5 @@ ok = [e for e in endpoints if any(s < 400 for s in e['seen'])]
 print(len(endpoints), 'endpoints;', sum(bool(e['seen']) for e in endpoints), 'called;', len(ok), 'answered with success')
 print('never succeeded:', [e['rule'] for e in endpoints if e not in ok])
 print(len(cases), 'cases:', {s: sum(c['status'] == s for c in cases) for s in ('PASS', 'FAIL', 'NOT RUN')})
+print(len(workflows), 'workflows:', {s: sum(w['status'] == s for w in workflows) for s in ('PASS', 'FAIL')})
 print(len(live), 'live checks:', {s: sum(c['status'] == s for c in live) for s in ('PASS', 'FAIL')})

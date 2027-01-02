@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const BASE = process.env.BASE_URL || 'http://localhost:8080';
 const OUT = process.env.OUT || '/tmp/qa-screens';
+const ONCE = '.match-screen .ghost, .deck-help .btn.primary';
 const CLICK = process.env.CLICK === '1';
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 if (!/localhost|127\.0\.0\.1/.test(BASE)) throw new Error('local stacks only');
@@ -141,11 +142,13 @@ const PROBE = () => {
       page.on('pageerror', (e) => note('page error', where, e.message.slice(0, 200)));
       page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_BLOCKED|net::/.test(m.text()) && note('console error', where, m.text().slice(0, 250)));
       page.on('response', (r) => r.status() >= 500 && note('server error', where, `${r.status()} ${new URL(r.url()).pathname}`));
-      page.on('dialog', (d) => d.dismiss().catch(() => {}));
+      page.on('dialog', (d) => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {})); // leave the interview room when it asks
       for (const path of screens[who].filter(Boolean)) {
         if (ONLY && !ONLY.test(path)) continue;
         where = `${who} ${lang} ${label} ${path}`;
-        const open = async () => { await page.goto(BASE + path, { waitUntil: 'domcontentloaded' }); await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(250); };
+        const open = async () => { await page.goto(BASE + path, { waitUntil: 'domcontentloaded' }); await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(250);
+          // The one-time match and deck help screens cover the page until they are closed
+          if (CLICK) for (let k = 0; k < 5 && await page.locator(ONCE).count(); k++) { await page.locator(ONCE).first().click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(200); } };
         try { await open(); } catch (e) { note('did not open', where, e.message.slice(0, 120)); continue; }
         counts.screens++;
         const p = await page.evaluate(PROBE);
@@ -168,7 +171,12 @@ const PROBE = () => {
             const href = await el.getAttribute('href', { timeout: 500 }).catch(() => null);
             if (href && /^(https?:|mailto:|tel:)/.test(href)) { counts.controls++; continue; }
             where = `${who} ${lang} ${path} -> [${name || href || i}]`;
-            try { await el.click({ timeout: 1500 }); } catch { if (await el.isVisible().catch(() => false) && await el.isEnabled().catch(() => false)) note('could not press', where, ''); }
+            try { await el.click({ timeout: 1500 }); } catch {
+              // Under the next card of a deck is fine; anything else is a finding
+              const over = await el.evaluate((e) => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return e.closest('.swipe-card.under') ? 'card below' : !t ? 'off screen' : t.closest('[role=dialog],[aria-modal]') ? 'pop-up' : String(t.className.baseVal ?? t.className) || t.tagName; }, null, { timeout: 500 }).catch(() => 'gone');
+              if (!['card below', 'gone'].includes(over) && await el.isEnabled().catch(() => false)) note('could not press', where, over);
+            }
             counts.controls++;
             await page.waitForTimeout(150);
             const after = await page.evaluate(() => ({ text: document.body.innerText.trim().length, xss: !!window.__xss, bad: (document.body.innerText.match(/\bundefined\b|\bNaN\b|Invalid Date|\[object/) || [''])[0] })).catch(() => null);

@@ -52,6 +52,14 @@ const SLOW3G = { offline: false, latency: 400, downloadThroughput: 50 * 1024, up
       await page.waitForSelector('.job-item', { timeout: 60000 }).catch(() => {});
       check('NET-02', 'and within 6 s on the next visit', Date.now() - t2 < 6000, `${((Date.now() - t2) / 1000).toFixed(1)} s`);
     })(),
+    (async () => { // NET-10 what the browser is told to do with our pages and files
+      const c = await browser.newContext();
+      const h = (await c.request.get(BASE + '/')).headers();
+      const js = (await (await c.request.get(BASE + '/')).text()).match(/\/assets\/[^"]+\.js/)[0];
+      const a = (await c.request.get(BASE + js, { headers: { 'Accept-Encoding': 'gzip' } })).headers();
+      check('NET-10', 'no framing, no sniffing, compressed files', h['x-frame-options'] === 'SAMEORIGIN' && h['x-content-type-options'] === 'nosniff'
+        && a['content-encoding'] === 'gzip' && /immutable/.test(a['cache-control']), `${h['x-frame-options']} ${a['content-encoding']}`);
+    })(),
     (async () => { // NET-03, 04 offline on a page, then back
       const { c, page } = await person(1);
       await page.goto(BASE + '/me');
