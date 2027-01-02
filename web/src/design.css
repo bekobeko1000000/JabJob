@@ -195,7 +195,7 @@ select {
 .next-job { font-size: var(--fs-small); opacity: .85; }
 .next-play { inset-inline-start: 16px; top: 16px; font-weight: 600; }
 .next-initials { inset: 0 0 34% 0; font-size: 6rem; opacity: .9; }
-.next-cta { position: absolute; z-index: 4; inset-inline: 16px; bottom: 16px; display: flex; gap: 8px; }
+.next-cta { position: absolute; z-index: 4; inset-inline: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .next-cta .btn { flex: 1; min-height: 52px; border: 0; font-size: 1rem; border-radius: 16px; }
 .next-cta .btn.glass { flex: none; background: rgba(255, 255, 255, .16); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .story-row { margin: 0 calc(var(--page) * -1); padding: 2px var(--page) 4px; gap: 14px; }
