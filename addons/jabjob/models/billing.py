@@ -104,12 +104,13 @@ class JabjobSubscription(models.Model):
             ('employer_id', '=', employer.id), ('jabjob_published_date', '>=', since)])
         unlocks = self.env['jabjob.swipe'].sudo().search_count([
             ('job_id.employer_id', '=', employer.id), ('direction', '=', 'right'), ('undone', '=', False),
-            ('created_applicant', '=', True), ('create_date', '>=', since)])
+            ('created_applicant', '=', True), ('used_bonus', '=', False), ('create_date', '>=', since)])
         return {'jobs': jobs, 'unlocks': unlocks}
 
     @api.model
     def check_quota(self, employer, what):
-        """Raise PlanLimit if ``employer`` cannot open one more job / shortlist one more candidate."""
+        """Raise PlanLimit if ``employer`` cannot open one more job / shortlist one more candidate.
+        Returns 'bonus' when an extra shortlist (models/viral.py) was used instead of the plan."""
         if not billing_enforced() or not employer:
             return
         plan = self.plan_of(employer)

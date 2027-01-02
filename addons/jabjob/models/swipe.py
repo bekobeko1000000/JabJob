@@ -22,6 +22,7 @@ class JabjobSwipe(models.Model):
     prev_active = fields.Boolean()
     created_applicant = fields.Boolean()
     undone = fields.Boolean()
+    used_bonus = fields.Boolean('Paid with an extra shortlist', help='Earned with a referral: not counted in the plan.')
 
     @api.model
     def do_swipe(self, job, candidate, direction, user):
@@ -43,7 +44,7 @@ class JabjobSwipe(models.Model):
         elif direction == 'right':
             if not applicant:
                 # Shortlisting someone who did not apply uses one of the plan's shortlists
-                self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock')
+                vals['used_bonus'] = self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock') == 'bonus'
                 applicant = self.env['jabjob.candidate'].create_application(
                     candidate, job, origin='search', stage_key='shortlisted')
                 vals.update(applicant_id=applicant.id, created_applicant=True)
@@ -71,6 +72,8 @@ class JabjobSwipe(models.Model):
             swipe.invite_id.filtered(lambda i: i.state == 'open').unlink()
         if swipe.created_applicant and app:
             app.unlink()
+            if swipe.used_bonus:
+                job.employer_id.sudo().jabjob_bonus_unlocks += 1
         elif app:
             app.write({
                 'stage_id': swipe.prev_stage_id.id or app.stage_id.id,

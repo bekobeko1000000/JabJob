@@ -223,7 +223,7 @@ class SubscriptionBonus(models.Model):
             org = employer.commercial_partner_id if employer else employer
             if what == 'unlock' and org and org.jabjob_bonus_unlocks > 0:
                 org.sudo().jabjob_bonus_unlocks -= 1
-                return None
+                return 'bonus'
             raise
 
     @api.model
