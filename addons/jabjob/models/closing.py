@@ -113,7 +113,7 @@ class JabjobVesumeView(models.Model):
                 and not row.job_id.confidential else None,
             }
             if row.job_id.confidential:
-                item.update(name=None, photo_url=None, slug=None)
+                item.update(employer_id=None, name=None, verified=False, photo_url=None, slug=None)
             index[org.id] = item
             out.append(item)
         return out
