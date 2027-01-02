@@ -11,6 +11,7 @@
                         <group string="Job card">
                             <field name="is_jabjob" invisible="1"/>
                             <field name="jabjob_state"/>
+                            <field name="jabjob_moderated"/>
                             <field name="employer_id"/>
                             <field name="employer_user_id"/>
                             <field name="jabjob_role_id"/>

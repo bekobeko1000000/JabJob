@@ -86,7 +86,7 @@ class JabjobReport(models.Model):
                 r.video_id.state = 'hidden'
                 open_reports.auto_hidden = True
             elif r.job_id and r.job_id.jabjob_state == 'published':
-                r.job_id.jabjob_state = 'closed'
+                r.job_id.write({'jabjob_state': 'closed', 'jabjob_moderated': True})
                 open_reports.auto_hidden = True
 
     def _siblings(self):
@@ -103,8 +103,8 @@ class JabjobReport(models.Model):
                 self.env['jabjob.notification'].notify(
                     r.video_id.candidate_id.partner_id, 'video_hidden',
                     texts.text('video_hidden', texts.lang_of(r.video_id.candidate_id.partner_id)))
-            if r.job_id and r.job_id.jabjob_state != 'closed':
-                r.job_id.jabjob_state = 'closed'
+            if r.job_id:
+                r.job_id.write({'jabjob_state': 'closed', 'jabjob_moderated': True})
         self._siblings().write({'state': 'hidden', 'reviewed_by': self.env.uid,
                                 'reviewed_date': fields.Datetime.now()})
 
@@ -114,7 +114,7 @@ class JabjobReport(models.Model):
             if r.auto_hidden and r.video_id.state == 'hidden':
                 r.video_id.state = 'published'
             if r.auto_hidden and r.job_id.jabjob_state == 'closed':
-                r.job_id.jabjob_state = 'published'
+                r.job_id.write({'jabjob_state': 'published', 'jabjob_moderated': False})
         self._siblings().write({'state': 'dismissed', 'reviewed_by': self.env.uid,
                                 'reviewed_date': fields.Datetime.now()})
 
