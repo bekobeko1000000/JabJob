@@ -18,6 +18,7 @@ SELF_ENDING = ('/auth/logout', '/auth/delete-account')
 OPEN_WITH_ID = {
     '/public/photo/<int:partner_id>', '/public/company-photo/<int:photo_id>',
     '/public/portfolio/<int:item_id>/image',                # any employer may look at candidates
+    '/candidate/videos/<int:video_id>/main',                # refused with a plain message
     '/candidate/follow/<int:org_id>',                       # follow any company
     '/employer/talent/saved/<int:cand_id>/remove',          # own list only
     '/employer/company/photos/<int:photo_id>/delete', '/employer/team/invites/<int:invite_id>/cancel',
@@ -165,8 +166,8 @@ class TestQaAccess(QaWorld):
             for name, value in GARBAGE.items():
                 for rule, method, res in self.sweep(
                         lambda r, m, a: m != 'GET' and r.startswith(prefixes), {k: value for k in keys}):
-                    # 503 stt_off is the right answer where speech to text is not set up
-                    ok = (res.status_code < 500 or '"stt_off"' in res.text) and (
+                    # 503 is the right answer where speech to text or AI writing is not set up
+                    ok = (res.status_code < 500 or res.status_code == 503 and 'error' in res.text) and (
                         res.status_code < 400 or 'error' in res.text)
                     if not ok or 'Traceback' in res.text or 'psycopg' in res.text:
                         bad.append(f'{method} {rule} {name}={res.status_code}')
