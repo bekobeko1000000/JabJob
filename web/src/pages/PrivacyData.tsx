@@ -103,7 +103,7 @@ export default function PrivacyData() {
 
       <div className="card danger-zone">
         <h3><Trash2 size={18} /> {t('delete_account')}</h3>
-        <p className="muted small">{t('delete_account_info')}</p>
+        <p className="muted small">{t(me?.role === 'employer' ? 'delete_account_info_emp' : 'delete_account_info')}</p>
         <Link className="btn danger" to="/account#delete">{t('delete_account')}</Link>
       </div>
 
