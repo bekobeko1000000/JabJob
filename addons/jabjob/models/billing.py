@@ -132,7 +132,11 @@ class JabjobSubscription(models.Model):
         """Add ``months`` of ``plan``. Same plan: starts when the current one ends; another plan: starts now."""
         now = fields.Datetime.now()
         current = self.current(employer)
-        start = current.date_end if current and current.plan_id == plan else now
+        start = now
+        if current and current.plan_id == plan:
+            # after the last renewal already paid for, or two of them would cover the same month
+            start = max(self.sudo().search([('employer_id', '=', employer.id), ('plan_id', '=', plan.id),
+                                            ('date_end', '>', now)]).mapped('date_end'))
         if current and current.plan_id != plan:
             current.date_end = now  # switching plans: the new one takes over now
         return self.sudo().create({
