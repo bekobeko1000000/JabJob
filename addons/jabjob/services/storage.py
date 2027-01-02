@@ -36,6 +36,7 @@ import datetime
 import hashlib
 import hmac
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -152,6 +153,20 @@ def fetch(env, key, max_bytes=50 * 1024 * 1024):
                       cfg['access_key'], cfg['secret_key'], 300)
     with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 - our own storage endpoint
         return resp.read(max_bytes)
+
+
+def size_of(env, key):
+    """Size in bytes of a stored file, 0 when there is none."""
+    cfg = _config(env, public=False)
+    url = presign_url('HEAD', cfg['endpoint'], cfg['bucket'], key, cfg['region'],
+                      cfg['access_key'], cfg['secret_key'], 300)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method='HEAD'), timeout=15) as resp:  # noqa: S310
+            return int(resp.headers.get('Content-Length') or 0)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return 0
+        raise
 
 
 def delete(env, key):

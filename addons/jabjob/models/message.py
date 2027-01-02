@@ -25,7 +25,8 @@ class JabjobMessage(models.Model):
     side = fields.Selection([('employer', 'Employer'), ('candidate', 'Candidate')], required=True)
     author_id = fields.Many2one('res.users', ondelete='set null')
     body = fields.Text(required=True)
-    read = fields.Boolean(index=True, help='Read by the other side.')
+    # not "read": that would replace the ORM's own read() and no back-office list could open
+    is_read = fields.Boolean(index=True, help='Read by the other side.')
 
     @api.model
     def can_chat(self, applicant):
@@ -87,9 +88,14 @@ class JabjobMessage(models.Model):
                 Push.notify_partner(user.partner_id, 'chat', texts.text('chat', lang, name=app.partner_name, text=preview),
                                     title=texts.text('ttl_chat', lang), path=link)
 
-    def to_api(self):
-        return [{'id': m.id, 'side': m.side, 'author': m.author_id.name or '', 'body': m.body,
-                 'date': fields.Datetime.to_string(m.create_date), 'read': m.read} for m in self]
+    def to_api(self, reader=None):
+        """``reader`` is the side that reads: a candidate doesn't see who writes for a confidential job."""
+        def author(m):
+            if reader == 'candidate' and m.side == 'employer' and m.applicant_id.jabjob_employer_hidden():
+                return m.applicant_id.jabjob_employer_name()
+            return m.author_id.name or ''
+        return [{'id': m.id, 'side': m.side, 'author': author(m), 'body': m.body,
+                 'date': fields.Datetime.to_string(m.create_date), 'read': m.is_read} for m in self]
 
     @api.model
     def unread_for(self, user, role):
@@ -101,4 +107,4 @@ class JabjobMessage(models.Model):
             domain = [('side', '=', 'candidate'), ('job_id.employer_id', '=', org.id)]
         else:
             return 0
-        return self.sudo().search_count(domain + [('read', '=', False)])
+        return self.sudo().search_count(domain + [('is_read', '=', False)])

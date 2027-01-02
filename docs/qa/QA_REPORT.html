@@ -1,0 +1,1395 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JabJob QA report</title><style>:root{--b:#f8f5ee;--c:#fff;--t:#17202b;--g:#5d6672;--l:#e2dccf}@media(prefers-color-scheme:dark){:root{--b:#12171e;--c:#1b222c;--t:#edeae3;--g:#a3abb6;--l:#313b48}}
+body{margin:0;background:var(--b);color:var(--t);font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 20px 80px}h1{font-size:34px;margin:0 0 4px}h2{margin:44px 0 12px;padding-top:18px;border-top:2px solid #d6272c}
+.t{overflow-x:auto;background:var(--c);border:1px solid var(--l);border-radius:12px;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--l);min-width:60px}th{color:var(--g)}tr:last-child td{border:0}
+code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:16px;overflow:auto}a{color:#d6272c}b.h{color:#d6272c}b.m{color:#b06a00}b.l{color:var(--g)}b.p{color:#16834a}</style></head><body><main><h1>JabJob QA report</h1>
+<p>2 January 2027. Branch <code>qa/full-regression</code>, tested at commit <code>2f039e2</code> and documented after it; compared with <code>main</code> at <code>464cc8d</code>.</p>
+<h2>1. Summary</h2>
+<p><strong>Recommendation: GO WITH CONDITIONS</strong> for this branch. The version on <code>main</code> should not stay live as it is: it has 13 High defects, all fixed here.</p>
+<p>40 defects were found or carried in: 0 Critical, 13 High, 16 Medium, 11 Low. All are fixed. 10 smaller points are open; none is High. The suite passes on a fresh clone with an empty database: 263 of 263 tests. No worker phone or email appeared in any answer before round 2.</p>
+<p>Conditions before or right after release:</p>
+<ol>
+<li>Merge this branch and run <code>sudo deploy/update.sh main</code>. It upgrades the database (module 19.0.1.32.0). Then run <code>sudo deploy/install.sh</code> once, because it writes the web server settings that are part of QA-03. If videos are already on Cloudflare R2, run <code>sudo deploy/move-videos-to-r2.sh</code> too, to update the video worker. Do it soon: the repository is public, so the fixes show what was wrong.</li>
+<li>Make one live Paymob payment and refund it.</li>
+<li>Try recording, upload and playback on a real iPhone and a cheap Android phone.</li>
+<li>Have a native speaker read the new Arabic error messages.</li>
+</ol>
+<h2>2. Scope, environment and assumptions</h2>
+<p>Tested on a local copy only: Docker, Odoo 19, Postgres 16, SeaweedFS for videos, Chromium in phone and desktop sizes, a local mail catcher. All accounts and data were made for the test. Production was not touched.</p>
+<p>Assumptions:</p>
+<ul>
+<li>The brief says pay per unlock. The code sells monthly plans with a number of unlocks, so that was tested. Limits apply only with <code>JABJOB_BILLING=1</code>. There is no credit wallet.</li>
+<li>The phone number is the paid contact. By design it appears at round 2, offer or hire. People who applied themselves do not use an unlock.</li>
+<li>"Admin" is the Odoo back office. "Pause a job" is close and reopen. "Invoice" is the emailed receipt. These, and a separate audit log, do not exist as features: a report keeps who reviewed it and when.</li>
+<li>Languages are English and Arabic; there are no others.</li>
+<li>Pull request 53 (account deletion) was still open, so its fix is merged into this branch.</li>
+</ul>
+<h2>3. Coverage</h2>
+<div class="t"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Tested</th>
+<th>Total</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modules</td>
+<td>17</td>
+<td>17</td>
+<td>100%, phone shells only as web pages</td>
+</tr>
+<tr>
+<td>Endpoints called</td>
+<td>184</td>
+<td>184</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Endpoints that answered with success</td>
+<td>183</td>
+<td>184</td>
+<td>99%</td>
+</tr>
+<tr>
+<td>Screens opened (2 languages, 3 sizes, 516 views)</td>
+<td>46</td>
+<td>46</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Workflows with every case passed</td>
+<td>51</td>
+<td>51</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Scheduled jobs run</td>
+<td>13</td>
+<td>13</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Controls pressed</td>
+<td>1841</td>
+<td></td>
+<td>English and Arabic, at 360 px</td>
+</tr>
+</tbody>
+</table></div>
+<p>Endpoints without a success answer: <code>/auth/role</code>. <code>/auth/role</code> always refuses by design.</p>
+<p>Controls: 899 pressed in Arabic and 942 in English. The first 45 controls of each screen were pressed; the page had to open, show text and give no script or server error after each. Sign out and delete were left to the journeys. A swipe was tried in the journeys only.</p>
+<p>Not tested, and why:</p>
+<ul>
+<li>Live Paymob, WhatsApp, SMS, push, Claude and speech to text: real messages and payments were a hard stop, and there are no sandbox keys here. Their requests were checked against stand-ins.</li>
+<li>Real phones, the App Store and Play builds, Safari and TalkBack or VoiceOver: none here. Chromium only imitates a phone.</li>
+<li>R2 and the Cloudflare worker, and the production server settings: not reachable from here.</li>
+<li>Load with many users at once, and a penetration test by someone else.</li>
+<li>Recovery from a backup.</li>
+</ul>
+<h2>4. Results by module</h2>
+<div class="t"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Passed</th>
+<th>Failed</th>
+<th>Not run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ANALYTICS</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>API</td>
+<td>14</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>BILLING</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>CATALOG-MESSAGING</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>CLOSING</td>
+<td>11</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>CV-INVITE</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>DESCRIPTION</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>FLOW</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>FULLAPP</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>INTERVIEW</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>JOB-CHAT</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>JOB-SLIDES</td>
+<td>9</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>MEDIA</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>PRIVACY</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>PUSH</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>QA-ACCESS</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>QA-BACKOFFICE</td>
+<td>16</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>QA-HAPPY</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>QA-PAYWALL</td>
+<td>12</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>QA-REGRESSION</td>
+<td>19</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>REPORT</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>RICHER</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>SCREENING</td>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>SCRIPT-VOICE</td>
+<td>9</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>SESSIONS</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>STORAGE</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>TINDER</td>
+<td>4</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>TITLES</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>VIRAL</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>WORKFLOW</td>
+<td>14</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Browser, network and race checks</td>
+<td>38</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Blocked: 7 live integrations (Paymob, WhatsApp, SMS, push, Claude, speech to text, R2).</p>
+<h2>5. Defect register</h2>
+<p>All of these are fixed. Each server defect has a test that was seen failing without the fix and passing with it. The screen and network defects were seen in the browser before and were gone after.</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Severity</th>
+<th>Module</th>
+<th>Defect</th>
+<th>Commit</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-53</td>
+<td><b class="h">High</b></td>
+<td>Accounts</td>
+<td>People could not find how to delete their account</td>
+<td><code>c5dd8e8</code></td>
+<td>API delete_employer_account</td>
+</tr>
+<tr>
+<td>QA-01</td>
+<td><b class="h">High</b></td>
+<td>Moderation</td>
+<td>A hidden video could be made public again by its owner</td>
+<td><code>c07c64b</code></td>
+<td>qa_01</td>
+</tr>
+<tr>
+<td>QA-02</td>
+<td><b class="h">High</b></td>
+<td>Moderation</td>
+<td>A job taken down by moderation could be reopened by the employer</td>
+<td><code>2aff988</code></td>
+<td>qa_02</td>
+</tr>
+<tr>
+<td>QA-03</td>
+<td><b class="h">High</b></td>
+<td>Security</td>
+<td>Uploads accepted any file type</td>
+<td><code>47a7ef6</code></td>
+<td>qa_03, qa_03b</td>
+</tr>
+<tr>
+<td>QA-04</td>
+<td><b class="h">High</b></td>
+<td>Paywall</td>
+<td>Plan limits could be passed with simultaneous requests</td>
+<td><code>9aff686</code></td>
+<td>RACE-02</td>
+</tr>
+<tr>
+<td>QA-06</td>
+<td><b class="h">High</b></td>
+<td>Payments</td>
+<td>A repeated payment message after a refund gave the plan back; currency was not checked</td>
+<td><code>caac83c</code></td>
+<td>qa_06, qa_06b</td>
+</tr>
+<tr>
+<td>QA-07</td>
+<td><b class="h">High</b></td>
+<td>Payments</td>
+<td>Paying twice in advance gave overlapping months</td>
+<td><code>e461595</code></td>
+<td>qa_07</td>
+</tr>
+<tr>
+<td>QA-09</td>
+<td><b class="h">High</b></td>
+<td>Accounts</td>
+<td>An email could be confirmed with a code sent for something else</td>
+<td><code>f00a398</code></td>
+<td>qa_09</td>
+</tr>
+<tr>
+<td>QA-13</td>
+<td><b class="h">High</b></td>
+<td>Privacy</td>
+<td>Deleting a worker account left personal data behind</td>
+<td><code>f68ba77</code></td>
+<td>qa_13</td>
+</tr>
+<tr>
+<td>QA-14</td>
+<td><b class="h">High</b></td>
+<td>Privacy</td>
+<td>Photos of workers were open to anyone with a number in the link</td>
+<td><code>5a2f21c</code></td>
+<td>qa_14</td>
+</tr>
+<tr>
+<td>QA-16</td>
+<td><b class="h">High</b></td>
+<td>Paywall</td>
+<td>Undo gave the unlock back after the phone number was shown</td>
+<td><code>fd745c1</code></td>
+<td>qa_16</td>
+</tr>
+<tr>
+<td>QA-32</td>
+<td><b class="h">High</b></td>
+<td>Moderation</td>
+<td>Blocking an account left its other videos and jobs online</td>
+<td><code>3e524cb</code></td>
+<td>qa_32</td>
+</tr>
+<tr>
+<td>QA-33</td>
+<td><b class="h">High</b></td>
+<td>Verification</td>
+<td>A verified company could rename itself and keep the tick</td>
+<td><code>cec43a8</code></td>
+<td>qa_33</td>
+</tr>
+<tr>
+<td>QA-05</td>
+<td><b class="m">Medium</b></td>
+<td>Paywall</td>
+<td>Bonus unlocks were not returned on undo</td>
+<td><code>6690f57</code></td>
+<td>qa_05</td>
+</tr>
+<tr>
+<td>QA-08</td>
+<td><b class="m">Medium</b></td>
+<td>API</td>
+<td>Broken values caused server errors</td>
+<td><code>411163d</code></td>
+<td>QA-ACCESS broken_input</td>
+</tr>
+<tr>
+<td>QA-10</td>
+<td><b class="m">Medium</b></td>
+<td>Privacy</td>
+<td>Confidential jobs gave the company away in some lists</td>
+<td><code>bf5ce7c</code></td>
+<td>qa_10</td>
+</tr>
+<tr>
+<td>QA-11</td>
+<td><b class="m">Medium</b></td>
+<td>Security</td>
+<td>Text typed by a worker could run as a formula in the Excel export</td>
+<td><code>80f7fc7</code></td>
+<td>qa_11</td>
+</tr>
+<tr>
+<td>QA-12</td>
+<td><b class="m">Medium</b></td>
+<td>Security</td>
+<td>The Odoo connector could be pointed at internal addresses</td>
+<td><code>52cfd82</code></td>
+<td>qa_12</td>
+</tr>
+<tr>
+<td>QA-15</td>
+<td><b class="m">Medium</b></td>
+<td>Paywall</td>
+<td>Talent search at the plan limit showed an error instead of the plans screen</td>
+<td><code>e65fb76</code></td>
+<td>qa_15</td>
+</tr>
+<tr>
+<td>QA-17</td>
+<td><b class="m">Medium</b></td>
+<td>Paywall</td>
+<td>People who can no longer be hired were shown and charged for</td>
+<td><code>a6325b6</code></td>
+<td>qa_17</td>
+</tr>
+<tr>
+<td>QA-22</td>
+<td><b class="m">Medium</b></td>
+<td>Screens</td>
+<td>Pages slid sideways on a 320 px phone</td>
+<td><code>cce75c1</code></td>
+<td>SCREENS</td>
+</tr>
+<tr>
+<td>QA-23</td>
+<td><b class="m">Medium</b></td>
+<td>Screens</td>
+<td>Account was blank when signed out</td>
+<td><code>29cc091</code></td>
+<td>SCREENS</td>
+</tr>
+<tr>
+<td>QA-24</td>
+<td><b class="m">Medium</b></td>
+<td>Screens</td>
+<td>A page that does not exist loaded for ever</td>
+<td><code>a69a546</code></td>
+<td>SCREENS</td>
+</tr>
+<tr>
+<td>QA-28</td>
+<td><b class="l">Low</b></td>
+<td>Performance</td>
+<td>The web container sent app files uncompressed</td>
+<td><code>482fce7</code></td>
+<td>NET-01, NET-10</td>
+</tr>
+<tr>
+<td>QA-29</td>
+<td><b class="m">Medium</b></td>
+<td>Offline</td>
+<td>A page stayed empty after the connection came back</td>
+<td><code>e2b5d02</code></td>
+<td>NET-04</td>
+</tr>
+<tr>
+<td>QA-34</td>
+<td><b class="m">Medium</b></td>
+<td>Video</td>
+<td>A Vesume could be published without its file</td>
+<td><code>f101fc0</code></td>
+<td>qa_34</td>
+</tr>
+<tr>
+<td>QA-35</td>
+<td><b class="m">Medium</b></td>
+<td>Privacy</td>
+<td>The chat of a confidential job showed the recruiter's name</td>
+<td><code>5832142</code></td>
+<td>qa_35</td>
+</tr>
+<tr>
+<td>QA-37</td>
+<td><b class="m">Medium</b></td>
+<td>Back office</td>
+<td>Staff could not open the WhatsApp/SMS outbox, chat or notification lists</td>
+<td><code>dec911c</code></td>
+<td>qa_37</td>
+</tr>
+<tr>
+<td>QA-38</td>
+<td><b class="m">Medium</b></td>
+<td>Arabic</td>
+<td>166 of 189 server messages were English in the Arabic app</td>
+<td><code>d4a7fef</code></td>
+<td>qa_messages.py</td>
+</tr>
+<tr>
+<td>QA-40</td>
+<td><b class="m">Medium</b></td>
+<td>Abuse</td>
+<td>No limit on team invitations sent by WhatsApp</td>
+<td><code>5313d90</code></td>
+<td>qa_40</td>
+</tr>
+<tr>
+<td>QA-18</td>
+<td><b class="l">Low</b></td>
+<td>Plans</td>
+<td>The number of people in a plan was not enforced</td>
+<td><code>59e895a</code></td>
+<td>qa_18</td>
+</tr>
+<tr>
+<td>QA-19</td>
+<td><b class="l">Low</b></td>
+<td>API</td>
+<td>The same label twice caused a server error</td>
+<td><code>411163d</code></td>
+<td>qa_19</td>
+</tr>
+<tr>
+<td>QA-21</td>
+<td><b class="l">Low</b></td>
+<td>Paywall</td>
+<td>A double tap on a decision gave an error</td>
+<td><code>031ccee</code></td>
+<td>qa_21, RACE-01</td>
+</tr>
+<tr>
+<td>QA-25</td>
+<td><b class="l">Low</b></td>
+<td>Screens</td>
+<td>Copy did nothing without clipboard access</td>
+<td><code>e9f5b71</code></td>
+<td>Checked by hand, no automated test</td>
+</tr>
+<tr>
+<td>QA-26</td>
+<td><b class="l">Low</b></td>
+<td>Accessibility</td>
+<td>Two controls had no name for screen readers</td>
+<td><code>deffdab</code></td>
+<td>SCREENS</td>
+</tr>
+<tr>
+<td>QA-27</td>
+<td><b class="l">Low</b></td>
+<td>Arabic</td>
+<td>Two kinds of digits on one screen</td>
+<td><code>494b7e2</code></td>
+<td>Checked by hand, no automated test</td>
+</tr>
+<tr>
+<td>QA-30</td>
+<td><b class="l">Low</b></td>
+<td>Screens</td>
+<td>The worker home slid sideways in Arabic at 320 px</td>
+<td><code>0426457</code></td>
+<td>SCREENS</td>
+</tr>
+<tr>
+<td>QA-31</td>
+<td><b class="l">Low</b></td>
+<td>Moderation</td>
+<td>Dismissing a late report left the content hidden</td>
+<td><code>47b1c9a</code></td>
+<td>qa_31</td>
+</tr>
+<tr>
+<td>QA-36</td>
+<td><b class="l">Low</b></td>
+<td>Security</td>
+<td>The web container sent no security headers</td>
+<td><code>024c13b</code></td>
+<td>NET-10</td>
+</tr>
+<tr>
+<td>QA-39</td>
+<td><b class="l">Low</b></td>
+<td>Interviews</td>
+<td>Negative or endless interview lengths were saved</td>
+<td><code>f84229b</code></td>
+<td>qa_39</td>
+</tr>
+</tbody>
+</table></div>
+<p>How to see each one on the old version, the cause and the place. File lines are those before the fix.</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Steps</th>
+<th>Seen and expected</th>
+<th>Cause</th>
+<th>File and line before the fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR-53</td>
+<td>Sign in as an employer, open Privacy, choose Delete account.</td>
+<td>Deleting looked impossible; now the page opens on two clear buttons. Already known and open as pull request 53; included here.</td>
+<td>The page opened with nothing to delete in sight, and the last button needed the English word DELETE.</td>
+<td><code>controllers/auth.py:187</code>, <code>models/res_users.py:75</code>, <code>web/src/i18n.tsx:260</code>, <code>web/src/pages/Account.tsx:1</code></td>
+</tr>
+<tr>
+<td>QA-01</td>
+<td>As a worker, take a video that moderation has hidden. Call complete, then publish.</td>
+<td>Completing the upload again set it back; it must stay hidden.</td>
+<td>Completing an upload set the state without looking at the hidden state.</td>
+<td><code>models/video.py:159</code></td>
+</tr>
+<tr>
+<td>QA-02</td>
+<td>Report a job until it is hidden. As the employer, press Open again.</td>
+<td>Publish worked; it must be refused.</td>
+<td>Hiding only closed the job, and nothing remembered that moderation did it.</td>
+<td><code>models/hr_job.py:14</code>, <code>models/report.py:89</code></td>
+</tr>
+<tr>
+<td>QA-03</td>
+<td>Ask for an upload address with a web page type, or send an SVG with a script as a photo. Open the file.</td>
+<td>A file that is not a video or picture could be served from the app address. Only real videos and pictures pass now, and storage answers cannot run as pages.</td>
+<td>The sender's file type was trusted and stored.</td>
+<td><code>controllers/candidate.py:11</code>, <code>controllers/candidate_extra.py:1</code>, <code>controllers/common.py:13</code>, <code>controllers/employer.py:11</code></td>
+</tr>
+<tr>
+<td>QA-04</td>
+<td>On a plan of 3 unlocks, shortlist 7 people at the same moment.</td>
+<td>7 unlocks went through on a plan of 3; now 3.</td>
+<td>Each request counted before the others had saved.</td>
+<td><code>models/billing.py:117</code></td>
+</tr>
+<tr>
+<td>QA-06</td>
+<td>Pay for a plan, refund it, then send the first payment message again. Also pay the right number in another currency.</td>
+<td>A refunded payment must stay refunded, and the currency must match.</td>
+<td>A paid message was applied whatever the state; only the amount was compared.</td>
+<td><code>models/billing.py:281</code></td>
+</tr>
+<tr>
+<td>QA-07</td>
+<td>Pay for the same plan three times in advance and read the dates.</td>
+<td>Three payments gave two months; now three.</td>
+<td>Each renewal started from the active plan, not from the last one waiting.</td>
+<td><code>models/billing.py:135</code></td>
+</tr>
+<tr>
+<td>QA-09</td>
+<td>Ask for a sign-in code by phone, then use it to confirm any email address.</td>
+<td>Each code now works only for what it was sent for.</td>
+<td>A code was not tied to its purpose and address.</td>
+<td><code>controllers/closing.py:283</code>, <code>models/otp.py:65</code></td>
+</tr>
+<tr>
+<td>QA-13</td>
+<td>Fill in a full worker profile, chat and do an interview, delete the account, then read the database.</td>
+<td>Work history, messages and answers stayed; they are erased now.</td>
+<td>The deletion cleared only the main fields.</td>
+<td><code>models/res_users.py:67</code></td>
+</tr>
+<tr>
+<td>QA-14</td>
+<td>Signed out, open the photo link and count the number up.</td>
+<td>Photos now need a sign-in with a reason to see them; company logos stay public.</td>
+<td>The photo route did not ask who was looking.</td>
+<td><code>controllers/public.py:70</code></td>
+</tr>
+<tr>
+<td>QA-16</td>
+<td>Shortlist, invite to round 2, read the phone, turn down, bring back, press Undo.</td>
+<td>No undo from round 2 on.</td>
+<td>Undo looked at the last swipe only, not at the history.</td>
+<td><code>models/swipe.py:66</code></td>
+</tr>
+<tr>
+<td>QA-32</td>
+<td>In the back office, block the account behind a reported video. Look for its other videos and jobs.</td>
+<td>Only the reported item went down; now everything does.</td>
+<td>Only the reported item was changed.</td>
+<td><code>models/report.py:126</code></td>
+</tr>
+<tr>
+<td>QA-33</td>
+<td>Get a company verified, then change its name in the company page.</td>
+<td>The name is locked while verified; support can change it.</td>
+<td>The name could be edited without touching the verified mark.</td>
+<td><code>controllers/employer_extra.py:323</code></td>
+</tr>
+<tr>
+<td>QA-05</td>
+<td>Use a bonus unlock, then undo.</td>
+<td>They are returned, and counted once.</td>
+<td>Bonus unlocks were counted in two places and not given back.</td>
+<td><code>models/billing.py:107</code>, <code>models/swipe.py:24</code>, <code>models/viral.py:226</code></td>
+</tr>
+<tr>
+<td>QA-08</td>
+<td>Send text for a number, a list for text, or a huge number to any endpoint.</td>
+<td>Every endpoint now answers with a plain message.</td>
+<td>Conversion errors were not caught in the common wrapper.</td>
+<td><code>controllers/common.py:15</code></td>
+</tr>
+<tr>
+<td>QA-10</td>
+<td>Apply to a confidential job. Look at who viewed the Vesume, the data export and job alerts by company name.</td>
+<td>The name is hidden everywhere until round 2.</td>
+<td>These lists did not check the confidential mark.</td>
+<td><code>controllers/privacy.py:88</code>, <code>models/candidate_extra.py:70</code>, <code>models/closing.py:116</code>, <code>web/src/api.ts:320</code></td>
+</tr>
+<tr>
+<td>QA-11</td>
+<td>Apply with a name that starts with an equals sign and export the applicants to Excel. Also export a job with a colon in the title.</td>
+<td>Exported as text.</td>
+<td>Cells were written as they came; sheet names were not cleaned.</td>
+<td><code>controllers/closing.py:134</code></td>
+</tr>
+<tr>
+<td>QA-12</td>
+<td>Set the Odoo address of the connector to an internal one and press Test.</td>
+<td>Only public https addresses.</td>
+<td>The address was not checked.</td>
+<td><code>models/closing.py:15</code></td>
+</tr>
+<tr>
+<td>QA-15</td>
+<td>Use up the plan, then pick someone in Talent.</td>
+<td>Answers 402, which opens the plans.</td>
+<td>The plan error was turned into a general error.</td>
+<td><code>controllers/talent.py:8</code></td>
+</tr>
+<tr>
+<td>QA-17</td>
+<td>Set a worker to not looking, open the deck of a matching job, and shortlist someone without a Vesume.</td>
+<td>They are left out.</td>
+<td>The deck and the swipe used looser rules than the search.</td>
+<td><code>models/growth.py:49</code>, <code>models/swipe.py:48</code>, <code>models/talent.py:16</code></td>
+</tr>
+<tr>
+<td>QA-22</td>
+<td>Open any page at 320 px.</td>
+<td>Header and titles fit.</td>
+<td>The word mark and role label did not shrink.</td>
+<td><code>web/src/design.css:448</code></td>
+</tr>
+<tr>
+<td>QA-23</td>
+<td>Signed out, open /account.</td>
+<td>It asks for the sign-in and comes back.</td>
+<td>The route had no sign-in check.</td>
+<td><code>web/src/App.tsx:64</code></td>
+</tr>
+<tr>
+<td>QA-24</td>
+<td>Open an application or job that was removed.</td>
+<td>It says so and offers a way out.</td>
+<td>A failed load was treated as still loading.</td>
+<td><code>web/src/components/ui.tsx:3</code>, <code>web/src/i18n.tsx:205</code></td>
+</tr>
+<tr>
+<td>QA-28</td>
+<td>Open the jobs page for the first time on slow 3G.</td>
+<td>First jobs screen on slow 3G: 25.5 s locally, now 8.4 s. The live site was not affected: its front server (Caddy) already compressed them, as checked on 2 January.</td>
+<td>Compression was off in nginx.</td>
+<td><code>web/nginx.conf:37</code></td>
+</tr>
+<tr>
+<td>QA-29</td>
+<td>Go offline, open a page, go online again.</td>
+<td>It loads by itself.</td>
+<td>Nothing asked the page to load again.</td>
+<td><code>web/src/components/Layout.tsx:1</code>, <code>web/src/components/ui.tsx:5</code></td>
+</tr>
+<tr>
+<td>QA-34</td>
+<td>Ask for an upload address, send nothing, call complete and publish.</td>
+<td>The server checks that the file arrived.</td>
+<td>The server took the app's word.</td>
+<td><code>models/video.py:165</code>, <code>services/storage.py:38</code></td>
+</tr>
+<tr>
+<td>QA-35</td>
+<td>Apply to a confidential job and get a chat message from the recruiter.</td>
+<td>Hidden until round 2.</td>
+<td>The message always carried the sender's name.</td>
+<td><code>controllers/chat.py:76</code>, <code>models/message.py:90</code></td>
+</tr>
+<tr>
+<td>QA-37</td>
+<td>In the back office open the message outbox with two or more records.</td>
+<td>They crashed with more than one record; they open now.</td>
+<td>A field named read replaced a built-in Odoo function.</td>
+<td><code>controllers/candidate.py:600</code>, <code>controllers/chat.py:63</code>, <code>controllers/inbox.py:33</code>, <code>models/inbox.py:66</code></td>
+</tr>
+<tr>
+<td>QA-38</td>
+<td>In Arabic, cause any error, such as a wrong code.</td>
+<td>All have Arabic now.</td>
+<td>The messages had no Arabic entries.</td>
+<td><code>web/src/serverMessages.ts:1</code></td>
+</tr>
+<tr>
+<td>QA-40</td>
+<td>Invite 21 people to a team in one day.</td>
+<td>20 a day for each company.</td>
+<td>No limit existed.</td>
+<td><code>models/team.py:2</code></td>
+</tr>
+<tr>
+<td>QA-18</td>
+<td>With plan limits on, invite more people than the plan allows.</td>
+<td>It is, when plan limits are on.</td>
+<td>The number was shown but never checked.</td>
+<td><code>controllers/employer_extra.py:406</code>, <code>models/billing.py:121</code></td>
+</tr>
+<tr>
+<td>QA-19</td>
+<td>Save the same label or saved search twice.</td>
+<td>A plain message.</td>
+<td>The database refusal was not caught.</td>
+<td><code>controllers/common.py:15</code></td>
+</tr>
+<tr>
+<td>QA-21</td>
+<td>Send the same swipe several times.</td>
+<td>It returns the same decision.</td>
+<td>Each call added a record.</td>
+<td><code>models/swipe.py:35</code></td>
+</tr>
+<tr>
+<td>QA-25</td>
+<td>Press Copy in a browser without clipboard access.</td>
+<td>It works, or says it could not.</td>
+<td>The failure was ignored.</td>
+<td><code>web/src/components/HiredCard.tsx:7</code>, <code>web/src/components/ScreeningLink.tsx:5</code>, <code>web/src/components/ShareVideo.tsx:7</code>, <code>web/src/pages/Invite.tsx:7</code></td>
+</tr>
+<tr>
+<td>QA-26</td>
+<td>Read the question list and the skill card link with a screen reader.</td>
+<td>Named.</td>
+<td>The controls had no label.</td>
+<td><code>web/src/pages/candidate/Vesumes.tsx:92</code>, <code>web/src/pages/employer/InterviewRoom.tsx:126</code></td>
+</tr>
+<tr>
+<td>QA-27</td>
+<td>In Arabic, open plans or a job with dates.</td>
+<td>One kind.</td>
+<td>Dates used the browser's default Arabic digits.</td>
+<td><code>web/src/components/JobFacts.tsx:6</code>, <code>web/src/components/VideoPlayer.tsx:11</code>, <code>web/src/components/ui.tsx:129</code>, <code>web/src/i18n.tsx:1409</code></td>
+</tr>
+<tr>
+<td>QA-30</td>
+<td>Open the worker home in Arabic at 320 px with an interview waiting.</td>
+<td>The buttons wrap.</td>
+<td>The two buttons could not wrap.</td>
+<td><code>web/src/design.css:198</code></td>
+</tr>
+<tr>
+<td>QA-31</td>
+<td>Report an item until it is hidden, report it once more, dismiss the last report.</td>
+<td>Any report on the item brings it back.</td>
+<td>Only the report that caused the hiding was marked.</td>
+<td><code>models/report.py:113</code></td>
+</tr>
+<tr>
+<td>QA-36</td>
+<td>Read the headers of any page.</td>
+<td>Added. The live site already sent these headers through Caddy, as checked on 2 January.</td>
+<td>None were set in nginx.</td>
+<td><code>web/nginx.conf:96</code></td>
+</tr>
+<tr>
+<td>QA-39</td>
+<td>Create interview times with a length of -30 or 100000 minutes.</td>
+<td>5 minutes to 8 hours.</td>
+<td>The length was not checked.</td>
+<td><code>controllers/employer.py:488</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Open:</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Severity</th>
+<th>Module</th>
+<th>Point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OPEN-1</td>
+<td><b class="m">Medium</b></td>
+<td>Paywall</td>
+<td>A worker can type or say a phone number in the headline, chat or video, and an employer then sees it before round 2. The API never adds it. Masking is a product decision.</td>
+</tr>
+<tr>
+<td>OPEN-2</td>
+<td><b class="m">Medium</b></td>
+<td>Plans</td>
+<td>Moving to another plan ends the current one at once, and the paid days left are lost. Needs a business rule.</td>
+</tr>
+<tr>
+<td>OPEN-3</td>
+<td><b class="m">Medium</b></td>
+<td>Payments</td>
+<td>When staff set a payment to refunded by hand, the plan goes on. Only a refund reported by Paymob ends it. Read in the code.</td>
+</tr>
+<tr>
+<td>OPEN-4</td>
+<td><b class="m">Medium</b></td>
+<td>Moderation</td>
+<td>Three reports without sign-in from three addresses hide a video or job until staff look. By design, but it can be abused.</td>
+</tr>
+<tr>
+<td>OPEN-5</td>
+<td><b class="l">Low</b></td>
+<td>Team</td>
+<td>A new employer with a waiting team invitation joins that company without being asked, and a second company's invitation replaces the first. Read in the code.</td>
+</tr>
+<tr>
+<td>OPEN-6</td>
+<td><b class="l">Low</b></td>
+<td>Payments</td>
+<td>Refunding one of two boosts ends both. Read in the code.</td>
+</tr>
+<tr>
+<td>OPEN-7</td>
+<td><b class="l">Low</b></td>
+<td>Video</td>
+<td>No size limit when a phone uploads straight to R2. Read in the code.</td>
+</tr>
+<tr>
+<td>OPEN-8</td>
+<td><b class="l">Low</b></td>
+<td>Privacy</td>
+<td>Free-text notes that an employer wrote about a worker stay after the worker deletes the account.</td>
+</tr>
+<tr>
+<td>OPEN-9</td>
+<td><b class="l">Low</b></td>
+<td>Accessibility</td>
+<td>Some small text links and dots are under 24 px high.</td>
+</tr>
+<tr>
+<td>OPEN-10</td>
+<td><b class="l">Low</b></td>
+<td>Performance</td>
+<td>The whole app is one 885 KB script (smaller once compressed). The dashboard and job list use about 4 to 5 more queries for each added job and applicant.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>6. Paywall and security</h2>
+<ul>
+<li><strong>Contact details</strong>: the raw answers of every employer and public endpoint, and the notifications to employers, were searched for the worker's phone and email before round 2. None had them. Another company still saw nothing after the first one unlocked.</li>
+<li><strong>Charged once</strong>: 8 taps at the same moment used one unlock. 7 different unlocks at once on a plan of 3 gave 3. An undo returns one unlock, once. Six copies of one payment gave one plan.</li>
+<li><strong>Access</strong>: signed out, expired session, wrong side, another company's numbers, viewer and recruiter were tried on every endpoint that applies. No leak remains.</li>
+<li><strong>Scripts in text</strong>: names, headlines and job texts with HTML were shown as text on all screens.</li>
+<li><strong>Secrets</strong>: no live keys found in the git history or the web files. <code>npm audit</code> found 0 known problems in the shipped packages.</li>
+<li><strong>Headers and uploads</strong>: see QA-03 and QA-36.</li>
+<li><strong>Left</strong>: OPEN-1 is the one way round the paywall, by the worker's own choice.</li>
+</ul>
+<h2>7. Traceability</h2>
+<p><a href="TRACEABILITY.md">TRACEABILITY.md</a> ties each workflow, screen and endpoint to its cases, with the answers seen. <a href="INVENTORY.md">INVENTORY.md</a> has modules, roles and lifecycles; <a href="TEST_PLAN.md">TEST_PLAN.md</a> the groups and priorities.</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Role</th>
+<th>Workflow</th>
+<th>Cases</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W01</td>
+<td>Worker</td>
+<td>Sign up with phone and code; wrong, expired and too many codes</td>
+<td>FLOW-06, API-01, SESSIONS-06, CATALOG-MESSAGING-06, RACE-06, E2E</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W02</td>
+<td>Worker</td>
+<td>Ask for the code by SMS instead of WhatsApp</td>
+<td>API-07, CATALOG-MESSAGING-12</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W03</td>
+<td>Worker</td>
+<td>Give, renew and withdraw consents; download my data</td>
+<td>PRIVACY-01, PRIVACY-03, PRIVACY-04</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W04</td>
+<td>Worker</td>
+<td>Fill in the profile, photo, languages, experience, portfolio</td>
+<td>RICHER-09, QA-HAPPY-03, QA-REGRESSION-04, FULLAPP-06</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W05</td>
+<td>Worker</td>
+<td>Record a Vesume in the app, with or without a script</td>
+<td>E2E, E2E-CAMERA, NET-06, NET-08, SCRIPT-VOICE-01</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W06</td>
+<td>Worker</td>
+<td>Upload from the gallery; broken, slow and missing uploads; wrong file types</td>
+<td>NET-05, NET-09, QA-BACKOFFICE-10, QA-REGRESSION-03</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W07</td>
+<td>Worker</td>
+<td>Replace or delete a Vesume; the file goes too</td>
+<td>FLOW-05, MEDIA-06, QA-BACKOFFICE-15</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W08</td>
+<td>Worker</td>
+<td>Record a proof clip</td>
+<td>RICHER-09</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W09</td>
+<td>Worker</td>
+<td>Search and filter jobs; swipe jobs</td>
+<td>API-02, RICHER-09, TINDER-04, QA-BACKOFFICE-16</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W10</td>
+<td>Worker</td>
+<td>Apply, once; super apply and undo</td>
+<td>RACE-04, TINDER-04, E2E</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W11</td>
+<td>Worker</td>
+<td>Answer the employer's video questions before the deadline</td>
+<td>E2E, FULLAPP-05, WORKFLOW-10</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W12</td>
+<td>Worker</td>
+<td>Apply through a shared link and answer in one sitting</td>
+<td>SCREENING-01, SCREENING-02, E2E-SCREENING</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W13</td>
+<td>Worker</td>
+<td>Withdraw, and apply again</td>
+<td>RICHER-04, WORKFLOW-08</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W14</td>
+<td>Worker</td>
+<td>Book, move or cancel an interview time</td>
+<td>QA-HAPPY-01, RACE-05, CLOSING-11, WORKFLOW-13</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W15</td>
+<td>Worker</td>
+<td>Accept or decline an offer</td>
+<td>CLOSING-01, CLOSING-02</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W16</td>
+<td>Worker</td>
+<td>Saved jobs, alerts, followed companies</td>
+<td>FULLAPP-06, RICHER-05</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W17</td>
+<td>Worker</td>
+<td>Notifications in the app, push and WhatsApp, in the chosen language</td>
+<td>PUSH-04, CATALOG-MESSAGING-05, FULLAPP-02</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W18</td>
+<td>Worker</td>
+<td>Review the employer after the interview</td>
+<td>FULLAPP-07, QA-HAPPY-01</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W19</td>
+<td>Worker</td>
+<td>Featured profile (free or paid)</td>
+<td>CLOSING-09, BILLING-04, QA-HAPPY-05</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W20</td>
+<td>Worker</td>
+<td>Invite friends, share the Vesume video and the hired card</td>
+<td>VIRAL-01, VIRAL-08, VIRAL-07</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W21</td>
+<td>Worker</td>
+<td>Answer an invitation from an employer</td>
+<td>TINDER-01, QA-HAPPY-01</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W22</td>
+<td>Both</td>
+<td>Switch language, English and Arabic; errors included</td>
+<td>API-09, API-10, SCREENS</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W23</td>
+<td>Both</td>
+<td>Stay signed in, sign out, expired session</td>
+<td>SESSIONS-01, SESSIONS-03, QA-ACCESS-02, E2E-SIGNED-IN</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W24</td>
+<td>Both</td>
+<td>Delete the account</td>
+<td>API-12, API-13, API-14, QA-REGRESSION-13, QA-BACKOFFICE-15</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W25</td>
+<td>Both</td>
+<td>Chat; block and report</td>
+<td>FULLAPP-03, FULLAPP-04, QA-HAPPY-02, QA-BACKOFFICE-11</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W26</td>
+<td>Both</td>
+<td>Confirm an email address and sign in with it</td>
+<td>CLOSING-10, QA-REGRESSION-09</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W27</td>
+<td>Employer</td>
+<td>Sign up as a company; join a team by invitation</td>
+<td>API-05, FULLAPP-01, E2E</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W28</td>
+<td>Employer</td>
+<td>Company papers, waiting for verification, jobs go live</td>
+<td>RICHER-06, WORKFLOW-01, QA-BACKOFFICE-07, QA-BACKOFFICE-08</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W29</td>
+<td>Employer</td>
+<td>Post a job by text or voice, edit the slides, publish</td>
+<td>FLOW-01, JOB-SLIDES-01, JOB-SLIDES-09, E2E-SLIDES</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W30</td>
+<td>Employer</td>
+<td>Edit, close and reopen a job; closing date; full team</td>
+<td>RICHER-07, WORKFLOW-11, WORKFLOW-12, QA-REGRESSION-02</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W31</td>
+<td>Employer</td>
+<td>Swipe applicants: shortlist, turn down, undo, bring back</td>
+<td>FLOW-03, WORKFLOW-05, WORKFLOW-07, QA-PAYWALL-09</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W32</td>
+<td>Employer</td>
+<td>Search and filter the talent pool, save, invite</td>
+<td>RICHER-03, FULLAPP-12, FULLAPP-08, QA-REGRESSION-15</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W33</td>
+<td>Employer</td>
+<td>Watch Vesumes and answers</td>
+<td>E2E-PLAYBACK, QA-REGRESSION-14, CLOSING-05</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W34</td>
+<td>Employer</td>
+<td>Unlock: used once, within the plan, returned on undo</td>
+<td>QA-PAYWALL-05, QA-PAYWALL-07, QA-PAYWALL-08, QA-PAYWALL-11, RACE-01, RACE-02, RACE-03</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W35</td>
+<td>Employer</td>
+<td>Contact details appear at round 2, for that company only</td>
+<td>QA-PAYWALL-01, QA-PAYWALL-02, QA-PAYWALL-04, QA-HAPPY-01</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W36</td>
+<td>Employer</td>
+<td>Buy a plan; receipt; repeated, forged and wrong callbacks</td>
+<td>BILLING-03, BILLING-04, QA-REGRESSION-08, QA-REGRESSION-07, QA-REGRESSION-06, RACE-07, QA-HAPPY-05</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W37</td>
+<td>Employer</td>
+<td>Refund ends the plan</td>
+<td>QA-REGRESSION-05, BILLING-03, BILLING-04</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W38</td>
+<td>Employer</td>
+<td>Interview times, round 2, offer, hire, turn down</td>
+<td>E2E, E2E-WORKFLOW, QA-BACKOFFICE-12, WORKFLOW-04</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W39</td>
+<td>Employer</td>
+<td>Live video interview with questions, notes and report</td>
+<td>INTERVIEW-05, INTERVIEW-06</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W40</td>
+<td>Employer</td>
+<td>Upload CVs and email the video interview</td>
+<td>CV-INVITE-06, CV-INVITE-11, E2E-CV-INVITES</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W41</td>
+<td>Employer</td>
+<td>Team roles: owner, recruiter, viewer</td>
+<td>QA-ACCESS-06, QA-ACCESS-07, FULLAPP-11, QA-BACKOFFICE-13</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W42</td>
+<td>Employer</td>
+<td>Scorecards, labels, question sets, Excel export, Odoo push</td>
+<td>RICHER-10, CLOSING-04, CLOSING-06, QA-REGRESSION-11, QA-REGRESSION-12</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W43</td>
+<td>Employer</td>
+<td>Confidential job</td>
+<td>WORKFLOW-14, QA-REGRESSION-10, QA-BACKOFFICE-11</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W44</td>
+<td>Visitor</td>
+<td>Landing, jobs, job link, skill card, company page, legal pages</td>
+<td>SCREENS, API-02, QA-ACCESS-01, QA-ACCESS-11, QA-ACCESS-11</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W45</td>
+<td>Visitor</td>
+<td>Report a video or a job</td>
+<td>REPORT-01, REPORT-03</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W46</td>
+<td>Staff</td>
+<td>Review reports: hide, dismiss, block the account</td>
+<td>QA-BACKOFFICE-04, QA-BACKOFFICE-05, QA-BACKOFFICE-06, REPORT-02</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W47</td>
+<td>Staff</td>
+<td>Back-office screens and rights</td>
+<td>QA-BACKOFFICE-01, QA-BACKOFFICE-03, QA-BACKOFFICE-02</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W48</td>
+<td>Staff</td>
+<td>Broadcast, featured candidates, casting filters, KPIs</td>
+<td>QA-BACKOFFICE-09, FULLAPP-09, FLOW-04, ANALYTICS-01</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W49</td>
+<td>Staff</td>
+<td>Data requests and retention</td>
+<td>PRIVACY-04, PRIVACY-07, PRIVACY-05</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W50</td>
+<td>System</td>
+<td>13 scheduled jobs</td>
+<td>QA-BACKOFFICE-14</td>
+<td><b class="p">PASS</b></td>
+</tr>
+<tr>
+<td>W51</td>
+<td>System</td>
+<td>No signal, slow signal, server down, restart</td>
+<td>NET-01, NET-02, NET-03, NET-04, E2E-SERVER-DOWN, E2E-LAUNCH</td>
+<td><b class="p">PASS</b></td>
+</tr>
+</tbody>
+</table></div>
+<h2>8. What is left for a person</h2>
+<ul>
+<li>Real iPhone and Android: camera, upload on mobile data, calls during recording, push.</li>
+<li>One live payment and refund, and one WhatsApp and SMS code on a number of yours.</li>
+<li>A decision on OPEN-1 (hide typed phone numbers?) and OPEN-2 (credit for paid days left?).</li>
+<li>App Store and Play: web fixes reach the apps through the server; no new store build is needed for them, as read in the code.</li>
+<li>After the update, check that the server really runs the new version and that videos still play.</li>
+</ul>
+<h2>9. How to run it again</h2>
+<pre><code>docker compose up -d --build
+scripts/runtests.sh                     # all Odoo tests, fresh database
+python3 scripts/qa_messages.py          # Arabic for every server message
+export NODE_PATH=$(npm root -g)          # needs Playwright
+node scripts/qa_screens.js              # every screen; CLICK=1 presses every control, LANG2=ar in Arabic
+node scripts/qa_network.js              # slow and broken networks
+MOBILE=1 node scripts/e2e.js            # the full journey; the other e2e-*.js explain their settings
+python3 scripts/qa_concurrency.py       # simultaneous requests; needs the .env lines named in the file
+python3 scripts/qa_matrix.py LOGDIR     # rebuild the traceability from the logs
+</code></pre>
+<p>For the local browser scripts set <code>JABJOB_VERIFY_EMPLOYERS=0</code> in <code>.env</code>.</p></main></body></html>

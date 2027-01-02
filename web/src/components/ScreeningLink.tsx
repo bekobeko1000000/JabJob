@@ -3,6 +3,7 @@ import { Copy, ListVideo } from 'lucide-react';
 import type { Job } from '../api';
 import { useI18n } from '../i18n';
 import { shareOrigin } from '../native';
+import { copyText } from '../text';
 
 /** The job's second link, for people found on other sites: Vesume and the job's questions in one sitting. */
 export default function ScreeningLink({ job, onAddQuestions }: { job: Job; onAddQuestions: () => void }) {
@@ -20,7 +21,7 @@ export default function ScreeningLink({ job, onAddQuestions }: { job: Job; onAdd
     );
   const link = `${shareOrigin()}/j/${job.screen_token}`;
   const message = t('screen_message').replace('{title}', job.title).replace('{n}', String(n)).replace('{link}', link);
-  const copy = (what: string, text: string) => navigator.clipboard.writeText(text).then(() => setCopied(what));
+  const copy = (what: string, text: string) => copyText(text).then((ok) => ok && setCopied(what));
   return (
     <div className="card screening-link">
       <h3><ListVideo size={18} className="ico" /> {t('screen_link')}</h3>

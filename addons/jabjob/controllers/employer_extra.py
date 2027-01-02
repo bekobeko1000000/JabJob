@@ -10,7 +10,7 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from .candidate import set_photo
-from .common import ApiError, api, body, employer_applicant, employer_job, employer_org, route
+from .common import ApiError, api, body, employer_applicant, employer_job, employer_org, image_data, route
 
 PIPELINE = ['sent', 'shortlisted', 'answer_questions', 'answers_sent', 'round2', 'offer', 'hired', 'not_selected']
 
@@ -321,6 +321,10 @@ class JabjobEmployerExtraApi(http.Controller):
         vals = {}
         if 'name' in data and (data['name'] or '').strip():
             vals['name'] = data['name'].strip()[:120]
+            if org.jabjob_verified and vals['name'] != org.name:
+                # The tick was given for this name after looking at the papers
+                raise ApiError('Your company is verified under this name. To change it, contact support.',
+                               400, 'verified_name')
         for key, field in (('about', 'jabjob_about'), ('industry', 'jabjob_industry'),
                            ('website', 'website'), ('city', 'city'), ('locations', 'jabjob_locations'),
                            ('linkedin', 'jabjob_linkedin'), ('facebook', 'jabjob_facebook'),
@@ -349,14 +353,7 @@ class JabjobEmployerExtraApi(http.Controller):
         data = body()
         if len(org.jabjob_photo_ids) >= 12:
             raise ApiError('12 photos at most.')
-        img = data.get('image') or ''
-        if not img.startswith('data:image/') or ',' not in img:
-            raise ApiError('Send the photo as an image.')
-        raw = img.split(',', 1)[1]
-        try:
-            base64.b64decode(raw, validate=True)
-        except ValueError as exc:
-            raise ApiError('The photo could not be read.') from exc
+        raw = image_data(data.get('image'))
         request.env['jabjob.company.photo'].sudo().create(
             {'org_id': org.id, 'image': raw, 'caption': (data.get('caption') or '')[:120]})
         return {'photos': org.jabjob_photo_ids.to_api()}
@@ -411,6 +408,7 @@ class JabjobEmployerExtraApi(http.Controller):
     def team_invite(self):
         org = employer_org('owner')
         data = body()
+        request.env['jabjob.subscription'].check_quota(org, 'user')
         try:
             request.env['jabjob.team.invite'].sudo().invite(
                 org, data.get('phone'), (data.get('name') or '').strip(), data.get('role') or 'recruiter',

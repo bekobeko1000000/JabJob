@@ -8,6 +8,7 @@ import HintBox from '../../components/HintBox';
 import ShareVideo from '../../components/ShareVideo';
 import { useI18n, tr } from '../../i18n';
 import { EmptyState, PageSkeleton, useToast } from '../../components/ui';
+import { copyText } from '../../text';
 
 /** All the candidate's Vesumes: watch, pick the main one, delete, share the skill card. */
 export default function Vesumes() {
@@ -89,8 +90,8 @@ export default function Vesumes() {
           <h3>{t('skill_card')}</h3>
           <p className="muted small">{tr('share_best')}</p>
           <div className="row">
-            <input readOnly value={cardUrl} />
-            <button className="btn" onClick={() => navigator.clipboard.writeText(cardUrl).then(() => toast(t('copied')))}>
+            <input readOnly aria-label={t('skill_card')} value={cardUrl} />
+            <button className="btn" onClick={() => copyText(cardUrl).then((ok) => toast(t(ok ? 'copied' : 'copy_failed'), ok ? 'good' : 'bad'))}>
               <Copy size={16} /> {t('copy_link')}
             </button>
             <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(tr('my_card_wa') + cardUrl)}`} target="_blank" rel="noreferrer">WhatsApp</a>

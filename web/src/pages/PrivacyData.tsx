@@ -51,7 +51,7 @@ export default function PrivacyData() {
   const sendRequest = () => run('request', async () => {
     const out = await api<{ due: string }>('/privacy/request', { kind, details });
     setDetails('');
-    setSent(t('request_sent').replace('{due}', new Date(out.due).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')));
+    setSent(t('request_sent').replace('{due}', new Date(out.due).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')));
   });
 
   return (
@@ -67,7 +67,7 @@ export default function PrivacyData() {
               <span className="row-title">{t(PURPOSE_TEXT[row.purpose])}</span>
               <span className="row-sub">
                 {row.required ? t('consent_required_tag') : t('consent_optional_tag')}
-                {row.date && ` · ${t('consent_given_on')} ${new Date(row.date.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}`}
+                {row.date && ` · ${t('consent_given_on')} ${new Date(row.date.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')}`}
               </span>
             </span>
             <input type="checkbox" className="switch" checked={row.granted} disabled={!!busy || (row.required && row.purpose !== 'video')}
@@ -103,7 +103,7 @@ export default function PrivacyData() {
 
       <div className="card danger-zone">
         <h3><Trash2 size={18} /> {t('delete_account')}</h3>
-        <p className="muted small">{t('delete_account_info')}</p>
+        <p className="muted small">{t(me?.role === 'employer' ? 'delete_account_info_emp' : 'delete_account_info')}</p>
         <Link className="btn danger" to="/account#delete">{t('delete_account')}</Link>
       </div>
 

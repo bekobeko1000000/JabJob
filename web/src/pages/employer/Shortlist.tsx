@@ -20,7 +20,7 @@ const TABS: { key: string; statuses: CandidateStatus[]; title: Key }[] = [
   { key: 'offer', statuses: ['offer', 'offer_declined'], title: 'tab_offer' },
   { key: 'hired', statuses: ['hired'], title: 'tab_hired' },
 ];
-const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
 // Screens E5 (shortlist, send questions), E6 (compare answers, rate),
 // E7 (round 2 invite) and E8 (decide).

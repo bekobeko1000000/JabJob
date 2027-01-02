@@ -1,7 +1,7 @@
 import { Archive, Columns3, Copy, Layers, Megaphone, PencilLine, Sparkles, Star } from 'lucide-react';
 import ScreeningLink from '../../components/ScreeningLink';
 import CvInvites from '../../components/CvInvites';
-import { htmlToText } from '../../text';
+import { htmlToText, copyText } from '../../text';
 import { shareOrigin } from '../../native';
 import ErrorNote from '../../components/ErrorNote';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +16,7 @@ import { useAuth } from '../../auth';
 import { JobDetailsForm, JobVideoCard, PendingBanner } from './JobDetails';
 import QuestionSets from '../../components/QuestionSets';
 
-const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
 // Screen E2 (share kit) plus the job's pipeline, edits and round 2 slots.
 export default function JobOverview() {
@@ -200,7 +200,7 @@ export default function JobOverview() {
   };
   const tiktokCaption = () => {
     const text = tr('tiktok_caption').replace('{title}', job.title).replace('{employer}', job.employer || '').replace('{link}', link + '?src=tiktok');
-    navigator.clipboard.writeText(text).then(() => setCopied(true));
+    copyText(text).then(setCopied);
   };
 
   return (
@@ -299,7 +299,7 @@ export default function JobOverview() {
             <p className="small muted">{t('public_link_help')}</p>
             <div className="row">
               <input readOnly value={link} />
-              <button className="btn" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>{copied ? t('copied') : t('copy_link')}</button>
+              <button className="btn" onClick={() => copyText(link).then(setCopied)}>{copied ? t('copied') : t('copy_link')}</button>
             </div>
             <div className="row">
               <canvas ref={qrRef} />

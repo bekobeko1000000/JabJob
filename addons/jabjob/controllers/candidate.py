@@ -8,9 +8,10 @@ from odoo import fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from .common import (ApiError, api, body, candidate_applicant, require_candidate, route, to_ids)
+from .common import (ApiError, api, body, candidate_applicant, image_data, require_candidate, route, to_ids)
 from ..models.catalog import (AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EDUCATION_RANK, JOB_STATUS,
                               MILITARY_STATUS)
+from ..models.video import video_type
 from ..services import ai
 
 _logger = logging.getLogger(__name__)
@@ -64,16 +65,7 @@ def set_photo(partner, data_url):
     if not data_url:
         partner.sudo().image_1920 = False
         return
-    if not isinstance(data_url, str) or not data_url.startswith('data:image/') or ',' not in data_url:
-        raise ApiError('Send the photo as an image.')
-    raw = data_url.split(',', 1)[1]
-    if len(raw) > 4 * 1024 * 1024 * 4 // 3:
-        raise ApiError('The photo is too large (4 MB at most).')
-    try:
-        base64.b64decode(raw, validate=True)
-    except ValueError as exc:
-        raise ApiError('The photo could not be read.') from exc
-    partner.sudo().image_1920 = raw
+    partner.sudo().image_1920 = image_data(data_url)
 
 
 def profile_api(cand):
@@ -343,7 +335,7 @@ class JabjobCandidateApi(http.Controller):
         kind = data.get('kind')
         vals = {'candidate_id': cand.id, 'kind': kind,
                 'language_code': (data.get('language_code') or 'en')[:5],
-                'mime_type': (data.get('mime_type') or 'video/webm').split(';')[0]}
+                'mime_type': video_type(data.get('mime_type'))}
         if kind == 'vesume':
             role = request.env['jabjob.role'].sudo().browse(int(data.get('role_id') or 0)).exists()
             # Recorded for a job: the job says which role it is, if it has one. Never ask the candidate.
@@ -605,5 +597,5 @@ class JabjobCandidateApi(http.Controller):
         cand = require_candidate()
         msgs = request.env['jabjob.notification'].sudo().search(
             [('partner_id', '=', cand.partner_id.id), ('kind', '!=', 'otp')], limit=30)
-        return {'notifications': [{'id': m.id, 'kind': m.kind, 'body': m.body, 'read': m.read,
+        return {'notifications': [{'id': m.id, 'kind': m.kind, 'body': m.body, 'read': m.is_read,
                                    'date': fields.Datetime.to_string(m.create_date)} for m in msgs]}

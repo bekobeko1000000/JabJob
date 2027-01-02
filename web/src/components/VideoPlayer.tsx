@@ -8,7 +8,7 @@ export function stampText(created?: string | null) {
   if (!created) return '';
   const d = new Date(created.replace(' ', 'T') + (created.endsWith('Z') ? '' : 'Z'));
   if (isNaN(+d)) return '';
-  const lang = document.documentElement.lang === 'ar' ? 'ar-EG' : 'en-GB';
+  const lang = document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
   const day = d.toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' });
   const time = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false });
   return `${day} · ${time}`;

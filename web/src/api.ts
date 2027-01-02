@@ -317,7 +317,7 @@ export interface Offer {
 }
 
 export interface QuestionSet { id: number; name: string; role_id: number | null; role: string | null; uses: number; questions: { text: string; max_seconds: number }[] }
-export interface Viewer { employer_id: number; name: string | null; verified: boolean; photo_url: string | null; slug: string | null; last: string; count: number; job: string | null; job_token: string | null }
+export interface Viewer { employer_id: number | null; name: string | null; verified: boolean; photo_url: string | null; slug: string | null; last: string; count: number; job: string | null; job_token: string | null }
 export interface OdooLink { url: string; db: string; login: string; has_key: boolean; auto: boolean; status: string; connected: boolean }
 
 export type CandidateStatus =

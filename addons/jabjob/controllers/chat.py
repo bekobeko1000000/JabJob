@@ -60,7 +60,7 @@ class JabjobChatApi(http.Controller):
             if not t:
                 t = threads[m.applicant_id.id] = dict(_header(m.applicant_id, mine), last={
                     'body': m.body, 'side': m.side, 'date': fields.Datetime.to_string(m.create_date)}, unread=0)
-            if m.side != mine and not m.read:
+            if m.side != mine and not m.is_read:
                 t['unread'] += 1
         return {'threads': list(threads.values()), 'unread': Msg.unread_for(request.env.user, role)}
 
@@ -73,8 +73,8 @@ class JabjobChatApi(http.Controller):
         if after:
             domain.append(('id', '>', int(after)))
         msgs = Msg.search(domain)
-        msgs.filtered(lambda m: m.side != side and not m.read).write({'read': True})
-        return dict(_header(app, side), messages=msgs.to_api(), side=side)
+        msgs.filtered(lambda m: m.side != side and not m.is_read).write({'is_read': True})
+        return dict(_header(app, side), messages=msgs.to_api(side), side=side)
 
     @route('/chats/<int:app_id>', methods=['POST'])
     @api

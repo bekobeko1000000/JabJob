@@ -63,13 +63,14 @@ class JabjobOtp(models.Model):
     used = fields.Boolean(default=False)
     ip = fields.Char('Requested from', index=True)
     sent = fields.Boolean('Sent by message', default=True)
+    purpose = fields.Char(help='Empty: signing in. Otherwise what this code confirms, e.g. an email address.')
 
-    def _hash(self, phone, code):
+    def _hash(self, phone, code, purpose=None):
         secret = self.env['ir.config_parameter'].sudo().get_param('database.secret', 'jabjob')
-        return hmac.new(secret.encode(), f'{phone}:{code}'.encode(), hashlib.sha256).hexdigest()
+        return hmac.new(secret.encode(), f'{phone}:{code}:{purpose}'.encode() if purpose else f'{phone}:{code}'.encode(), hashlib.sha256).hexdigest()
 
     @api.model
-    def issue(self, phone, ip=None, send=True, lang='en', email=None, channel=None):
+    def issue(self, phone, ip=None, send=True, lang='en', email=None, channel=None, purpose=None):
         """Create a code for this phone and text it (send=False: test numbers, shown on screen).
 
         channel: 'sms' or 'whatsapp' to override JABJOB_OTP_CHANNEL (the "Send by SMS instead" button).
@@ -93,7 +94,8 @@ class JabjobOtp(models.Model):
         code = f'{secrets.randbelow(10 ** 6):06d}'
         self.sudo().create({
             'phone': phone,
-            'code_hash': self._hash(phone, code),
+            'code_hash': self._hash(phone, code, purpose),
+            'purpose': purpose or False,
             'expires': fields.Datetime.now() + timedelta(minutes=OTP_TTL_MINUTES),
             'ip': ip,
             'sent': bool(send),
@@ -110,16 +112,16 @@ class JabjobOtp(models.Model):
         return phone, code
 
     @api.model
-    def verify(self, phone, code, consume=True):
+    def verify(self, phone, code, consume=True, purpose=None):
         phone = normalise_phone(phone)
         # Any code that is still valid works: after "Send again" the first message often arrives
         # late, and people type the one they see. Wrong tries count on the newest code.
-        valid = self.sudo().search([('phone', '=', phone), ('used', '=', False),
+        valid = self.sudo().search([('phone', '=', phone), ('used', '=', False), ('purpose', '=', purpose or False),
                                     ('expires', '>', fields.Datetime.now())])
         newest = valid[:1]
         if not newest or newest.attempts >= OTP_MAX_ATTEMPTS:
             return False
-        digest = self._hash(phone, (code or '').strip())
+        digest = self._hash(phone, str(code or '').strip(), purpose)
         if not any(hmac.compare_digest(otp.code_hash, digest) for otp in valid):
             newest.attempts += 1
             return False

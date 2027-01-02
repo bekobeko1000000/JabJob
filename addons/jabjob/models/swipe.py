@@ -22,6 +22,7 @@ class JabjobSwipe(models.Model):
     prev_active = fields.Boolean()
     created_applicant = fields.Boolean()
     undone = fields.Boolean()
+    used_bonus = fields.Boolean('Paid with an extra shortlist', help='Earned with a referral: not counted in the plan.')
 
     @api.model
     def do_swipe(self, job, candidate, direction, user):
@@ -32,18 +33,27 @@ class JabjobSwipe(models.Model):
         # A closed job takes no new people, but those who applied in time can still be reviewed
         if job.jabjob_state != 'published' and not (job.jabjob_state == 'closed' and applicant):
             raise UserError('Publish the job before reviewing candidates.')
+        last = self.search([('job_id', '=', job.id), ('candidate_id', '=', candidate.id), ('undone', '=', False)],
+                           limit=1)
+        if last.direction == direction and (
+                (direction == 'right' and applicant.swipe == 'right' and applicant.active)
+                or (direction == 'left' and not applicant.active)
+                or (direction == 'invite' and last.invite_id)):
+            return last, applicant  # a double tap: one decision, one undo
         vals = {'job_id': job.id, 'candidate_id': candidate.id, 'user_id': user.id, 'direction': direction}
         if applicant:
             vals.update(applicant_id=applicant.id, prev_stage_id=applicant.stage_id.id,
                         prev_active=applicant.active)
         if direction == 'invite' and applicant:
             direction = vals['direction'] = 'right'  # already applied: a star is a shortlist
+        if direction in ('right', 'invite') and not applicant and not candidate.jabjob_can_be_invited():
+            raise UserError('This person is not looking for a job right now.')
         if direction == 'invite':
             vals['invite_id'] = self.env['jabjob.job.invite'].star(job, candidate, user).id
         elif direction == 'right':
             if not applicant:
                 # Shortlisting someone who did not apply uses one of the plan's shortlists
-                self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock')
+                vals['used_bonus'] = self.env['jabjob.subscription'].check_quota(job.employer_id, 'unlock') == 'bonus'
                 applicant = self.env['jabjob.candidate'].create_application(
                     candidate, job, origin='search', stage_key='shortlisted')
                 vals.update(applicant_id=applicant.id, created_applicant=True)
@@ -64,10 +74,15 @@ class JabjobSwipe(models.Model):
             before_next_step = {'right': ('shortlisted', 'answers_sent'), 'left': ('not_selected',)}
             if app.jabjob_status not in before_next_step.get(swipe.direction, ()):
                 raise UserError(f'{app.partner_name} has already moved on, so this swipe cannot be undone.')
+            if app.round2_invited_date or app.offer_date:
+                # The phone number was shown: giving the unlock back would make it free
+                raise UserError(f'{app.partner_name} has already moved on, so this swipe cannot be undone.')
         if swipe.invite_id:
             swipe.invite_id.filtered(lambda i: i.state == 'open').unlink()
         if swipe.created_applicant and app:
             app.unlink()
+            if swipe.used_bonus:
+                job.employer_id.sudo().jabjob_bonus_unlocks += 1
         elif app:
             app.write({
                 'stage_id': swipe.prev_stage_id.id or app.stage_id.id,
@@ -90,6 +105,7 @@ class JabjobSwipe(models.Model):
         pool = Candidate.search([
             ('id', 'not in', swiped.ids),
             ('active', '=', True),
+            ('job_status', '!=', 'not_looking'),
             ('video_ids.kind', '=', 'vesume'),
             ('video_ids.state', '=', 'published'),
         ])

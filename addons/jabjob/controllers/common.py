@@ -11,8 +11,10 @@ the API simple for the single-page app.
 """
 import functools
 import json
+import base64
 import logging
 
+import psycopg2
 from werkzeug.exceptions import Forbidden, NotFound
 
 from odoo import http
@@ -24,6 +26,8 @@ from ..models.billing import PlanLimit
 _logger = logging.getLogger(__name__)
 
 PREFIX = '/api/jabjob'
+BAD_VALUE = {'error': {'code': 'bad_request', 'message': 'Something in this request is not valid. '
+                                                            'Check what you entered and try again.'}}
 
 
 class ApiError(Exception):
@@ -78,6 +82,7 @@ def api(func):
                 raise ApiError('Missing X-JabJob header.', 403, 'csrf')
             _set_reader_lang()
             result = func(*args, **kwargs)
+            request.env.flush_all()  # write now, so a value the database refuses is answered below
             if isinstance(result, (dict, list)):
                 return json_response(result)
             return result
@@ -98,7 +103,43 @@ def api(func):
         except NotFound:
             request.env.cr.rollback()
             return json_response({'error': {'code': 'not_found', 'message': 'Not found.'}}, 404)
+        except psycopg2.IntegrityError:
+            # Two taps at once, or something that exists already (a label with the same name)
+            _logger.info('Refused by a database rule: %s', request.httprequest.path, exc_info=True)
+            request.env.cr.rollback()
+            return json_response({'error': {'code': 'conflict', 'message': 'This was already saved.'}}, 409)
+        except (ValueError, OverflowError, psycopg2.DataError):
+            # Text where a number belongs, a number out of range, a date that does not exist...
+            _logger.info('Bad value sent to %s', request.httprequest.path, exc_info=True)
+            request.env.cr.rollback()
+            return json_response(BAD_VALUE, 400)
+        except (TypeError, AttributeError, KeyError):
+            # Usually a list or object where text belongs, but it can be our own mistake: keep it in
+            # the error log (and Sentry). Database conflicts are not caught: Odoo runs those again.
+            _logger.exception('Could not handle the request to %s', request.httprequest.path)
+            request.env.cr.rollback()
+            return json_response(BAD_VALUE, 400)
     return wrapper
+
+
+# A picture is recognised by its first bytes, not by what the sender calls it: SVG can carry scripts.
+IMAGE_STARTS = (b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n', b'GIF8', b'RIFF')
+
+
+def image_data(data_url, missing='Send the photo as an image.', max_mb=4):
+    """Check a photo sent as a data: URL (JPEG, PNG, WebP or GIF) and return its base64 part."""
+    if not isinstance(data_url, str) or not data_url.startswith('data:image/') or ',' not in data_url:
+        raise ApiError(missing)
+    raw = data_url.split(',', 1)[1]
+    if len(raw) > max_mb * 1024 * 1024 * 4 // 3:
+        raise ApiError(f'The photo is too large ({max_mb} MB at most).')
+    try:
+        content = base64.b64decode(raw, validate=True)
+    except ValueError as exc:
+        raise ApiError('The photo could not be read.') from exc
+    if not content.startswith(IMAGE_STARTS):
+        raise ApiError('The photo could not be read. Use a JPEG, PNG or WebP picture.')
+    return raw
 
 
 def route(path, methods=('GET',), auth='user', **kw):

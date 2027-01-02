@@ -117,7 +117,7 @@ export default function Interested() {
       ) : (<>
         <p className="muted small">{t('viewers_sub')}</p>
         <div className="list-card">
-          {d.viewers.map((v) => {
+          {d.viewers.map((v, i) => {
             const name = v.name || t('confidential_company');
             const body = (<>
               <Avatar name={name} src={serverUrl(v.photo_url)} size={42} />
@@ -130,9 +130,9 @@ export default function Interested() {
               </span>
               {(v.job_token || v.slug) && <ChevronRight size={18} className="chev" />}
             </>);
-            return v.job_token ? <Link key={v.employer_id} className="list-row" to={`/j/${v.job_token}`}>{body}</Link>
-              : v.slug ? <Link key={v.employer_id} className="list-row" to={`/c/${v.slug}`}>{body}</Link>
-              : <div key={v.employer_id} className="list-row">{body}</div>;
+            return v.job_token ? <Link key={v.employer_id ?? `hidden-${i}`} className="list-row" to={`/j/${v.job_token}`}>{body}</Link>
+              : v.slug ? <Link key={v.employer_id ?? `hidden-${i}`} className="list-row" to={`/c/${v.slug}`}>{body}</Link>
+              : <div key={v.employer_id ?? `hidden-${i}`} className="list-row">{body}</div>;
           })}
         </div>
       </>))}

@@ -63,7 +63,8 @@ class JabjobInbox(models.Model):
     title = fields.Char()
     body = fields.Text()
     link = fields.Char(help='Path in the app opened when the notification is tapped.')
-    read = fields.Boolean(index=True)
+    # not "read": that would replace the ORM's own read() and no back-office list could open
+    is_read = fields.Boolean(index=True)
     applicant_id = fields.Many2one('hr.applicant', ondelete='cascade')
     job_id = fields.Many2one('hr.job', ondelete='cascade')
 
@@ -120,13 +121,13 @@ class JabjobInbox(models.Model):
     def to_api(self):
         return [{
             'id': n.id, 'kind': n.kind, 'icon': KINDS.get(n.kind, ('bell',))[0], 'title': n.title or '',
-            'body': n.body or '', 'link': n.link or '', 'read': n.read,
+            'body': n.body or '', 'link': n.link or '', 'read': n.is_read,
             'date': fields.Datetime.to_string(n.create_date),
         } for n in self]
 
     @api.model
     def unread_count(self, user):
-        return self.sudo().search_count([('user_id', '=', user.id), ('read', '=', False)])
+        return self.sudo().search_count([('user_id', '=', user.id), ('is_read', '=', False)])
 
     @api.model
     def _cron_clean(self):

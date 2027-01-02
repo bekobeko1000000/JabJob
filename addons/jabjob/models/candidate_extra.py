@@ -67,7 +67,8 @@ class JabjobJobAlert(models.Model):
         domain = [('is_jabjob', '=', True), ('jabjob_state', '=', 'published')]
         if self.q:
             domain += ['|', '|', '|', ('name', 'ilike', self.q), ('jabjob_role_id.name', 'ilike', self.q),
-                       ('employer_id.name', 'ilike', self.q), ('area_id.name', 'ilike', self.q)]
+                       '&', ('employer_id.name', 'ilike', self.q), ('confidential', '=', False),
+                       ('area_id.name', 'ilike', self.q)]
         if self.role_id:
             domain.append(('jabjob_role_id', '=', self.role_id.id))
         if self.city:

@@ -85,7 +85,7 @@ def build_export(user):
         data['videos'] = export_records(Video.search([('candidate_id', 'in', cands.ids),
                                                       ('state', '!=', 'deleted')]), skip=('candidate_id',))
         data['applications'] = [{
-            'job': a.job_id.name, 'company': a.job_id.employer_id.name if 'employer_id' in a.job_id._fields else None,
+            'job': a.job_id.name, 'company': a.jabjob_employer_name(),
             'stage': a.stage_id.name, 'applied': fields.Datetime.to_string(a.create_date),
             'active': a.active,
         } for a in applications]
@@ -101,7 +101,11 @@ def build_export(user):
                            ('invites_to_apply', 'jabjob.job.invite'), ('employers_who_viewed_you', 'jabjob.vesume.view')):
             if model in env:
                 data[key] = export_records(env[model].sudo().search([('candidate_id', 'in', cands.ids)]),
-                                           skip=('candidate_id',))
+                                           skip=('candidate_id', 'invited_by_id'))
+        for view, row in zip(env['jabjob.vesume.view'].sudo().search([('candidate_id', 'in', cands.ids)]),
+                             data.get('employers_who_viewed_you', [])):
+            if view.job_id.confidential:
+                row['employer_id'] = 'Confidential employer'
     data['chat_messages_you_sent'] = export_records(
         env['jabjob.message'].sudo().search([('author_id', '=', user.id)]), skip=('author_id',))
     data['in_app_notifications'] = export_records(

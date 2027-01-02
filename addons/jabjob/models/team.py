@@ -1,11 +1,13 @@
 import re
 import secrets
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from .otp import normalise_phone
 
+INVITES_PER_DAY = 20
 TEAM_ROLES = [('owner', 'Owner'), ('recruiter', 'Recruiter'), ('viewer', 'Viewer')]
 SIZES = [('1-10', '1-10'), ('11-50', '11-50'), ('51-200', '51-200'), ('201-1000', '201-1,000'),
          ('1000+', '1,000+')]
@@ -160,6 +162,10 @@ class TeamInvite(models.Model):
             raise UserError('This number belongs to a candidate account. Please invite their work number.')
         if existing and existing.partner_id.parent_id and existing.partner_id.jabjob_role == 'employer':
             raise UserError('This number already hires for another company on JabJob.')
+        # Each one is a WhatsApp from JabJob's number to someone who may not know us
+        if self.sudo().search_count([('org_id', '=', org.id),
+                                     ('create_date', '>', fields.Datetime.now() - timedelta(days=1))]) >= INVITES_PER_DAY:
+            raise UserError('Too many team invitations today. Please try again tomorrow.')
         self.sudo().search([('phone', '=', phone), ('state', '=', 'pending')]).state = 'cancelled'
         inv = self.sudo().create({'org_id': org.id, 'phone': phone, 'name': name or False, 'role': role,
                                   'invited_by_id': user.id})

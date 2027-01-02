@@ -9,6 +9,7 @@ from .candidate import _limit, dictation
 from .common import (ApiError, api, body, employer_applicant, employer_job, employer_org, reader_lang, route,
                      to_ids)
 from ..models.catalog import AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, PAY_PERIOD, WORKPLACE
+from ..models.video import video_type
 from ..services import ai
 
 
@@ -268,7 +269,7 @@ class JabjobEmployerApi(http.Controller):
         data = body()
         video = request.env['jabjob.video'].sudo().create({
             'kind': 'job', 'job_id': job.id, 'language_code': (data.get('language_code') or 'en')[:5],
-            'mime_type': (data.get('mime_type') or 'video/webm').split(';')[0], 'script': data.get('script') or False})
+            'mime_type': video_type(data.get('mime_type')), 'script': data.get('script') or False})
         return {'video': video.to_api(for_candidate=True), 'upload': video.upload_instructions()}
 
     @route('/employer/jobs/<int:job_id>/video/<int:video_id>/complete', methods=['POST'])
@@ -484,9 +485,9 @@ class JabjobEmployerApi(http.Controller):
             if not start or start < fields.Datetime.now():
                 raise ApiError('Each slot needs a start time in the future.')
             Slot.create({'job_id': job.id, 'start': start,
-                         'duration_minutes': int(item.get('duration_minutes') or 30),
+                         'duration_minutes': min(max(int(item.get('duration_minutes') or 30), 5), 480),
                          'mode': item.get('mode') if item.get('mode') in ('in_person', 'video') else 'in_person',
-                         'location': item.get('location') or False})
+                         'location': str(item.get('location') or '')[:500] or False})
         if not had_times and job.jabjob_free_slots():
             job.jabjob_waiting_for_times().jabjob_tell_new_times()
         return {'slots': [s.to_api() for s in job.slot_ids]}

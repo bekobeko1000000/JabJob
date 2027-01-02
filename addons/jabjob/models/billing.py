@@ -104,16 +104,27 @@ class JabjobSubscription(models.Model):
             ('employer_id', '=', employer.id), ('jabjob_published_date', '>=', since)])
         unlocks = self.env['jabjob.swipe'].sudo().search_count([
             ('job_id.employer_id', '=', employer.id), ('direction', '=', 'right'), ('undone', '=', False),
-            ('created_applicant', '=', True), ('create_date', '>=', since)])
+            ('created_applicant', '=', True), ('used_bonus', '=', False), ('create_date', '>=', since)])
         return {'jobs': jobs, 'unlocks': unlocks}
 
     @api.model
     def check_quota(self, employer, what):
-        """Raise PlanLimit if ``employer`` cannot open one more job / shortlist one more candidate."""
+        """Raise PlanLimit if ``employer`` cannot open one more job / shortlist one more candidate.
+        Returns 'bonus' when an extra shortlist (models/viral.py) was used instead of the plan."""
         if not billing_enforced() or not employer:
             return
         plan = self.plan_of(employer)
         if not plan:
+            return
+        # Count one request at a time per company: several swipes at the same moment would each see the
+        # old number and all pass. The second one waits here, fails, and Odoo runs it again.
+        self.env.cr.execute('UPDATE res_partner SET write_date = write_date WHERE id = %s', [employer.id])
+        if what == 'user':
+            people = len(employer.jabjob_team()) + self.env['jabjob.team.invite'].sudo().search_count(
+                [('org_id', '=', employer.id), ('state', '=', 'pending')])
+            if people >= plan.users:
+                raise PlanLimit(f'Your {plan.name} plan is for {plan.users} person(s). '
+                                'Choose a bigger plan to add more people.')
             return
         used = self.usage(employer)
         if what == 'job' and used['jobs'] >= plan.jobs_per_month:
@@ -128,7 +139,11 @@ class JabjobSubscription(models.Model):
         """Add ``months`` of ``plan``. Same plan: starts when the current one ends; another plan: starts now."""
         now = fields.Datetime.now()
         current = self.current(employer)
-        start = current.date_end if current and current.plan_id == plan else now
+        start = now
+        if current and current.plan_id == plan:
+            # after the last renewal already paid for, or two of them would cover the same month
+            start = max(self.sudo().search([('employer_id', '=', employer.id), ('plan_id', '=', plan.id),
+                                            ('date_end', '>', now)]).mapped('date_end'))
         if current and current.plan_id != plan:
             current.date_end = now  # switching plans: the new one takes over now
         return self.sudo().create({
@@ -274,10 +289,11 @@ class JabjobPayment(models.Model):
                 if pay.kind == 'boost' and pay.candidate_id:
                     pay.candidate_id.featured_until = fields.Datetime.now()
             return pay
-        if pay.state == 'paid':
-            return pay  # repeated callback
+        if pay.state in ('paid', 'refunded'):
+            return pay  # repeated callback, also one that arrives after the refund
         success = obj.get('success') is True and not obj.get('pending') and not obj.get('error_occured')
-        amount_ok = int(obj.get('amount_cents') or 0) == int(round(pay.amount * 100))
+        amount_ok = int(obj.get('amount_cents') or 0) == int(round(pay.amount * 100)) and \
+            (obj.get('currency') or pay.currency) == pay.currency
         if success and amount_ok and pay.kind == 'boost':
             cand = pay.candidate_id
             now = fields.Datetime.now()

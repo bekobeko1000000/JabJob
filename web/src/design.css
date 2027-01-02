@@ -195,7 +195,7 @@ select {
 .next-job { font-size: var(--fs-small); opacity: .85; }
 .next-play { inset-inline-start: 16px; top: 16px; font-weight: 600; }
 .next-initials { inset: 0 0 34% 0; font-size: 6rem; opacity: .9; }
-.next-cta { position: absolute; z-index: 4; inset-inline: 16px; bottom: 16px; display: flex; gap: 8px; }
+.next-cta { position: absolute; z-index: 4; inset-inline: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .next-cta .btn { flex: 1; min-height: 52px; border: 0; font-size: 1rem; border-radius: 16px; }
 .next-cta .btn.glass { flex: none; background: rgba(255, 255, 255, .16); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .story-row { margin: 0 calc(var(--page) * -1); padding: 2px var(--page) 4px; gap: 14px; }
@@ -446,6 +446,10 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
   .brand + .side-tag svg { display: none; }
   .app:not(.inner) .topbar-right .icon-btn { min-width: 40px; }
 }
+/* The smallest phones: the red smile is enough of a logo */
+@media (max-width: 350px) {
+  .topbar .brand .logo-word { display: none; }
+}
 @media (min-width: 641px) and (max-width: 980px) {
   .topbar .top-nav a { font-size: 0; gap: 0; }
 }
@@ -534,3 +538,4 @@ button.open-in-app { width: 100%; background: none; font: inherit; font-size: .9
 /* Captions on a swipe card */
 .deck-caption { position: absolute; z-index: 2; inset-inline: 16px; text-align: center; pointer-events: none; font-size: .9375rem; line-height: 1.5; color: #fff; }
 .deck-caption span { padding: 2px 8px; border-radius: 6px; background: rgba(12, 11, 10, .72); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.page-title { overflow-wrap: anywhere; }

@@ -91,6 +91,9 @@ function objectHeaders(obj, request, env, size) {
   obj.writeHttpMetadata(h);
   h.set('ETag', obj.httpEtag);
   h.set('Accept-Ranges', 'bytes');
+  // Only ever a video: a file stored as a web page must not run on this address.
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Content-Security-Policy', "default-src 'none'; media-src 'self'; sandbox");
   if (size !== undefined) h.set('Content-Length', String(size));
   // The phone may keep it until the link expires; the edge copy is managed above.
   h.set('Cache-Control', 'private, max-age=3600');

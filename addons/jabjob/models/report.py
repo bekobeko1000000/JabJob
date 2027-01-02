@@ -86,7 +86,7 @@ class JabjobReport(models.Model):
                 r.video_id.state = 'hidden'
                 open_reports.auto_hidden = True
             elif r.job_id and r.job_id.jabjob_state == 'published':
-                r.job_id.jabjob_state = 'closed'
+                r.job_id.write({'jabjob_state': 'closed', 'jabjob_moderated': True})
                 open_reports.auto_hidden = True
 
     def _siblings(self):
@@ -103,18 +103,19 @@ class JabjobReport(models.Model):
                 self.env['jabjob.notification'].notify(
                     r.video_id.candidate_id.partner_id, 'video_hidden',
                     texts.text('video_hidden', texts.lang_of(r.video_id.candidate_id.partner_id)))
-            if r.job_id and r.job_id.jabjob_state != 'closed':
-                r.job_id.jabjob_state = 'closed'
+            if r.job_id:
+                r.job_id.write({'jabjob_state': 'closed', 'jabjob_moderated': True})
         self._siblings().write({'state': 'hidden', 'reviewed_by': self.env.uid,
                                 'reviewed_date': fields.Datetime.now()})
 
     def action_dismiss(self):
         """Nothing wrong: dismiss the reports and bring back anything hidden automatically."""
-        for r in self:
-            if r.auto_hidden and r.video_id.state == 'hidden':
+        # Any report on the item will do: one that came in after the hiding is not marked itself
+        for r in self._siblings().filtered('auto_hidden'):
+            if r.video_id.state == 'hidden':
                 r.video_id.state = 'published'
-            if r.auto_hidden and r.job_id.jabjob_state == 'closed':
-                r.job_id.jabjob_state = 'published'
+            if r.job_id.jabjob_state == 'closed':
+                r.job_id.write({'jabjob_state': 'published', 'jabjob_moderated': False})
         self._siblings().write({'state': 'dismissed', 'reviewed_by': self.env.uid,
                                 'reviewed_date': fields.Datetime.now()})
 
@@ -123,4 +124,10 @@ class JabjobReport(models.Model):
         self.action_hide()
         users = (self.video_id.candidate_id.user_id | self.job_id.employer_user_id
                  | self.accused_user_id).filtered(lambda u: u.share)
+        # Everything else they have online goes too, not only what was reported
+        self.env['jabjob.video'].sudo().search([
+            ('candidate_id.user_id', 'in', users.ids), ('state', '=', 'published')]).write({'state': 'hidden'})
+        self.env['hr.job'].sudo().search([
+            ('employer_user_id', 'in', users.ids), ('jabjob_state', 'in', ('published', 'pending'))]).write(
+                {'jabjob_state': 'closed', 'jabjob_moderated': True})
         users.sudo().write({'active': False})

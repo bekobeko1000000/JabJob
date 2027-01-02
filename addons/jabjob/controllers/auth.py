@@ -184,8 +184,9 @@ class JabjobAuth(http.Controller):
             raise ApiError('Type DELETE to confirm.')
         user = request.env.user
         request.env['jabjob.data.request'].sudo().log_done(user.partner_id, 'delete', 'Deleted in the app.')
-        request.session.logout(keep_db=True)
         user.sudo().jabjob_delete_account()
+        # Last: if the deletion fails, the person stays signed in and sees why
+        request.session.logout(keep_db=True)
         return {'ok': True}
 
     @route('/auth/lang', methods=['POST'], auth='user')

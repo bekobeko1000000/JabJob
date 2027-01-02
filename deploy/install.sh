@@ -156,7 +156,10 @@ $SITE {
 	}
 
 	# Videos: presigned S3 URLs; the Host header is part of the signature.
+	# Only ever a video: a file stored as a web page must not run on this address.
 	handle /jabjob-videos/* {
+		header X-Content-Type-Options nosniff
+		header Content-Security-Policy "default-src 'none'; media-src 'self'; sandbox"
 		reverse_proxy storage:8333 {
 			header_down -Access-Control-Allow-Origin
 			header_down -Access-Control-Allow-Credentials

@@ -12,6 +12,8 @@ from .hr_applicant import CLOSED
 class HrJob(models.Model):
     _inherit = 'hr.job'
 
+    jabjob_moderated = fields.Boolean('Taken down by moderation', copy=False,
+                                      help='The employer cannot open it again. Untick to allow it.')
     jabjob_state = fields.Selection([
         ('draft', 'Being described'),
         ('pending', 'Waiting for company verification'),
@@ -128,6 +130,8 @@ class HrJob(models.Model):
 
     def action_jabjob_publish(self):
         for job in self:
+            if job.jabjob_moderated:
+                raise UserError('JabJob closed this job after reports. Contact support if you think this is a mistake.')
             if not job.jabjob_role_id and not job.category_id:
                 raise UserError('Pick a role or a category before publishing.')
             if not job.question_ids:

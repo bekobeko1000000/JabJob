@@ -35,7 +35,8 @@ class JabjobNotification(models.Model):
     error = fields.Text(readonly=True)
     sent_at = fields.Datetime(readonly=True)
     retryable = fields.Boolean(default=True, help='Off for messages with secrets, which are never stored in clear.')
-    read = fields.Boolean(help='Read in the web app.')
+    # not "read": that would replace the ORM's own read() and no back-office list could open
+    is_read = fields.Boolean(help='Read in the web app.')
 
     @api.model
     def notify(self, partner, kind, body, applicant=None, phone=None, channel='whatsapp', secret=None, link=None):

@@ -3,9 +3,10 @@ import os
 import re
 from unittest.mock import patch
 
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, tagged
 
-from .common import make_candidate, make_employer
+from .common import chat_job, future, make_candidate, make_employer
 
 
 @tagged('post_install', '-at_install', 'jabjob')
@@ -310,3 +311,41 @@ class TestApi(HttpCase):
         # The number can sign up again as a new person
         out = self.login('+201000000611', role='candidate', name='Back Again', consent=True)
         self.assertEqual(out['user']['name'], 'Back Again')
+
+    def _employer_with_hiring(self, phone):
+        """An employer signed in to the app, with a live job, an applicant, an interview time and a booking."""
+        out = self.login(phone, role='employer', name='Boss', company_name='Delete Co', consent=True)
+        self.assertEqual(out['user']['role'], 'employer')
+        user = self.env['res.users'].search([('login', '=', phone)])
+        org = user.partner_id.commercial_partner_id
+        org.jabjob_verified = True
+        user.partner_id.write({'email': 'boss@delete.test', 'jabjob_email_verified': True})
+        job, _res = chat_job(self.env, user, org, [
+            'I need a receptionist in Dubai Marina, full time, 9000 AED, fluent English'])
+        job.jabjob_state = 'published'
+        _cuser, cand = make_candidate(self.env, '+201000000655', 'Applicant')
+        app = self.env['jabjob.candidate'].create_application(cand, job)
+        slot = self.env['jabjob.slot'].create({'job_id': job.id, 'start': future()})
+        return user, org, job, app, slot
+
+    def test_delete_employer_account(self):
+        user, org, job, app, slot = self._employer_with_hiring('+201000000622')
+        slot.book(app)
+        waiting = job.copy({'name': 'Waiting', 'employer_id': org.id, 'is_jabjob': True})
+        waiting.jabjob_state = 'pending'
+        status, out = self.call('/auth/delete-account', {'confirm': 'DELETE'})
+        self.assertEqual(status, 200, out)
+        self.env.invalidate_all()
+        self.assertFalse(user.active)
+        self.assertEqual(job.jabjob_state, 'closed')
+        self.assertEqual(waiting.jabjob_state, 'closed', 'must not go live later with nobody behind it')
+        self.assertIsNone(self.call('/me')[1]['user'])
+        out = self.login('+201000000622', role='employer', name='New Boss', company_name='New Co', consent=True)
+        self.assertEqual(out['user']['name'], 'New Boss')
+
+    def test_failed_deletion_keeps_the_person_signed_in(self):
+        self.login('+201000000633', role='employer', name='Boss', company_name='Stay Co', consent=True)
+        with patch.object(type(self.env['res.users']), 'jabjob_delete_account', side_effect=UserError('Not now')):
+            status, out = self.call('/auth/delete-account', {'confirm': 'DELETE'})
+        self.assertEqual((status, out['error']['message']), (400, 'Not now'))
+        self.assertEqual(self.call('/me')[1]['user']['name'], 'Boss')
