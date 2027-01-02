@@ -47,6 +47,8 @@ class JobInvite(models.Model):
     def invite(self, job, candidate, user, app_url):
         if self.search_count([('job_id', '=', job.id), ('candidate_id', '=', candidate.id)]):
             raise UserError('You already invited this candidate.')
+        if not candidate.jabjob_can_be_invited():
+            raise UserError('This person is not looking for a job right now.')
         if job.jabjob_state != 'published':
             raise UserError('Publish the job first.')
         rec = self.create({'job_id': job.id, 'candidate_id': candidate.id, 'invited_by_id': user.id})

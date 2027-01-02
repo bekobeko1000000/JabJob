@@ -14,6 +14,11 @@ class CandidateFeatured(models.Model):
         self.ensure_one()
         return bool(self.featured_until and self.featured_until > fields.Datetime.now())
 
+    def jabjob_can_be_invited(self):
+        """Employers can contact this person first: an open account, looking for a job, with a Vesume."""
+        self.ensure_one()
+        return bool(self.active and self.user_id.active and self.job_status != 'not_looking' and self.best_vesume_id)
+
     def action_feature_30(self):
         for cand in self:
             start = max(cand.featured_until or fields.Datetime.now(), fields.Datetime.now())

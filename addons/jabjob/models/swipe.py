@@ -46,6 +46,8 @@ class JabjobSwipe(models.Model):
                         prev_active=applicant.active)
         if direction == 'invite' and applicant:
             direction = vals['direction'] = 'right'  # already applied: a star is a shortlist
+        if direction in ('right', 'invite') and not applicant and not candidate.jabjob_can_be_invited():
+            raise UserError('This person is not looking for a job right now.')
         if direction == 'invite':
             vals['invite_id'] = self.env['jabjob.job.invite'].star(job, candidate, user).id
         elif direction == 'right':
@@ -103,6 +105,7 @@ class JabjobSwipe(models.Model):
         pool = Candidate.search([
             ('id', 'not in', swiped.ids),
             ('active', '=', True),
+            ('job_status', '!=', 'not_looking'),
             ('video_ids.kind', '=', 'vesume'),
             ('video_ids.state', '=', 'published'),
         ])
