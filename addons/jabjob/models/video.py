@@ -157,6 +157,8 @@ class JabjobVideo(models.Model):
         for v in self:
             if v.state == 'deleted':
                 raise UserError('This video was deleted.')
+            if v.state == 'hidden':
+                raise UserError('This video was hidden after a report. Record a new one, or contact support.')
             vals = {'state': 'uploaded'}
             if duration is not None:
                 vals['duration'] = float(duration)
