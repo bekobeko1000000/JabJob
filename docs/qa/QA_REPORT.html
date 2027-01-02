@@ -8,7 +8,7 @@ code{font-size:13px;overflow-wrap:anywhere}pre{background:var(--c);border:1px so
 <p>40 defects were found or carried in: 0 Critical, 13 High, 17 Medium, 10 Low. All are fixed. 10 smaller points are open; none is High. The suite passes on a fresh clone with an empty database: 263 of 263 tests. No worker phone or email appeared in any answer before round 2.</p>
 <p>Conditions before or right after release:</p>
 <ol>
-<li>Merge this branch and run <code>sudo deploy/update.sh main</code>. It upgrades the database (module 19.0.1.32.0). Do it soon: the repository is public, so the fixes show what was wrong.</li>
+<li>Merge this branch and run <code>sudo deploy/update.sh main</code>. It upgrades the database (module 19.0.1.32.0). Then run <code>sudo deploy/install.sh</code> once, because it writes the web server settings that are part of QA-03. If videos are already on Cloudflare R2, run <code>sudo deploy/move-videos-to-r2.sh</code> too, to update the video worker. Do it soon: the repository is public, so the fixes show what was wrong.</li>
 <li>Make one live Paymob payment and refund it.</li>
 <li>Try recording, upload and playback on a real iPhone and a cheap Android phone.</li>
 <li>Have a native speaker read the new Arabic error messages.</li>

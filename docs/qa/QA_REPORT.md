@@ -10,7 +10,7 @@
 
 Conditions before or right after release:
 
-1. Merge this branch and run `sudo deploy/update.sh main`. It upgrades the database (module 19.0.1.32.0). Do it soon: the repository is public, so the fixes show what was wrong.
+1. Merge this branch and run `sudo deploy/update.sh main`. It upgrades the database (module 19.0.1.32.0). Then run `sudo deploy/install.sh` once, because it writes the web server settings that are part of QA-03. If videos are already on Cloudflare R2, run `sudo deploy/move-videos-to-r2.sh` too, to update the video worker. Do it soon: the repository is public, so the fixes show what was wrong.
 2. Make one live Paymob payment and refund it.
 3. Try recording, upload and playback on a real iPhone and a cheap Android phone.
 4. Have a native speaker read the new Arabic error messages.
