@@ -61,7 +61,7 @@ function Signed({ children }: { children: ReactNode }) {
   const { me, loading, unknown } = useAuth();
   const loc = useLocation();
   if (loading || (unknown && !me)) return <PageSkeleton />;
-  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search + loc.hash)}`} replace />;
   return <>{children}</>;
 }
 
@@ -76,7 +76,7 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/support" element={<Support />} />
-        <Route path="/account" element={<Account />} />
+        <Route path="/account" element={<Signed><Account /></Signed>} />
         <Route path="/account/privacy" element={<Signed><PrivacyData /></Signed>} />
         <Route path="/inbox" element={<Signed><Inbox /></Signed>} />
         <Route path="/invite" element={<Signed><Invite /></Signed>} />
