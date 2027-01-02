@@ -247,8 +247,8 @@ class TestQaRegression(QaWorld):
         self.org_a.image_1920 = png().split(',')[1]
         self.login(None)
         self.assertEqual(self.raw(f'/public/photo/{self.org_a.id}').status_code, 200)
-        self.cand_a.skill_card_public = True
-        self.assertEqual(self.raw(mine).status_code, 200)
+        self.cand_a.skill_card_public = True  # the public card shows no photo
+        self.assertEqual(self.raw(mine).status_code, 404)
 
     # -- who can be shortlisted -------------------------------------------------------------------
     def test_qa_17_only_people_who_can_be_hired(self):

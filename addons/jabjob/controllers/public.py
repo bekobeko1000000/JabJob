@@ -68,8 +68,16 @@ class JabjobPublicApi(http.Controller):
         partner = request.env['res.partner'].sudo().browse(partner_id).exists()
         if not partner or not partner.image_128 or not (partner.jabjob_role or partner.commercial_partner_id.jabjob_role):
             raise NotFound()
+        # Company logos are public. A person's face is only for the person, employers and our staff.
+        logo = partner.is_company or (partner.jabjob_role == 'employer' and not partner.parent_id)
+        if not logo and partner != request.env.user.partner_id and current_role() not in ('employer', 'staff'):
+            raise NotFound()
         stream = request.env['ir.binary']._get_image_stream_from(partner, 'image_256')
-        return stream.get_response(max_age=3600)
+        res = stream.get_response(max_age=3600)
+        if not logo:
+            res.cache_control.public = False
+            res.cache_control.private = True
+        return res
 
     @route('/client-error', methods=['POST'], auth='public')
     @api
