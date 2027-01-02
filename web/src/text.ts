@@ -12,5 +12,16 @@ export const textToHtml = (text: string) => {
 
 /** Copy to the clipboard; false when the browser refuses. */
 export function copyText(text: string): Promise<boolean> {
-  return Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => true, () => false);
+  return Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => true, () => copyOldWay(text));
+}
+
+/** Older phones and web views inside other apps have no clipboard access, but allow this. */
+function copyOldWay(text: string): boolean {
+  const box = document.createElement('textarea');
+  box.value = text;
+  box.readOnly = true;
+  box.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.appendChild(box);
+  box.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); }
 }

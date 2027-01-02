@@ -8,6 +8,7 @@ import HintBox from '../../components/HintBox';
 import ShareVideo from '../../components/ShareVideo';
 import { useI18n, tr } from '../../i18n';
 import { EmptyState, PageSkeleton, useToast } from '../../components/ui';
+import { copyText } from '../../text';
 
 /** All the candidate's Vesumes: watch, pick the main one, delete, share the skill card. */
 export default function Vesumes() {

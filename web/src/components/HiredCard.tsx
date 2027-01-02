@@ -5,6 +5,7 @@ import { saveFile, shareFile } from '../native';
 import { useI18n } from '../i18n';
 import { NAVY, RED, SMILE, WORD, WORD_DOT } from './Logo';
 import { useToast } from './ui';
+import { copyText } from '../text';
 
 interface Card { first_name: string; job: string; employer: string | null; link: string; days: number | null }
 
@@ -55,7 +56,7 @@ export default function HiredCard({ appId }: { appId: number }) {
         <button className="btn" onClick={async () => { saveFile(await blob(), 'jabjob-hired.png'); toast(t('saved_to_phone'), 'good'); }}>
           <Download size={17} /> {t('save_image')}
         </button>
-        <button className="btn ghost" onClick={() => navigator.clipboard.writeText(caption).then(() => toast(t('copied'), 'good'))}>
+        <button className="btn ghost" onClick={() => copyText(caption).then((ok) => toast(t(ok ? 'copied' : 'copy_failed'), ok ? 'good' : 'bad'))}>
           <Copy size={16} /> {t('copy_caption')}
         </button>
       </div>

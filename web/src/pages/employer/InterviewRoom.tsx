@@ -11,6 +11,7 @@ import { ScorecardPanel } from '../../components/ApplicantTools';
 import { Sheet } from '../../components/Filters';
 import { blobToBase64, CallRecorder, InterviewCall, mmss, openCamera, SpeechChunker, type CallState } from '../../interviewCall';
 import '../../interview.css';
+import { copyText } from '../../text';
 
 export interface IQuestion {
   id?: string; text: string; why?: string; area?: string; source?: 'ai' | 'own';
@@ -171,7 +172,7 @@ function PrepRoom({ itv, setItv, reload }: { itv: Interview; setItv: (i: Intervi
     try { await api(`/employer/interviews/${itv.id}/send-link`, {}); toast(t('iv_link_sent')); } catch (e: any) { toast(e.message, 'bad'); }
     setBusy('');
   };
-  const copy = () => navigator.clipboard?.writeText(itv.join_url).then(() => toast(t('copied')));
+  const copy = () => copyText(itv.join_url).then((ok) => toast(t(ok ? 'copied' : 'copy_failed'), ok ? 'good' : 'bad'));
   const share = () => (navigator.share ? navigator.share({ title: itv.job.title, url: itv.join_url }).catch(() => undefined) : copy());
   return (
     <div className="page iv-page">
@@ -576,7 +577,7 @@ function ShareSheet({ itv, open, onClose, onDone }: { itv: Interview; open: bool
       {url && (
         <div className="iv-link">
           <span>{url}</span>
-          <button className="btn tiny" onClick={() => navigator.clipboard?.writeText(url).then(() => toast(t('copied')))}><Copy size={13} /> {t('copy')}</button>
+          <button className="btn tiny" onClick={() => copyText(url).then((ok) => toast(t(ok ? 'copied' : 'copy_failed'), ok ? 'good' : 'bad'))}><Copy size={13} /> {t('copy')}</button>
         </div>
       )}
       {url && <p className="muted small">{t('iv_link_30_days')}</p>}

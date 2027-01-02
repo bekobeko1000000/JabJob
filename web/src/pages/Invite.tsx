@@ -5,6 +5,7 @@ import { nativeShare } from '../native';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { PageSkeleton, useToast } from '../components/ui';
+import { copyText } from '../text';
 
 interface Referral {
   code: string; url: string; joined: number;
@@ -44,7 +45,7 @@ export default function Invite() {
         <code dir="ltr">{d.url.replace(/^https?:\/\//, '')}</code>
         <div className="row">
           <button className="btn primary" onClick={share}><Share2 size={17} /> {t('share_link')}</button>
-          <button className="btn" onClick={() => navigator.clipboard.writeText(d.url).then(() => toast(t('copied'), 'good'))}><Copy size={17} /> {t('copy_link')}</button>
+          <button className="btn" onClick={() => copyText(d.url).then((ok) => toast(t(ok ? 'copied' : 'copy_failed'), ok ? 'good' : 'bad'))}><Copy size={17} /> {t('copy_link')}</button>
         </div>
       </div>
       <div className="stat ref-stat">

@@ -5,6 +5,7 @@ import { saveFile, shareFile } from '../native';
 import { useI18n } from '../i18n';
 import { Sheet } from './Filters';
 import { useToast } from './ui';
+import { copyText } from '../text';
 
 interface ShareState { state: 'pending' | 'done' | 'failed' | null; url: string | null; link: string }
 
@@ -72,7 +73,7 @@ export default function ShareVideo({ videoId, open, onClose }: { videoId: number
           <div className="card soft-card share-caption">
             <span className="muted small">{t('caption')}</span>
             <p className="small">{caption}</p>
-            <button className="btn small-btn ghost" onClick={() => navigator.clipboard.writeText(caption).then(() => toast(t('copied'), 'good'))}>
+            <button className="btn small-btn ghost" onClick={() => copyText(caption).then((ok) => toast(t(ok ? 'copied' : 'copy_failed'), ok ? 'good' : 'bad'))}>
               <Copy size={15} /> {t('copy_caption')}
             </button>
           </div>
