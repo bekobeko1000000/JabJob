@@ -446,6 +446,10 @@ label.check input[type='checkbox'] { flex: none; width: 20px; height: 20px; marg
   .brand + .side-tag svg { display: none; }
   .app:not(.inner) .topbar-right .icon-btn { min-width: 40px; }
 }
+/* The smallest phones: the red smile is enough of a logo */
+@media (max-width: 350px) {
+  .topbar .brand .logo-word { display: none; }
+}
 @media (min-width: 641px) and (max-width: 980px) {
   .topbar .top-nav a { font-size: 0; gap: 0; }
 }
@@ -534,3 +538,4 @@ button.open-in-app { width: 100%; background: none; font: inherit; font-size: .9
 /* Captions on a swipe card */
 .deck-caption { position: absolute; z-index: 2; inset-inline: 16px; text-align: center; pointer-events: none; font-size: .9375rem; line-height: 1.5; color: #fff; }
 .deck-caption span { padding: 2px 8px; border-radius: 6px; background: rgba(12, 11, 10, .72); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.page-title { overflow-wrap: anywhere; }
