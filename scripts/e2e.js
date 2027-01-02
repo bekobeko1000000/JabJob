@@ -406,6 +406,21 @@ async function record(page, seconds) {
   await cand.click('a:has-text("Privacy policy")');
   await cand.waitForSelector('h2:has-text("Privacy policy")');
 
+  // An employer deletes the account: from the privacy page to the two buttons, no typing
+  const leaver = await mk();
+  const send = (path, data) => leaver.context().request.post(`${BASE}/api/jabjob${path}`, { data, headers: { 'X-JabJob': '1' } });
+  const leaverPhone = '+2011' + String(Date.now()).slice(-8);
+  const { debug_code: leaverCode } = await (await send('/auth/otp/request', { phone: leaverPhone })).json();
+  await send('/auth/otp/verify', { phone: leaverPhone, code: leaverCode, role: 'employer', name: 'Leaver', company_name: 'Gone Co', consents: { terms: true, transfer: true } });
+  await leaver.goto(`${BASE}/account/privacy`);
+  await leaver.click('a.btn.danger');
+  await leaver.waitForFunction(() => document.querySelector('#delete')?.getBoundingClientRect().bottom < innerHeight);
+  await leaver.click('#delete .btn.danger');
+  await leaver.click('#delete .btn.danger:has-text("Yes")');
+  await leaver.waitForURL(`${BASE}/`);
+  if ((await (await leaver.context().request.get(`${BASE}/api/jabjob/me`)).json()).user) throw new Error('still signed in after deleting the account');
+  await leaver.context().close();
+
   // Public job link page
   const anon = await mk();
   await anon.goto(shareLink);

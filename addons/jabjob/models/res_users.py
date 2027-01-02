@@ -72,11 +72,11 @@ class ResUsers(models.Model):
                     'active': False})
                 cand.write({'active': False, 'skill_card_public': False})
             org = partner.commercial_partner_id
-            if partner.jabjob_role == 'employer' and org != partner:
+            if partner.jabjob_role == 'employer':
                 others = self.sudo().search([('partner_id', 'child_of', org.id), ('id', '!=', user.id)])
-                if not others:  # last person of the company: close its open jobs
+                if not others:  # last person of the company: nobody is left to answer applicants
                     self.env['hr.job'].sudo().search([('employer_id', '=', org.id),
-                                                      ('jabjob_state', '=', 'published')]).action_jabjob_close()
+                                                      ('jabjob_state', 'in', ('published', 'pending'))]).action_jabjob_close()
             self.env['jabjob.notification'].sudo().search([('partner_id', '=', partner.id)]).write(
                 {'phone': False, 'body': '(deleted)'})
             tag = uuid.uuid4().hex[:10]

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Bell, ChevronRight, FileText, Gift, Languages, LogOut, Moon, Shield, Sun, SunMoon, Trash2,
 } from 'lucide-react';
@@ -14,10 +14,32 @@ export default function Account() {
   const { me, logout } = useAuth();
   const { t, lang, setLang } = useI18n();
   const { choice, setChoice } = useTheme();
-  const [confirm, setConfirm] = useState('');
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const deleteCard = useRef<HTMLDivElement>(null);
+  const { hash } = useLocation();
+  const signedIn = !!me;
+
+  // "Delete account" on the privacy page leads here (#delete). Show that card, and keep its buttons
+  // and any error clear of the tab bar: the card is at the end of a long page.
+  useEffect(() => {
+    if (!signedIn || !(open || error || hash === '#delete')) return;
+    const show = () => deleteCard.current?.scrollIntoView({ block: 'center' });
+    show();
+    const late = window.setTimeout(show, 600); // the email card above loads later and pushes this one down
+    return () => window.clearTimeout(late);
+  }, [signedIn, open, error, hash]);
+
+  // A double tap on "Delete account" must not also press the button that deletes
+  useEffect(() => {
+    setArmed(false);
+    if (!open) return;
+    const timer = window.setTimeout(() => setArmed(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
   if (!me) return null;
 
   const del = async () => {
@@ -105,22 +127,17 @@ export default function Account() {
         </button>
       </div>
 
-      <div className="card danger-zone" id="delete">
+      <div className="card danger-zone" id="delete" ref={deleteCard}>
         <h3><Trash2 size={18} /> {t('delete_account')}</h3>
-        <p className="muted small">{t('delete_account_info')}</p>
+        <p className="muted small">{t(me.role === 'employer' ? 'delete_account_info_emp' : 'delete_account_info')}</p>
         {!open ? (
           <button className="btn danger" onClick={() => setOpen(true)}>{t('delete_account')}</button>
         ) : (
-          <form onSubmit={(e) => (e.preventDefault(), del())}>
-            <label>
-              {t('delete_type')}
-              <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus dir="ltr" />
-            </label>
-            <button className="btn danger block" disabled={busy || confirm.trim().toUpperCase() !== 'DELETE'}>
-              {t('delete_now')}
-            </button>
-            <button type="button" className="link" onClick={() => setOpen(false)}>{t('back')}</button>
-          </form>
+          <>
+            <p><b>{t('delete_sure')}</b></p>
+            <button className="btn danger block" disabled={busy || !armed} onClick={del}>{t('delete_now')}</button>
+            <button className="btn block" disabled={busy} onClick={() => setOpen(false)}>{t('delete_keep')}</button>
+          </>
         )}
         {error && <p className="error">{error}</p>}
       </div>
