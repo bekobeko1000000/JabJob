@@ -163,6 +163,14 @@ class JabjobVideo(models.Model):
             return storage.presign(self.env, 'GET', self.storage_key, public=True)
         return f'/api/jabjob/videos/{self.id}/stream'
 
+    def _jabjob_arrived(self):
+        """The file is in storage. When storage itself doesn't answer, the phone's word is taken."""
+        try:
+            return storage.size_of(self.env, self.storage_key) > 0
+        except OSError:
+            _logger.warning('Could not check the upload of video %s', self.id)
+            return True
+
     def mark_uploaded(self, duration=None, take_count=None):
         """Called when the upload finished. Runs the communication check."""
         for v in self:
@@ -170,6 +178,8 @@ class JabjobVideo(models.Model):
                 raise UserError('This video was deleted.')
             if v.state == 'hidden':
                 raise UserError('This video was hidden after a report. Record a new one, or contact support.')
+            if v.state == 'draft' and v.storage_backend == 's3' and not v._jabjob_arrived():
+                raise UserError('The video did not arrive. Send it again.')
             vals = {'state': 'uploaded'}
             if duration is not None:
                 vals['duration'] = float(duration)
