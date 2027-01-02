@@ -51,7 +51,7 @@ export default function PrivacyData() {
   const sendRequest = () => run('request', async () => {
     const out = await api<{ due: string }>('/privacy/request', { kind, details });
     setDetails('');
-    setSent(t('request_sent').replace('{due}', new Date(out.due).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')));
+    setSent(t('request_sent').replace('{due}', new Date(out.due).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')));
   });
 
   return (
@@ -67,7 +67,7 @@ export default function PrivacyData() {
               <span className="row-title">{t(PURPOSE_TEXT[row.purpose])}</span>
               <span className="row-sub">
                 {row.required ? t('consent_required_tag') : t('consent_optional_tag')}
-                {row.date && ` · ${t('consent_given_on')} ${new Date(row.date.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}`}
+                {row.date && ` · ${t('consent_given_on')} ${new Date(row.date.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')}`}
               </span>
             </span>
             <input type="checkbox" className="switch" checked={row.granted} disabled={!!busy || (row.required && row.purpose !== 'video')}

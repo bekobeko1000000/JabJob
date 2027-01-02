@@ -42,7 +42,7 @@ interface PlanInfo {
 }
 
 const money = (n: number, cur: string, lang: string) =>
-  new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(n) + ' ' + (lang === 'ar' && cur === 'EGP' ? 'ج.م' : cur);
+  new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-EG', { maximumFractionDigits: 0 }).format(n) + ' ' + (lang === 'ar' && cur === 'EGP' ? 'ج.م' : cur);
 
 export default function EmployerPlan() {
   const { t, lang } = useI18n();
@@ -86,7 +86,7 @@ export default function EmployerPlan() {
 
   if (!info) return <PageSkeleton />;
   const current = info.plan;
-  const until = info.until ? new Date(info.until).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB') : null;
+  const until = info.until ? new Date(info.until).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB') : null;
   return (
     <div className="page">
       <div className="page-head">
@@ -173,7 +173,7 @@ export default function EmployerPlan() {
           <div className="card">
             {info.payments.map((p) => (
               <div key={p.reference} className="row between small payment-row">
-                <span>{new Date(p.date.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</span>
+                <span>{new Date(p.date.replace(' ', 'T') + 'Z').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')}</span>
                 <span>{p.plan} · {p.months} {t('plan_months_short')}</span>
                 <span>{money(p.amount, p.currency, lang)}</span>
                 <span className={'tag ' + (p.state === 'paid' ? 'good' : p.state === 'failed' ? 'bad' : 'muted')}>{t('pay_' + p.state as never)}</span>

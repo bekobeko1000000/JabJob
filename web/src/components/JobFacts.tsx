@@ -3,7 +3,7 @@ import type { Job } from '../api';
 import { label, useI18n } from '../i18n';
 import { payText } from './JobItem';
 
-const day = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short' });
+const day = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' });
 
 /** The job's facts as a tidy two-column grid. ``employer`` adds what only the hiring team sees. */
 export default function JobFacts({ job, employer }: { job: Job; employer?: boolean }) {

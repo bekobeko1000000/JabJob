@@ -126,7 +126,7 @@ export function ago(iso: string | null | undefined, lang: string) {
   if (s < 60) return ar ? 'دلوقتي' : 'now';
   if (s < 3600) return ar ? `${Math.floor(s / 60)} د` : `${Math.floor(s / 60)} min`;
   if (s < 86400) return ar ? `${Math.floor(s / 3600)} س` : `${Math.floor(s / 3600)} h`;
-  const loc = ar ? 'ar-EG' : 'en-GB';
+  const loc = ar ? 'ar-EG-u-nu-latn' : 'en-GB';
   if (s < 6 * 86400) return d.toLocaleDateString(loc, { weekday: 'short' });
   return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
 }
@@ -135,7 +135,7 @@ export function ago(iso: string | null | undefined, lang: string) {
 export function localTime(iso: string | null | undefined, lang: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) {
   if (!iso) return '';
   const d = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
-  return d.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', opts);
+  return d.toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', opts);
 }
 
 /** Run ``fn`` every ``ms`` while the page is visible, and when it becomes visible again. */

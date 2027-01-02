@@ -16,7 +16,7 @@ import { useAuth } from '../../auth';
 import { JobDetailsForm, JobVideoCard, PendingBanner } from './JobDetails';
 import QuestionSets from '../../components/QuestionSets';
 
-const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : [], { dateStyle: 'medium', timeStyle: 'short' });
+const fmt = (s: string) => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : [], { dateStyle: 'medium', timeStyle: 'short' });
 
 // Screen E2 (share kit) plus the job's pipeline, edits and round 2 slots.
 export default function JobOverview() {
