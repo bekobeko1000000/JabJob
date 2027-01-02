@@ -110,10 +110,11 @@ class JabjobReport(models.Model):
 
     def action_dismiss(self):
         """Nothing wrong: dismiss the reports and bring back anything hidden automatically."""
-        for r in self:
-            if r.auto_hidden and r.video_id.state == 'hidden':
+        # Any report on the item will do: one that came in after the hiding is not marked itself
+        for r in self._siblings().filtered('auto_hidden'):
+            if r.video_id.state == 'hidden':
                 r.video_id.state = 'published'
-            if r.auto_hidden and r.job_id.jabjob_state == 'closed':
+            if r.job_id.jabjob_state == 'closed':
                 r.job_id.write({'jabjob_state': 'published', 'jabjob_moderated': False})
         self._siblings().write({'state': 'dismissed', 'reviewed_by': self.env.uid,
                                 'reviewed_date': fields.Datetime.now()})
