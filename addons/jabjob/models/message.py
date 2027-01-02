@@ -25,7 +25,8 @@ class JabjobMessage(models.Model):
     side = fields.Selection([('employer', 'Employer'), ('candidate', 'Candidate')], required=True)
     author_id = fields.Many2one('res.users', ondelete='set null')
     body = fields.Text(required=True)
-    read = fields.Boolean(index=True, help='Read by the other side.')
+    # not "read": that would replace the ORM's own read() and no back-office list could open
+    is_read = fields.Boolean(index=True, help='Read by the other side.')
 
     @api.model
     def can_chat(self, applicant):
@@ -106,4 +107,4 @@ class JabjobMessage(models.Model):
             domain = [('side', '=', 'candidate'), ('job_id.employer_id', '=', org.id)]
         else:
             return 0
-        return self.sudo().search_count(domain + [('read', '=', False)])
+        return self.sudo().search_count(domain + [('is_read', '=', False)])

@@ -30,5 +30,6 @@ from . import test_workflow
 from . import test_job_slides
 from . import test_sessions
 from . import test_qa_access
+from . import test_qa_backoffice
 from . import test_qa_paywall
 from . import test_qa_regression

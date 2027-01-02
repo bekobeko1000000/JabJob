@@ -30,9 +30,9 @@ class JabjobInboxApi(http.Controller):
     @api
     def mark_read(self):
         data = body()
-        domain = [('user_id', '=', request.env.user.id), ('read', '=', False)]
+        domain = [('user_id', '=', request.env.user.id), ('is_read', '=', False)]
         if not data.get('all'):
             domain.append(('id', 'in', to_ids(data.get('ids'))))
         Inbox = request.env['jabjob.inbox'].sudo()
-        Inbox.search(domain).write({'read': True})
+        Inbox.search(domain).write({'is_read': True})
         return {'unread': Inbox.unread_count(request.env.user)}

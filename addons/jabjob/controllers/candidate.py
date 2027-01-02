@@ -597,5 +597,5 @@ class JabjobCandidateApi(http.Controller):
         cand = require_candidate()
         msgs = request.env['jabjob.notification'].sudo().search(
             [('partner_id', '=', cand.partner_id.id), ('kind', '!=', 'otp')], limit=30)
-        return {'notifications': [{'id': m.id, 'kind': m.kind, 'body': m.body, 'read': m.read,
+        return {'notifications': [{'id': m.id, 'kind': m.kind, 'body': m.body, 'read': m.is_read,
                                    'date': fields.Datetime.to_string(m.create_date)} for m in msgs]}
