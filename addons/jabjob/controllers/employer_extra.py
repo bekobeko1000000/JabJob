@@ -321,6 +321,10 @@ class JabjobEmployerExtraApi(http.Controller):
         vals = {}
         if 'name' in data and (data['name'] or '').strip():
             vals['name'] = data['name'].strip()[:120]
+            if org.jabjob_verified and vals['name'] != org.name:
+                # The tick was given for this name after looking at the papers
+                raise ApiError('Your company is verified under this name. To change it, contact support.',
+                               400, 'verified_name')
         for key, field in (('about', 'jabjob_about'), ('industry', 'jabjob_industry'),
                            ('website', 'website'), ('city', 'city'), ('locations', 'jabjob_locations'),
                            ('linkedin', 'jabjob_linkedin'), ('facebook', 'jabjob_facebook'),
