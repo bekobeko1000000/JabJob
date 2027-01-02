@@ -1,6 +1,9 @@
 // Small shared building blocks: loading placeholders, empty states, toasts, avatars, meters.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleCheck, CircleAlert, Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ApiError } from '../api';
+import { useI18n } from '../i18n';
 import { haptic } from '../theme';
 
 export function Skeleton({ h = 14, w = '100%', r = 8, style }: { h?: number; w?: number | string; r?: number; style?: React.CSSProperties }) {
@@ -9,6 +12,29 @@ export function Skeleton({ h = 14, w = '100%', r = 8, style }: { h?: number; w?:
 
 /** Grey placeholder shaped like a typical page: a title and a few cards. */
 export function PageSkeleton({ cards = 3 }: { cards?: number }) {
+  const { t } = useI18n();
+  const [failed, setFailed] = useState<ApiError | null>(null);
+  // The page is still waiting and its request was refused: say so instead of loading for ever.
+  // No answer at all (status 0) is the offline bar's job.
+  useEffect(() => {
+    const onFail = (e: PromiseRejectionEvent) => {
+      if (!(e.reason instanceof ApiError) || !e.reason.status) return;
+      e.preventDefault();
+      setFailed(e.reason);
+    };
+    window.addEventListener('unhandledrejection', onFail);
+    return () => window.removeEventListener('unhandledrejection', onFail);
+  }, []);
+  if (failed) {
+    const gone = failed.status === 404 || failed.status === 403;
+    return (
+      <div className="page">
+        <EmptyState icon={<CircleAlert size={28} />} title={t(gone ? 'page_gone' : 'try_again')} text={gone ? t('page_gone_sub') : undefined}
+          action={gone ? <Link className="btn primary" to="/">{t('go_home')}</Link>
+            : <button className="btn primary" onClick={() => window.location.reload()}>{t('retry')}</button>} />
+      </div>
+    );
+  }
   return (
     <div className="page-skeleton" aria-busy="true" aria-label="Loading">
       <Skeleton h={28} w="45%" r={10} />
