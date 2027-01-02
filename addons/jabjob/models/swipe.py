@@ -64,6 +64,9 @@ class JabjobSwipe(models.Model):
             before_next_step = {'right': ('shortlisted', 'answers_sent'), 'left': ('not_selected',)}
             if app.jabjob_status not in before_next_step.get(swipe.direction, ()):
                 raise UserError(f'{app.partner_name} has already moved on, so this swipe cannot be undone.')
+            if app.round2_invited_date or app.offer_date:
+                # The phone number was shown: giving the unlock back would make it free
+                raise UserError(f'{app.partner_name} has already moved on, so this swipe cannot be undone.')
         if swipe.invite_id:
             swipe.invite_id.filtered(lambda i: i.state == 'open').unlink()
         if swipe.created_applicant and app:
