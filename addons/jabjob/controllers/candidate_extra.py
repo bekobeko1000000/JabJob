@@ -1,11 +1,10 @@
-import base64
 
 from werkzeug.exceptions import NotFound
 
 from odoo import fields, http
 from odoo.http import request
 
-from .common import ApiError, api, body, current_role, require_candidate, route
+from .common import ApiError, api, body, current_role, image_data, require_candidate, route
 from ..services import matching
 
 
@@ -111,13 +110,7 @@ class JabjobCandidateExtraApi(http.Controller):
                 raise ApiError('Links start with https://')
             vals['url'] = url[:500]
         else:
-            img = data.get('image') or ''
-            if not img.startswith('data:image/') or ',' not in img:
-                raise ApiError('Add a photo.')
-            raw = img.split(',', 1)[1]
-            if len(raw) > 6 * 1024 * 1024:
-                raise ApiError('The photo is too large.')
-            vals['image'] = raw
+            vals['image'] = image_data(data.get('image'), missing='Add a photo.')
         request.env['jabjob.portfolio.item'].sudo().create(vals)
         return {'portfolio': cand.portfolio_ids.to_api()}
 

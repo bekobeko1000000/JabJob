@@ -17,6 +17,17 @@ _logger = logging.getLogger(__name__)
 VESUME_MIN_SECONDS = 30
 VESUME_MAX_SECONDS = 60
 REPLY_MAX_SECONDS = 90
+# What cameras and phones record. Anything else (a web page, say) would open on the app's own address.
+VIDEO_TYPES = ('video/webm', 'video/mp4', 'video/quicktime', 'video/3gpp', 'video/3gpp2', 'video/x-m4v',
+               'video/x-matroska', 'video/ogg', 'video/mpeg')
+
+
+def video_type(value):
+    """The type of a recording without its codecs, or a plain message when it is not a video."""
+    mime = str(value or 'video/webm').split(';')[0].strip().lower()
+    if mime not in VIDEO_TYPES:
+        raise UserError('This is not a video JabJob can play. Record a new one in the app.')
+    return mime
 
 
 class JabjobVideo(models.Model):
@@ -140,7 +151,7 @@ class JabjobVideo(models.Model):
         att = self.env['ir.attachment'].sudo().create({
             'name': self.storage_key or f'video-{self.id}',
             'raw': data,
-            'mimetype': mimetype or self.mime_type,
+            'mimetype': mimetype if mimetype in VIDEO_TYPES else video_type(self.mime_type),
             'res_model': self._name,
             'res_id': self.id,
         })

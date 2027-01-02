@@ -9,6 +9,7 @@ from .candidate import _limit, dictation
 from .common import (ApiError, api, body, employer_applicant, employer_job, employer_org, reader_lang, route,
                      to_ids)
 from ..models.catalog import AVAILABILITY, CAREER_LEVEL, EDUCATION_LEVEL, EXPERIENCE, PAY_PERIOD, WORKPLACE
+from ..models.video import video_type
 from ..services import ai
 
 
@@ -268,7 +269,7 @@ class JabjobEmployerApi(http.Controller):
         data = body()
         video = request.env['jabjob.video'].sudo().create({
             'kind': 'job', 'job_id': job.id, 'language_code': (data.get('language_code') or 'en')[:5],
-            'mime_type': (data.get('mime_type') or 'video/webm').split(';')[0], 'script': data.get('script') or False})
+            'mime_type': video_type(data.get('mime_type')), 'script': data.get('script') or False})
         return {'video': video.to_api(for_candidate=True), 'upload': video.upload_instructions()}
 
     @route('/employer/jobs/<int:job_id>/video/<int:video_id>/complete', methods=['POST'])

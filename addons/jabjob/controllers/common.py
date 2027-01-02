@@ -11,6 +11,7 @@ the API simple for the single-page app.
 """
 import functools
 import json
+import base64
 import logging
 
 import psycopg2
@@ -119,6 +120,26 @@ def api(func):
             request.env.cr.rollback()
             return json_response(BAD_VALUE, 400)
     return wrapper
+
+
+# A picture is recognised by its first bytes, not by what the sender calls it: SVG can carry scripts.
+IMAGE_STARTS = (b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n', b'GIF8', b'RIFF')
+
+
+def image_data(data_url, missing='Send the photo as an image.', max_mb=4):
+    """Check a photo sent as a data: URL (JPEG, PNG, WebP or GIF) and return its base64 part."""
+    if not isinstance(data_url, str) or not data_url.startswith('data:image/') or ',' not in data_url:
+        raise ApiError(missing)
+    raw = data_url.split(',', 1)[1]
+    if len(raw) > max_mb * 1024 * 1024 * 4 // 3:
+        raise ApiError(f'The photo is too large ({max_mb} MB at most).')
+    try:
+        content = base64.b64decode(raw, validate=True)
+    except ValueError as exc:
+        raise ApiError('The photo could not be read.') from exc
+    if not content.startswith(IMAGE_STARTS):
+        raise ApiError('The photo could not be read. Use a JPEG, PNG or WebP picture.')
+    return raw
 
 
 def route(path, methods=('GET',), auth='user', **kw):
