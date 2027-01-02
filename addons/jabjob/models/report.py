@@ -124,4 +124,10 @@ class JabjobReport(models.Model):
         self.action_hide()
         users = (self.video_id.candidate_id.user_id | self.job_id.employer_user_id
                  | self.accused_user_id).filtered(lambda u: u.share)
+        # Everything else they have online goes too, not only what was reported
+        self.env['jabjob.video'].sudo().search([
+            ('candidate_id.user_id', 'in', users.ids), ('state', '=', 'published')]).write({'state': 'hidden'})
+        self.env['hr.job'].sudo().search([
+            ('employer_user_id', 'in', users.ids), ('jabjob_state', 'in', ('published', 'pending'))]).write(
+                {'jabjob_state': 'closed', 'jabjob_moderated': True})
         users.sudo().write({'active': False})
