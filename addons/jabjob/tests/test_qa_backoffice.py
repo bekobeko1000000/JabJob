@@ -177,6 +177,22 @@ class TestQaBackoffice(QaWorld):
         self.assertNotIn('Owner A', text)
         self.assertNotIn('Alpha Hotel', text)
 
+    def test_qa_39_interview_length_makes_sense(self):
+        self.login(OWNER_A)
+        for asked, kept in ((-30, 5), (100000, 480), (45, 45)):
+            start = (fields.Datetime.now() + timedelta(days=3)).strftime('%Y-%m-%d %H:%M:%S')
+            slots = self.call(f'/employer/jobs/{self.job.id}/slots', {
+                'slots': [{'start': start, 'duration_minutes': asked}]})['slots']
+            self.assertIn(kept, [x['duration_minutes'] for x in slots])
+            self.assertFalse([x for x in slots if not 5 <= x['duration_minutes'] <= 480])
+
+    def test_qa_40_team_invites_have_a_daily_limit(self):
+        self.login(OWNER_A)
+        codes = [self.raw('/employer/team/invite', {'phone': f'+2010333344{i:02d}', 'role': 'viewer'}).status_code
+                 for i in range(22)]
+        self.assertEqual(codes[0], 200)
+        self.assertEqual(codes[-1], 400)
+
     # -- scheduled jobs ---------------------------------------------------------
     def test_cron_all_run(self):
         crons = self.env['ir.cron'].with_context(active_test=False).search([('cron_name', 'like', 'JabJob:')])
