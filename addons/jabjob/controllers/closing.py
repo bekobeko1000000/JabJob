@@ -280,7 +280,7 @@ class JabjobClosingApi(http.Controller):
             raise ApiError('This email is already used by another JabJob account.')
         user.partner_id.sudo().write({'email': email, 'jabjob_email_verified': False})
         _phone, code = request.env['jabjob.otp'].sudo().issue(
-            user.login, ip=request.httprequest.remote_addr, send=True, email=email,
+            user.login, ip=request.httprequest.remote_addr, send=True, email=email, purpose=f'email:{email}',
             lang=_lang(user.partner_id.jabjob_lang))
         out = {'sent': True}
         from .auth import _show_code
@@ -294,7 +294,10 @@ class JabjobClosingApi(http.Controller):
         if not current_role():
             raise ApiError('Sign in first.', 401, 'auth')
         user = request.env.user
-        if not request.env['jabjob.otp'].sudo().verify(user.login, body().get('code')):
+        # Only the code that went to this address proves it is theirs
+        email = (user.partner_id.sudo().email or '').strip().lower()
+        if not email or not request.env['jabjob.otp'].sudo().verify(
+                user.login, body().get('code'), purpose=f'email:{email}'):
             raise ApiError('Wrong or expired code.', 401, 'bad_code')
         user.partner_id.sudo().jabjob_email_verified = True
         return self._email_state()
