@@ -12,7 +12,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import texts
+from ..services import net, texts
 
 _logger = logging.getLogger(__name__)
 
@@ -134,7 +134,7 @@ class JabjobOdooConnector(models.AbstractModel):
                               'params': {'service': service, 'method': method, 'args': list(args)}}).encode()
         req = urllib.request.Request(url.rstrip('/') + '/jsonrpc', data=payload,
                                      headers={'Content-Type': 'application/json'})
-        with urllib.request.urlopen(req, timeout=self.TIMEOUT) as resp:  # noqa: S310 (https URL set by the owner)
+        with net.open_public(req, timeout=self.TIMEOUT) as resp:
             out = json.loads(resp.read().decode())
         if out.get('error'):
             err = out['error'].get('data', {}).get('message') or out['error'].get('message') or 'Odoo error'
@@ -147,7 +147,7 @@ class JabjobOdooConnector(models.AbstractModel):
         url, db, login, key = org.jabjob_odoo_url, org.jabjob_odoo_db, org.jabjob_odoo_login, org.jabjob_odoo_key
         if not (url and db and login and key):
             raise UserError('Fill in the Odoo address, database, user and API key first.')
-        if not url.startswith('https://') and not url.startswith('http://localhost'):
+        if not url.startswith('https://'):
             raise UserError('The Odoo address must start with https://')
         uid = self._rpc(url, 'common', 'login', db, login, key)
         if not uid:
