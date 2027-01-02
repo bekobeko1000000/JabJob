@@ -83,7 +83,7 @@ async function seed(browser) {
 }
 
 const PROBE = () => {
-  const out = { overflow: false, keys: [], english: [], noName: [], noLabel: [], noAlt: 0, small: [], xss: !!window.__xss };
+  const out = { overflow: false, keys: [], english: [], noName: [], noLabel: [], noAlt: 0, small: [], xss: !!window.__xss, waiting: !!document.querySelector('.page-skeleton'), blank: (document.querySelector('main') || document.body).innerText.trim().length < 5 && !document.querySelector('video') };
   const d = document.documentElement;
   out.overflow = d.scrollWidth > d.clientWidth + 1;
   const visible = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -127,7 +127,7 @@ const PROBE = () => {
   const sizes = CLICK ? [['360', 360, 740]] : [['320', 320, 568], ['360', 360, 740], ['1280', 1280, 800]];
   const langs = CLICK ? [process.env.LANG2 || 'en'] : ['en', 'ar'];
   const jobs = [];
-  for (const who of Object.keys(screens)) for (const lang of langs) for (const size of sizes) jobs.push({ who, lang, size });
+  for (const who of Object.keys(screens).filter((x) => !process.env.WHO || process.env.WHO.split(',').includes(x))) for (const lang of langs) for (const size of sizes) jobs.push({ who, lang, size });
 
   const work = async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
@@ -151,6 +151,8 @@ const PROBE = () => {
         const p = await page.evaluate(PROBE);
         if (p.overflow) note('sideways scroll', where, '');
         if (p.xss) note('SCRIPT RAN', where, '');
+        if (p.waiting) note('never loads', where, '');
+        if (p.blank) note('blank screen', where, '');
         if (p.dir !== (lang === 'ar' ? 'rtl' : 'ltr')) note('direction', where, p.dir);
         for (const k of ['keys', 'noName', 'noLabel', 'small']) for (const x of new Set(p[k])) note(k, where, x);
         if (p.noAlt) note('no alt', where, String(p.noAlt));
