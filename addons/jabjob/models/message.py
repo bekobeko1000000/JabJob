@@ -87,9 +87,14 @@ class JabjobMessage(models.Model):
                 Push.notify_partner(user.partner_id, 'chat', texts.text('chat', lang, name=app.partner_name, text=preview),
                                     title=texts.text('ttl_chat', lang), path=link)
 
-    def to_api(self):
-        return [{'id': m.id, 'side': m.side, 'author': m.author_id.name or '', 'body': m.body,
-                 'date': fields.Datetime.to_string(m.create_date), 'read': m.read} for m in self]
+    def to_api(self, reader=None):
+        """``reader`` is the side that reads: a candidate doesn't see who writes for a confidential job."""
+        def author(m):
+            if reader == 'candidate' and m.side == 'employer' and m.applicant_id.jabjob_employer_hidden():
+                return m.applicant_id.jabjob_employer_name()
+            return m.author_id.name or ''
+        return [{'id': m.id, 'side': m.side, 'author': author(m), 'body': m.body,
+                 'date': fields.Datetime.to_string(m.create_date), 'read': m.is_read} for m in self]
 
     @api.model
     def unread_for(self, user, role):

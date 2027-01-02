@@ -73,8 +73,8 @@ class JabjobChatApi(http.Controller):
         if after:
             domain.append(('id', '>', int(after)))
         msgs = Msg.search(domain)
-        msgs.filtered(lambda m: m.side != side and not m.read).write({'read': True})
-        return dict(_header(app, side), messages=msgs.to_api(), side=side)
+        msgs.filtered(lambda m: m.side != side and not m.is_read).write({'is_read': True})
+        return dict(_header(app, side), messages=msgs.to_api(side), side=side)
 
     @route('/chats/<int:app_id>', methods=['POST'])
     @api
