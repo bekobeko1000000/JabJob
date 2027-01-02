@@ -1,0 +1,6126 @@
+{
+ "workflows": [
+  {
+   "id": "W01",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Sign up with phone and code; wrong, expired and too many codes",
+   "cases": [
+    "FLOW-06",
+    "API-01",
+    "SESSIONS-06",
+    "CATALOG-MESSAGING-06",
+    "RACE-06",
+    "E2E"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W02",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Ask for the code by SMS instead of WhatsApp",
+   "cases": [
+    "API-07",
+    "CATALOG-MESSAGING-12"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W03",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Give, renew and withdraw consents; download my data",
+   "cases": [
+    "PRIVACY-01",
+    "PRIVACY-03",
+    "PRIVACY-04"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W04",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Fill in the profile, photo, languages, experience, portfolio",
+   "cases": [
+    "RICHER-09",
+    "QA-HAPPY-03",
+    "QA-REGRESSION-04",
+    "FULLAPP-06"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W05",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Record a Vesume in the app, with or without a script",
+   "cases": [
+    "E2E",
+    "E2E-CAMERA",
+    "NET-06",
+    "NET-08",
+    "SCRIPT-VOICE-01"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W06",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Upload from the gallery; broken, slow and missing uploads; wrong file types",
+   "cases": [
+    "NET-05",
+    "NET-09",
+    "QA-BACKOFFICE-10",
+    "QA-REGRESSION-03"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W07",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Replace or delete a Vesume; the file goes too",
+   "cases": [
+    "FLOW-05",
+    "MEDIA-06",
+    "QA-BACKOFFICE-15"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W08",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Record a proof clip",
+   "cases": [
+    "RICHER-09"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W09",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Search and filter jobs; swipe jobs",
+   "cases": [
+    "API-02",
+    "RICHER-09",
+    "TINDER-04",
+    "QA-BACKOFFICE-16"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W10",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Apply, once; super apply and undo",
+   "cases": [
+    "RACE-04",
+    "TINDER-04",
+    "E2E"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W11",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Answer the employer's video questions before the deadline",
+   "cases": [
+    "E2E",
+    "FULLAPP-05",
+    "WORKFLOW-10"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W12",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Apply through a shared link and answer in one sitting",
+   "cases": [
+    "SCREENING-01",
+    "SCREENING-02",
+    "E2E-SCREENING"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W13",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Withdraw, and apply again",
+   "cases": [
+    "RICHER-04",
+    "WORKFLOW-08"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W14",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Book, move or cancel an interview time",
+   "cases": [
+    "QA-HAPPY-01",
+    "RACE-05",
+    "CLOSING-11",
+    "WORKFLOW-13"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W15",
+   "role": "Worker",
+   "priority": "P1",
+   "what": "Accept or decline an offer",
+   "cases": [
+    "CLOSING-01",
+    "CLOSING-02"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W16",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Saved jobs, alerts, followed companies",
+   "cases": [
+    "FULLAPP-06",
+    "RICHER-05"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W17",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Notifications in the app, push and WhatsApp, in the chosen language",
+   "cases": [
+    "PUSH-04",
+    "CATALOG-MESSAGING-05",
+    "FULLAPP-02"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W18",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Review the employer after the interview",
+   "cases": [
+    "FULLAPP-07",
+    "QA-HAPPY-01"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W19",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Featured profile (free or paid)",
+   "cases": [
+    "CLOSING-09",
+    "BILLING-04",
+    "QA-HAPPY-05"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W20",
+   "role": "Worker",
+   "priority": "P3",
+   "what": "Invite friends, share the Vesume video and the hired card",
+   "cases": [
+    "VIRAL-01",
+    "VIRAL-08",
+    "VIRAL-07"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W21",
+   "role": "Worker",
+   "priority": "P2",
+   "what": "Answer an invitation from an employer",
+   "cases": [
+    "TINDER-01",
+    "QA-HAPPY-01"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W22",
+   "role": "Both",
+   "priority": "P2",
+   "what": "Switch language, English and Arabic; errors included",
+   "cases": [
+    "API-09",
+    "API-10",
+    "SCREENS"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W23",
+   "role": "Both",
+   "priority": "P1",
+   "what": "Stay signed in, sign out, expired session",
+   "cases": [
+    "SESSIONS-01",
+    "SESSIONS-03",
+    "QA-ACCESS-02",
+    "E2E-SIGNED-IN"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W24",
+   "role": "Both",
+   "priority": "P1",
+   "what": "Delete the account",
+   "cases": [
+    "API-12",
+    "API-13",
+    "API-14",
+    "QA-REGRESSION-13",
+    "QA-BACKOFFICE-15"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W25",
+   "role": "Both",
+   "priority": "P1",
+   "what": "Chat; block and report",
+   "cases": [
+    "FULLAPP-03",
+    "FULLAPP-04",
+    "QA-HAPPY-02",
+    "QA-BACKOFFICE-11"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W26",
+   "role": "Both",
+   "priority": "P2",
+   "what": "Confirm an email address and sign in with it",
+   "cases": [
+    "CLOSING-10",
+    "QA-REGRESSION-09"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W27",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Sign up as a company; join a team by invitation",
+   "cases": [
+    "API-05",
+    "FULLAPP-01",
+    "E2E"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W28",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Company papers, waiting for verification, jobs go live",
+   "cases": [
+    "RICHER-06",
+    "WORKFLOW-01",
+    "QA-BACKOFFICE-07",
+    "QA-BACKOFFICE-08"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W29",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Post a job by text or voice, edit the slides, publish",
+   "cases": [
+    "FLOW-01",
+    "JOB-SLIDES-01",
+    "JOB-SLIDES-09",
+    "E2E-SLIDES"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W30",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Edit, close and reopen a job; closing date; full team",
+   "cases": [
+    "RICHER-07",
+    "WORKFLOW-11",
+    "WORKFLOW-12",
+    "QA-REGRESSION-02"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W31",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Swipe applicants: shortlist, turn down, undo, bring back",
+   "cases": [
+    "FLOW-03",
+    "WORKFLOW-05",
+    "WORKFLOW-07",
+    "QA-PAYWALL-09"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W32",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Search and filter the talent pool, save, invite",
+   "cases": [
+    "RICHER-03",
+    "FULLAPP-12",
+    "FULLAPP-08",
+    "QA-REGRESSION-15"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W33",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Watch Vesumes and answers",
+   "cases": [
+    "E2E-PLAYBACK",
+    "QA-REGRESSION-14",
+    "CLOSING-05"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W34",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Unlock: used once, within the plan, returned on undo",
+   "cases": [
+    "QA-PAYWALL-05",
+    "QA-PAYWALL-07",
+    "QA-PAYWALL-08",
+    "QA-PAYWALL-11",
+    "RACE-01",
+    "RACE-02",
+    "RACE-03"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W35",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Contact details appear at round 2, for that company only",
+   "cases": [
+    "QA-PAYWALL-01",
+    "QA-PAYWALL-02",
+    "QA-PAYWALL-04",
+    "QA-HAPPY-01"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W36",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Buy a plan; receipt; repeated, forged and wrong callbacks",
+   "cases": [
+    "BILLING-03",
+    "BILLING-04",
+    "QA-REGRESSION-08",
+    "QA-REGRESSION-07",
+    "QA-REGRESSION-06",
+    "RACE-07",
+    "QA-HAPPY-05"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W37",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Refund ends the plan",
+   "cases": [
+    "QA-REGRESSION-05",
+    "BILLING-03",
+    "BILLING-04"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W38",
+   "role": "Employer",
+   "priority": "P1",
+   "what": "Interview times, round 2, offer, hire, turn down",
+   "cases": [
+    "E2E",
+    "E2E-WORKFLOW",
+    "QA-BACKOFFICE-12",
+    "WORKFLOW-04"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W39",
+   "role": "Employer",
+   "priority": "P2",
+   "what": "Live video interview with questions, notes and report",
+   "cases": [
+    "INTERVIEW-05",
+    "INTERVIEW-06"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W40",
+   "role": "Employer",
+   "priority": "P2",
+   "what": "Upload CVs and email the video interview",
+   "cases": [
+    "CV-INVITE-06",
+    "CV-INVITE-11",
+    "E2E-CV-INVITES"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W41",
+   "role": "Employer",
+   "priority": "P2",
+   "what": "Team roles: owner, recruiter, viewer",
+   "cases": [
+    "QA-ACCESS-06",
+    "QA-ACCESS-07",
+    "FULLAPP-11",
+    "QA-BACKOFFICE-13"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W42",
+   "role": "Employer",
+   "priority": "P2",
+   "what": "Scorecards, labels, question sets, Excel export, Odoo push",
+   "cases": [
+    "RICHER-10",
+    "CLOSING-04",
+    "CLOSING-06",
+    "QA-REGRESSION-11",
+    "QA-REGRESSION-12"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W43",
+   "role": "Employer",
+   "priority": "P2",
+   "what": "Confidential job",
+   "cases": [
+    "WORKFLOW-14",
+    "QA-REGRESSION-10",
+    "QA-BACKOFFICE-11"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W44",
+   "role": "Visitor",
+   "priority": "P1",
+   "what": "Landing, jobs, job link, skill card, company page, legal pages",
+   "cases": [
+    "SCREENS",
+    "API-02",
+    "QA-ACCESS-01",
+    "QA-ACCESS-11",
+    "QA-ACCESS-11"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W45",
+   "role": "Visitor",
+   "priority": "P2",
+   "what": "Report a video or a job",
+   "cases": [
+    "REPORT-01",
+    "REPORT-03"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W46",
+   "role": "Staff",
+   "priority": "P1",
+   "what": "Review reports: hide, dismiss, block the account",
+   "cases": [
+    "QA-BACKOFFICE-04",
+    "QA-BACKOFFICE-05",
+    "QA-BACKOFFICE-06",
+    "REPORT-02"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W47",
+   "role": "Staff",
+   "priority": "P1",
+   "what": "Back-office screens and rights",
+   "cases": [
+    "QA-BACKOFFICE-01",
+    "QA-BACKOFFICE-03",
+    "QA-BACKOFFICE-02"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W48",
+   "role": "Staff",
+   "priority": "P2",
+   "what": "Broadcast, featured candidates, casting filters, KPIs",
+   "cases": [
+    "QA-BACKOFFICE-09",
+    "FULLAPP-09",
+    "FLOW-04",
+    "ANALYTICS-01"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W49",
+   "role": "Staff",
+   "priority": "P2",
+   "what": "Data requests and retention",
+   "cases": [
+    "PRIVACY-04",
+    "PRIVACY-07",
+    "PRIVACY-05"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W50",
+   "role": "System",
+   "priority": "P1",
+   "what": "13 scheduled jobs",
+   "cases": [
+    "QA-BACKOFFICE-14"
+   ],
+   "status": "PASS"
+  },
+  {
+   "id": "W51",
+   "role": "System",
+   "priority": "P1",
+   "what": "No signal, slow signal, server down, restart",
+   "cases": [
+    "NET-01",
+    "NET-02",
+    "NET-03",
+    "NET-04",
+    "E2E-SERVER-DOWN",
+    "E2E-LAUNCH"
+   ],
+   "status": "PASS"
+  }
+ ],
+ "endpoints": [
+  {
+   "module": "auth",
+   "rule": "/auth/otp/request",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/auth.py:95",
+   "seen": [
+    200,
+    400,
+    403
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/auth/otp/verify",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/auth.py:114",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/me",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/auth.py:170",
+   "seen": [
+    200
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/auth/role",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/auth.py:175",
+   "seen": [
+    401,
+    403
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/auth/delete-account",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/auth.py:181",
+   "seen": [
+    200,
+    400,
+    403
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/auth/lang",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/auth.py:194",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/auth/logout",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/auth.py:202",
+   "seen": [
+    200,
+    403
+   ]
+  },
+  {
+   "module": "auth",
+   "rule": "/catalog",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/auth.py:208",
+   "seen": [
+    200
+   ]
+  },
+  {
+   "module": "billing",
+   "rule": "/employer/plan",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/billing.py:29",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "billing",
+   "rule": "/employer/plan/checkout",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/billing.py:54",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "billing",
+   "rule": "/candidate/boost",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/billing.py:68",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "billing",
+   "rule": "/candidate/boost/checkout",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/billing.py:82",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "billing",
+   "rule": "/paymob/callback",
+   "methods": [
+    "POST",
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/billing.py:89",
+   "seen": [
+    200,
+    303,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/profile",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:222",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/profile",
+   "methods": [
+    "PUT",
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:227",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/prefill",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:281",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/videos",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:324",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/videos",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:331",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/videos/<int:video_id>/complete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:394",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/videos/<int:video_id>/publish",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:411",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/videos/<int:video_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:443",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/script/tidy",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:450",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    429
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/script/dictate",
+   "methods": [
+    "GET",
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:460",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    503
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/apply",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:467",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/applications",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:519",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/applications/<int:app_id>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:527",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/applications/<int:app_id>/withdraw",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:533",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/following",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:544",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/follow/<int:org_id>",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:559",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/applications/<int:app_id>/submit",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:575",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/applications/<int:app_id>/book",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:586",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate",
+   "rule": "/candidate/notifications",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate.py:596",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/home",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:31",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/videos/<int:video_id>/main",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:88",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/portfolio",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:99",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/portfolio/<int:item_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:119",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/public/portfolio/<int:item_id>/image",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/candidate_extra.py:125",
+   "seen": [
+    200
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/saved",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:138",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/saved",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:148",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/alerts",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:165",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/alerts",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:170",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "candidate_extra",
+   "rule": "/candidate/alerts/<int:alert_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/candidate_extra.py:186",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/chats",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:45",
+   "seen": [
+    200,
+    401
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/chats/<int:app_id>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:69",
+   "seen": [
+    200,
+    400,
+    401,
+    404
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/chats/<int:app_id>",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:81",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/chats/<int:app_id>/block",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:88",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/chats/<int:app_id>/report",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:96",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/employer/calendar",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:110",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "chat",
+   "rule": "/slots/<int:slot_id>/ics",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/chat.py:127",
+   "seen": [
+    200,
+    401,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/applicants/<int:app_id>/offer",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:37",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/candidate/applications/<int:app_id>/offer",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:50",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/candidate/applications/<int:app_id>/reschedule",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:59",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/question-sets",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:72",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/question-sets",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:79",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/question-sets/<int:set_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:97",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/jobs/<int:job_id>/question-sets/<int:set_id>/apply",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:107",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/jobs/<int:job_id>/export",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:118",
+   "seen": [
+    200,
+    401,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/odoo",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:196",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/odoo",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:201",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/odoo/test",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:228",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/applicants/<int:app_id>/odoo-push",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:235",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/candidate/viewers",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:245",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/candidate/boost/free",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:253",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/account/email",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:267",
+   "seen": [
+    200,
+    401
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/account/email",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:274",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/account/email/confirm",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:297",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/account/email/alerts",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:311",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/auth/email/request",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/closing.py:325",
+   "seen": [
+    200,
+    400,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/auth/email/verify",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/closing.py:345",
+   "seen": [
+    200,
+    400,
+    403
+   ]
+  },
+  {
+   "module": "closing",
+   "rule": "/employer/payments/<string:ref>/email",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/closing.py:361",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/employer/jobs/<int:job_id>/cv",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/cv_invite.py:36",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/employer/jobs/<int:job_id>/cv",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/cv_invite.py:41",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/employer/jobs/<int:job_id>/cv/<int:invite_id>",
+   "methods": [
+    "PUT"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/cv_invite.py:58",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/employer/jobs/<int:job_id>/cv/<int:invite_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/cv_invite.py:66",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/employer/jobs/<int:job_id>/cv/send",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/cv_invite.py:73",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/public/cv-invite/<string:token>/stop",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/cv_invite.py:84",
+   "seen": [
+    200,
+    403
+   ]
+  },
+  {
+   "module": "cv_invite",
+   "rule": "/public/cv-invite/<string:token>/unsubscribe",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/cv_invite.py:90",
+   "seen": [
+    200
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:88",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/chat",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:96",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:127",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>",
+   "methods": [
+    "PUT",
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:132",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/write",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:214",
+   "seen": [
+    200,
+    401,
+    403,
+    404,
+    503
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/dictate",
+   "methods": [
+    "GET",
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:238",
+   "seen": [
+    200,
+    401,
+    403,
+    503
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/description",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:245",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/duplicate",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:253",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/video",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:267",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/video/<int:video_id>/complete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:277",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/video/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:296",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/publish",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:306",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/close",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:313",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/deck",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:321",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/swipe",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:352",
+   "seen": [
+    200,
+    400,
+    401,
+    402,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/undo",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:371",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/applicants",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:381",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/applicants/<int:app_id>/scorecard",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:394",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/labels",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:421",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/labels",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:427",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/labels/<int:label_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:440",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/applicants/<int:app_id>/labels",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:447",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/questions/send",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:457",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/applicants/<int:app_id>/rate",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:470",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/slots",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:479",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/slots/<int:slot_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:497",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/round2",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:509",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/applicants/<int:app_id>/decide",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:519",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/bulk/reject",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:529",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/jobs/<int:job_id>/finish",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:542",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer",
+   "rule": "/employer/applicants/<int:app_id>/bring-back",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer.py:553",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/dashboard",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:127",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/jobs/<int:job_id>/pipeline",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:210",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/applicants/<int:app_id>/move",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:232",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/company",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:279",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/verification",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:288",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/company",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:318",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/company/photos",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:351",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/company/photos/<int:photo_id>/delete",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:363",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/public/company/<string:slug>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/employer_extra.py:370",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/public/company-photo/<int:photo_id>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/employer_extra.py:384",
+   "seen": [
+    200
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/team",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:393",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/team/invite",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:408",
+   "seen": [
+    200,
+    400,
+    401,
+    402,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/team/invites/<int:invite_id>/cancel",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:422",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "employer_extra",
+   "rule": "/employer/team/<int:partner_id>",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/employer_extra.py:430",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "growth",
+   "rule": "/employer/jobs/<int:job_id>/recommended",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/growth.py:17",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "growth",
+   "rule": "/employer/jobs/<int:job_id>/invite",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/growth.py:36",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "growth",
+   "rule": "/referral",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/growth.py:50",
+   "seen": [
+    200,
+    401
+   ]
+  },
+  {
+   "module": "growth",
+   "rule": "/candidate/applications/<int:app_id>/review",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/growth.py:66",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "inbox",
+   "rule": "/inbox",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/inbox.py:12",
+   "seen": [
+    200,
+    400,
+    401
+   ]
+  },
+  {
+   "module": "inbox",
+   "rule": "/inbox/unread",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/inbox.py:24",
+   "seen": [
+    200,
+    401
+   ]
+  },
+  {
+   "module": "inbox",
+   "rule": "/inbox/read",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/inbox.py:31",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/applicants/<int:app_id>/interview",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:63",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/applicants/<int:app_id>/interviews",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:75",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:86",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/send-link",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:91",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/questions/generate",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:100",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/questions",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:107",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/notes",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:116",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/start",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:123",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/end",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:130",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/ice",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:137",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/signals",
+   "methods": [
+    "GET",
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:143",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/speech",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:154",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/live",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:185",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/recording",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:191",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/recording/done",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:209",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/report",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:219",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/employer/interviews/<int:itv_id>/share",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/interview.py:231",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/public/interview/<string:token>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/interview.py:257",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/public/interview/<string:token>/join",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/interview.py:262",
+   "seen": [
+    200,
+    403,
+    404,
+    410
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/public/interview/<string:token>/ice",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/interview.py:273",
+   "seen": [
+    200,
+    404,
+    410
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/public/interview/<string:token>/signals",
+   "methods": [
+    "GET",
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/interview.py:281",
+   "seen": [
+    200,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "interview",
+   "rule": "/public/interview-report/<string:token>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/interview.py:299",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "privacy",
+   "rule": "/privacy/consents",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/privacy.py:167",
+   "seen": [
+    200,
+    401
+   ]
+  },
+  {
+   "module": "privacy",
+   "rule": "/privacy/consents",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/privacy.py:173",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "privacy",
+   "rule": "/privacy/export",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/privacy.py:195",
+   "seen": [
+    200,
+    401
+   ]
+  },
+  {
+   "module": "privacy",
+   "rule": "/privacy/request",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/privacy.py:206",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/public/photo/<int:partner_id>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:66",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/client-error",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:84",
+   "seen": [
+    200,
+    403
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/public/jobs",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:97",
+   "seen": [
+    200,
+    400
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/public/jobs/<string:token>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:176",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/public/card/<string:slug>",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:198",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/track",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:216",
+   "seen": [
+    200,
+    400,
+    403
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/report",
+   "methods": [
+    "POST"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:241",
+   "seen": [
+    200,
+    400,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/videos/<int:video_id>/upload",
+   "methods": [
+    "POST",
+    "PUT"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/public.py:265",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/videos/<int:video_id>/thumb",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:288",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/videos/<int:video_id>/link",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:297",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "public",
+   "rule": "/videos/<int:video_id>/stream",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/public.py:305",
+   "seen": [
+    200,
+    404
+   ]
+  },
+  {
+   "module": "push",
+   "rule": "/push/register",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/push.py:12",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "push",
+   "rule": "/push/unregister",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/push.py:23",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "talent",
+   "rule": "/employer/talent",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/talent.py:34",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "talent",
+   "rule": "/employer/talent/swipe",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/talent.py:45",
+   "seen": [
+    200,
+    400,
+    401,
+    402,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "talent",
+   "rule": "/employer/talent/undo",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/talent.py:79",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "talent",
+   "rule": "/employer/talent/saved",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/talent.py:91",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "talent",
+   "rule": "/employer/talent/saved/<int:cand_id>/remove",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/talent.py:103",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "talent",
+   "rule": "/public/top-employers",
+   "methods": [
+    "GET"
+   ],
+   "auth": "public",
+   "where": "addons/jabjob/controllers/talent.py:111",
+   "seen": [
+    200
+   ]
+  },
+  {
+   "module": "tinder",
+   "rule": "/candidate/interested",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/tinder.py:33",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "tinder",
+   "rule": "/candidate/invites/<int:invite_id>/answer",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/tinder.py:50",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "tinder",
+   "rule": "/candidate/matches",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/tinder.py:64",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "tinder",
+   "rule": "/candidate/matches/seen",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/tinder.py:71",
+   "seen": [
+    200,
+    400,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "tinder",
+   "rule": "/candidate/super",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/tinder.py:80",
+   "seen": [
+    200,
+    401,
+    403
+   ]
+  },
+  {
+   "module": "tinder",
+   "rule": "/candidate/applications/<int:app_id>/undo",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/tinder.py:85",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "viral",
+   "rule": "/candidate/videos/<int:video_id>/share-video",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/viral.py:38",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "viral",
+   "rule": "/candidate/videos/<int:video_id>/share-video",
+   "methods": [
+    "POST"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/viral.py:44",
+   "seen": [
+    200,
+    401,
+    403,
+    404
+   ]
+  },
+  {
+   "module": "viral",
+   "rule": "/videos/<int:video_id>/share.mp4",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/viral.py:53",
+   "seen": [
+    200,
+    401,
+    404
+   ]
+  },
+  {
+   "module": "viral",
+   "rule": "/candidate/applications/<int:app_id>/hired-card",
+   "methods": [
+    "GET"
+   ],
+   "auth": "user",
+   "where": "addons/jabjob/controllers/viral.py:64",
+   "seen": [
+    200,
+    400,
+    401,
+    403,
+    404
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "ANALYTICS-01",
+   "test": "TestAnalytics.test_numbers_per_day",
+   "file": "test_analytics.py",
+   "what": "numbers per day",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "API-01",
+   "test": "TestApi.test_signup_and_flow",
+   "file": "test_api.py",
+   "what": "signup and flow",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/auth/otp/request",
+    "/auth/otp/verify",
+    "/candidate/applications",
+    "/candidate/profile",
+    "/candidate/videos",
+    "/candidate/videos/<int:video_id>/complete",
+    "/candidate/videos/<int:video_id>/publish",
+    "/catalog",
+    "/employer/applicants/<int:app_id>/decide",
+    "/employer/jobs/<int:job_id>",
+    "/employer/jobs/<int:job_id>/applicants",
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/jobs/<int:job_id>/publish",
+    "/employer/jobs/<int:job_id>/questions/send",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/employer/jobs/chat",
+    "/videos/<int:video_id>/link"
+   ]
+  },
+  {
+   "id": "API-02",
+   "test": "TestApi.test_browse_jobs",
+   "file": "test_api.py",
+   "what": "browse jobs",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/profile",
+    "/public/jobs"
+   ]
+  },
+  {
+   "id": "API-03",
+   "test": "TestApi.test_one_number_one_side",
+   "file": "test_api.py",
+   "what": "A phone number is an employer or a candidate, never both.",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/auth/otp/verify",
+    "/auth/role",
+    "/candidate/profile",
+    "/employer/jobs"
+   ]
+  },
+  {
+   "id": "API-04",
+   "test": "TestApi.test_old_account_with_both_sides",
+   "file": "test_api.py",
+   "what": "From before the rule: the account stays an employer, and the candidate side is closed.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/profile"
+   ]
+  },
+  {
+   "id": "API-05",
+   "test": "TestApi.test_team_invite_needs_an_employer_number",
+   "file": "test_api.py",
+   "what": "team invite needs an employer number",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/employer/team/invite"
+   ]
+  },
+  {
+   "id": "API-06",
+   "test": "TestApi.test_sides_are_closed_to_each_other",
+   "file": "test_api.py",
+   "what": "Every employer endpoint refuses a candidate, and every candidate endpoint refuses an employer.",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout"
+   ]
+  },
+  {
+   "id": "API-07",
+   "test": "TestApi.test_code_by_sms_instead",
+   "file": "test_api.py",
+   "what": "code by sms instead",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/otp/request"
+   ]
+  },
+  {
+   "id": "API-08",
+   "test": "TestApi.test_csrf_header_required",
+   "file": "test_api.py",
+   "what": "csrf header required",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "API-09",
+   "test": "TestApi.test_app_language",
+   "file": "test_api.py",
+   "what": "app language",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/lang",
+    "/me",
+    "/push/register",
+    "/push/unregister"
+   ]
+  },
+  {
+   "id": "API-10",
+   "test": "TestApi.test_catalogue_in_arabic",
+   "file": "test_api.py",
+   "what": "catalogue in arabic",
+   "status": "PASS",
+   "endpoints": [
+    "/catalog"
+   ]
+  },
+  {
+   "id": "API-11",
+   "test": "TestApi.test_track_events",
+   "file": "test_api.py",
+   "what": "track events",
+   "status": "PASS",
+   "endpoints": [
+    "/track"
+   ]
+  },
+  {
+   "id": "API-12",
+   "test": "TestApi.test_delete_account",
+   "file": "test_api.py",
+   "what": "delete account",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/delete-account"
+   ]
+  },
+  {
+   "id": "API-13",
+   "test": "TestApi.test_delete_employer_account",
+   "file": "test_api.py",
+   "what": "delete employer account",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/delete-account",
+    "/me"
+   ]
+  },
+  {
+   "id": "API-14",
+   "test": "TestApi.test_failed_deletion_keeps_the_person_signed_in",
+   "file": "test_api.py",
+   "what": "failed deletion keeps the person signed in",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/delete-account",
+    "/me"
+   ]
+  },
+  {
+   "id": "BILLING-01",
+   "test": "TestBilling.test_hmac_matches_paymob_example",
+   "file": "test_billing.py",
+   "what": "hmac matches paymob example",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "BILLING-02",
+   "test": "TestBilling.test_free_plan_limits",
+   "file": "test_billing.py",
+   "what": "free plan limits",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "BILLING-03",
+   "test": "TestBilling.test_checkout_and_callback",
+   "file": "test_billing.py",
+   "what": "checkout and callback",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "BILLING-04",
+   "test": "TestBilling.test_boost_checkout_and_callback",
+   "file": "test_billing.py",
+   "what": "boost checkout and callback",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "BILLING-05",
+   "test": "TestPaymobCallbackRoute.test_callback_needs_valid_hmac",
+   "file": "test_billing.py",
+   "what": "callback needs valid hmac",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-01",
+   "test": "TestCairoRoles.test_fifteen_templates_with_prompts",
+   "file": "test_catalog_messaging.py",
+   "what": "fifteen templates with prompts",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-02",
+   "test": "TestCairoRoles.test_chat_picks_most_specific_role",
+   "file": "test_catalog_messaging.py",
+   "what": "chat picks most specific role",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-03",
+   "test": "TestMessaging.test_log_stub_is_default",
+   "file": "test_catalog_messaging.py",
+   "what": "log stub is default",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-04",
+   "test": "TestMessaging.test_otp_code_never_stored",
+   "file": "test_catalog_messaging.py",
+   "what": "otp code never stored",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-05",
+   "test": "TestMessaging.test_messages_follow_app_language",
+   "file": "test_catalog_messaging.py",
+   "what": "messages follow app language",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-06",
+   "test": "TestMessaging.test_otp_limits_and_countries",
+   "file": "test_catalog_messaging.py",
+   "what": "otp limits and countries",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-07",
+   "test": "TestMessaging.test_webhook_gateway",
+   "file": "test_catalog_messaging.py",
+   "what": "webhook gateway",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-08",
+   "test": "TestMessaging.test_twilio_whatsapp_request",
+   "file": "test_catalog_messaging.py",
+   "what": "twilio whatsapp request",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-09",
+   "test": "TestMessaging.test_wapilot_gateway",
+   "file": "test_catalog_messaging.py",
+   "what": "wapilot gateway",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-10",
+   "test": "TestMessaging.test_meta_otp_uses_authentication_template",
+   "file": "test_catalog_messaging.py",
+   "what": "meta otp uses authentication template",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-11",
+   "test": "TestMessaging.test_smsmisr_gateway",
+   "file": "test_catalog_messaging.py",
+   "what": "smsmisr gateway",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-12",
+   "test": "TestMessaging.test_failure_falls_back_to_sms_and_retry",
+   "file": "test_catalog_messaging.py",
+   "what": "failure falls back to sms and retry",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CATALOG-MESSAGING-13",
+   "test": "TestOtpTestPhones.test_code_shown_only_for_listed_phones",
+   "file": "test_catalog_messaging.py",
+   "what": "code shown only for listed phones",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-01",
+   "test": "TestClosingModels.test_offer_accept_hires",
+   "file": "test_closing.py",
+   "what": "offer accept hires",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-02",
+   "test": "TestClosingModels.test_offer_decline_closes",
+   "file": "test_closing.py",
+   "what": "offer decline closes",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-03",
+   "test": "TestClosingModels.test_video_slot_gets_link_and_reschedule",
+   "file": "test_closing.py",
+   "what": "video slot gets link and reschedule",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-04",
+   "test": "TestClosingModels.test_question_set",
+   "file": "test_closing.py",
+   "what": "question set",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-05",
+   "test": "TestClosingModels.test_views_one_per_day",
+   "file": "test_closing.py",
+   "what": "views one per day",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-06",
+   "test": "TestClosingModels.test_odoo_push_on_hire",
+   "file": "test_closing.py",
+   "what": "odoo push on hire",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-07",
+   "test": "TestClosingModels.test_odoo_push_failure_is_reported",
+   "file": "test_closing.py",
+   "what": "odoo push failure is reported",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-08",
+   "test": "TestClosingModels.test_email_alert_and_receipt",
+   "file": "test_closing.py",
+   "what": "email alert and receipt",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-09",
+   "test": "TestClosingModels.test_free_boost",
+   "file": "test_closing.py",
+   "what": "free boost",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CLOSING-10",
+   "test": "TestClosingApi.test_employer_flow_export_and_email_login",
+   "file": "test_closing.py",
+   "what": "employer flow export and email login",
+   "status": "PASS",
+   "endpoints": [
+    "/account/email",
+    "/account/email/confirm",
+    "/auth/email/request",
+    "/auth/email/verify",
+    "/auth/logout",
+    "/employer/applicants/<int:app_id>/offer",
+    "/employer/jobs/<int:job_id>/export",
+    "/employer/odoo",
+    "/employer/question-sets"
+   ]
+  },
+  {
+   "id": "CLOSING-11",
+   "test": "TestClosingApi.test_candidate_offer_reschedule_viewers_boost",
+   "file": "test_closing.py",
+   "what": "candidate offer reschedule viewers boost",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/applications/<int:app_id>",
+    "/candidate/applications/<int:app_id>/offer",
+    "/candidate/applications/<int:app_id>/reschedule",
+    "/candidate/boost",
+    "/candidate/boost/free",
+    "/candidate/viewers"
+   ]
+  },
+  {
+   "id": "CV-INVITE-01",
+   "test": "TestReadCv.test_emails",
+   "file": "test_cv_invite.py",
+   "what": "emails",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-02",
+   "test": "TestReadCv.test_names",
+   "file": "test_cv_invite.py",
+   "what": "names",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-03",
+   "test": "TestReadCv.test_files",
+   "file": "test_cv_invite.py",
+   "what": "files",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-04",
+   "test": "TestReadCv.test_bad_files",
+   "file": "test_cv_invite.py",
+   "what": "bad files",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-05",
+   "test": "TestReadCv.test_photo_and_scan",
+   "file": "test_cv_invite.py",
+   "what": "photo and scan",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-06",
+   "test": "TestCvInvite.test_upload_check_send_answer",
+   "file": "test_cv_invite.py",
+   "what": "upload check send answer",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "CV-INVITE-07",
+   "test": "TestCvInvite.test_other_company",
+   "file": "test_cv_invite.py",
+   "what": "other company",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-08",
+   "test": "TestCvInvite.test_no_mail_server",
+   "file": "test_cv_invite.py",
+   "what": "no mail server",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-09",
+   "test": "TestCvInvite.test_mail_refused",
+   "file": "test_cv_invite.py",
+   "what": "mail refused",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-10",
+   "test": "TestCvInvite.test_day_limit",
+   "file": "test_cv_invite.py",
+   "what": "day limit",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-11",
+   "test": "TestCvInvite.test_stop",
+   "file": "test_cv_invite.py",
+   "what": "stop",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-12",
+   "test": "TestCvInvite.test_message_and_mail",
+   "file": "test_cv_invite.py",
+   "what": "message and mail",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "CV-INVITE-13",
+   "test": "TestCvInvite.test_retention",
+   "file": "test_cv_invite.py",
+   "what": "retention",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "DESCRIPTION-01",
+   "test": "TestDescription.test_publish_writes_one",
+   "file": "test_description.py",
+   "what": "publish writes one",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "DESCRIPTION-02",
+   "test": "TestDescription.test_arabic",
+   "file": "test_description.py",
+   "what": "arabic",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "DESCRIPTION-03",
+   "test": "TestDescription.test_own_text_is_kept",
+   "file": "test_description.py",
+   "what": "own text is kept",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "DESCRIPTION-04",
+   "test": "TestDescription.test_text_from_chat_is_escaped",
+   "file": "test_description.py",
+   "what": "text from chat is escaped",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "DESCRIPTION-05",
+   "test": "TestDescription.test_message_link",
+   "file": "test_description.py",
+   "what": "message link",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FLOW-01",
+   "test": "TestHiringFlow.test_01_job_chat_builds_card",
+   "file": "test_flow.py",
+   "what": "01 job chat builds card",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FLOW-02",
+   "test": "TestHiringFlow.test_02_full_flow",
+   "file": "test_flow.py",
+   "what": "02 full flow",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FLOW-03",
+   "test": "TestHiringFlow.test_03_left_swipe_on_applicant_and_undo",
+   "file": "test_flow.py",
+   "what": "03 left swipe on applicant and undo",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FLOW-04",
+   "test": "TestHiringFlow.test_04_casting_guardrail",
+   "file": "test_flow.py",
+   "what": "04 casting guardrail",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FLOW-05",
+   "test": "TestHiringFlow.test_05_delete_video",
+   "file": "test_flow.py",
+   "what": "05 delete video",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FLOW-06",
+   "test": "TestHiringFlow.test_06_otp",
+   "file": "test_flow.py",
+   "what": "06 otp",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-01",
+   "test": "TestFullAppModels.test_team_invite_and_roles",
+   "file": "test_fullapp.py",
+   "what": "team invite and roles",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-02",
+   "test": "TestFullAppModels.test_inbox_and_new_applicant",
+   "file": "test_fullapp.py",
+   "what": "inbox and new applicant",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-03",
+   "test": "TestFullAppModels.test_chat_only_after_shortlist",
+   "file": "test_fullapp.py",
+   "what": "chat only after shortlist",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-04",
+   "test": "TestFullAppModels.test_block_and_report_chat",
+   "file": "test_fullapp.py",
+   "what": "block and report chat",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-05",
+   "test": "TestFullAppModels.test_screening_deadline_and_timeline",
+   "file": "test_fullapp.py",
+   "what": "screening deadline and timeline",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-06",
+   "test": "TestFullAppModels.test_saved_jobs_alerts_completeness",
+   "file": "test_fullapp.py",
+   "what": "saved jobs alerts completeness",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-07",
+   "test": "TestFullAppModels.test_reviews_need_interview_and_three_to_show",
+   "file": "test_fullapp.py",
+   "what": "reviews need interview and three to show",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-08",
+   "test": "TestFullAppModels.test_job_invite_once",
+   "file": "test_fullapp.py",
+   "what": "job invite once",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-09",
+   "test": "TestFullAppModels.test_featured_first_and_talent_marks",
+   "file": "test_fullapp.py",
+   "what": "featured first and talent marks",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-10",
+   "test": "TestFullAppModels.test_broadcast_and_verify",
+   "file": "test_fullapp.py",
+   "what": "broadcast and verify",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "FULLAPP-11",
+   "test": "TestFullAppApi.test_employer_screens_and_roles",
+   "file": "test_fullapp.py",
+   "what": "employer screens and roles",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/employer/applicants/<int:app_id>/move",
+    "/employer/company",
+    "/employer/dashboard",
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/jobs/<int:job_id>/pipeline",
+    "/employer/team/invite",
+    "/public/company/<string:slug>"
+   ]
+  },
+  {
+   "id": "FULLAPP-12",
+   "test": "TestFullAppApi.test_talent_swipe_sends_questions",
+   "file": "test_fullapp.py",
+   "what": "talent swipe sends questions",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/talent",
+    "/employer/talent/saved",
+    "/employer/talent/swipe"
+   ]
+  },
+  {
+   "id": "FULLAPP-13",
+   "test": "TestFullAppApi.test_referral_signup",
+   "file": "test_fullapp.py",
+   "what": "referral signup",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/referral"
+   ]
+  },
+  {
+   "id": "INTERVIEW-01",
+   "test": "TestInterviewModel.test_video_slot_opens_jabjob_room",
+   "file": "test_interview.py",
+   "what": "video slot opens jabjob room",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "INTERVIEW-02",
+   "test": "TestInterviewModel.test_rule_questions_live_notes_and_summary",
+   "file": "test_interview.py",
+   "what": "rule questions live notes and summary",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "INTERVIEW-03",
+   "test": "TestInterviewModel.test_unknown_signal_and_guest_api_has_no_ai",
+   "file": "test_interview.py",
+   "what": "unknown signal and guest api has no ai",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "INTERVIEW-04",
+   "test": "TestInterviewModel.test_ice_servers",
+   "file": "test_interview.py",
+   "what": "ice servers",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "INTERVIEW-05",
+   "test": "TestInterviewApi.test_full_interview",
+   "file": "test_interview.py",
+   "what": "full interview",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/employer/applicants/<int:app_id>/interview",
+    "/employer/interviews/<int:itv_id>",
+    "/employer/interviews/<int:itv_id>/end",
+    "/employer/interviews/<int:itv_id>/questions/generate",
+    "/employer/interviews/<int:itv_id>/recording",
+    "/employer/interviews/<int:itv_id>/recording/done",
+    "/employer/interviews/<int:itv_id>/report",
+    "/employer/interviews/<int:itv_id>/share",
+    "/employer/interviews/<int:itv_id>/signals",
+    "/employer/interviews/<int:itv_id>/speech",
+    "/employer/interviews/<int:itv_id>/start",
+    "/public/interview-report/<string:token>",
+    "/public/interview/<string:token>",
+    "/public/interview/<string:token>/ice",
+    "/public/interview/<string:token>/join",
+    "/public/interview/<string:token>/signals"
+   ]
+  },
+  {
+   "id": "INTERVIEW-06",
+   "test": "TestInterviewApi.test_other_company_cannot_open_room",
+   "file": "test_interview.py",
+   "what": "other company cannot open room",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/applicants/<int:app_id>/interview",
+    "/employer/interviews/<int:itv_id>"
+   ]
+  },
+  {
+   "id": "JOB-CHAT-01",
+   "test": "TestJobChat.test_typos_and_short_forms",
+   "file": "test_job_chat.py",
+   "what": "typos and short forms",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-02",
+   "test": "TestJobChat.test_typo_in_a_sentence",
+   "file": "test_job_chat.py",
+   "what": "typo in a sentence",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-03",
+   "test": "TestJobChat.test_real_words_are_not_corrected",
+   "file": "test_job_chat.py",
+   "what": "real words are not corrected",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-04",
+   "test": "TestJobChat.test_title_outside_the_catalogue",
+   "file": "test_job_chat.py",
+   "what": "title outside the catalogue",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-05",
+   "test": "TestJobChat.test_no_question_twice",
+   "file": "test_job_chat.py",
+   "what": "no question twice",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-06",
+   "test": "TestJobChat.test_role_named_later_refreshes_suggestions",
+   "file": "test_job_chat.py",
+   "what": "role named later refreshes suggestions",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-07",
+   "test": "TestJobChat.test_edited_title_is_kept",
+   "file": "test_job_chat.py",
+   "what": "edited title is kept",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-08",
+   "test": "TestJobChat.test_currency",
+   "file": "test_job_chat.py",
+   "what": "currency",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-09",
+   "test": "TestJobChat.test_currency_words",
+   "file": "test_job_chat.py",
+   "what": "currency words",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-CHAT-10",
+   "test": "TestJobChat.test_thousands",
+   "file": "test_job_chat.py",
+   "what": "thousands",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-01",
+   "test": "TestJobSlides.test_own_description_is_kept",
+   "file": "test_job_slides.py",
+   "what": "own description is kept",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/chat"
+   ]
+  },
+  {
+   "id": "JOB-SLIDES-02",
+   "test": "TestJobSlides.test_title_comes_from_the_first_line",
+   "file": "test_job_slides.py",
+   "what": "title comes from the first line",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-03",
+   "test": "TestJobSlides.test_short_message_still_gives_a_description",
+   "file": "test_job_slides.py",
+   "what": "short message still gives a description",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-04",
+   "test": "TestJobSlides.test_rewrite_is_not_saved",
+   "file": "test_job_slides.py",
+   "what": "rewrite is not saved",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-05",
+   "test": "TestJobSlides.test_rewrite_without_the_assistant_says_so",
+   "file": "test_job_slides.py",
+   "what": "rewrite without the assistant says so",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-06",
+   "test": "TestJobSlides.test_question_without_the_assistant",
+   "file": "test_job_slides.py",
+   "what": "question without the assistant",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-07",
+   "test": "TestJobSlides.test_question_from_the_assistant",
+   "file": "test_job_slides.py",
+   "what": "question from the assistant",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-08",
+   "test": "TestJobSlides.test_a_job_the_catalogue_does_not_know_can_be_published",
+   "file": "test_job_slides.py",
+   "what": "a job the catalogue does not know can be published",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "JOB-SLIDES-09",
+   "test": "TestJobSlides.test_dictate",
+   "file": "test_job_slides.py",
+   "what": "dictate",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/dictate"
+   ]
+  },
+  {
+   "id": "MEDIA-01",
+   "test": "TestVideoProcessing.test_camera_turns_after_start",
+   "file": "test_media.py",
+   "what": "The first moments are landscape, the rest portrait: the video is portrait, not stretched wide.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "MEDIA-02",
+   "test": "TestVideoProcessing.test_compress_local_video",
+   "file": "test_media.py",
+   "what": "compress local video",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "MEDIA-03",
+   "test": "TestVideoProcessing.test_uneven_phone_frames_become_30_a_second",
+   "file": "test_media.py",
+   "what": "uneven phone frames become 30 a second",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "MEDIA-04",
+   "test": "TestVideoProcessing.test_old_video_without_state_is_compressed",
+   "file": "test_media.py",
+   "what": "old video without state is compressed",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "MEDIA-05",
+   "test": "TestVideoProcessing.test_broken_video_keeps_original",
+   "file": "test_media.py",
+   "what": "broken video keeps original",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "MEDIA-06",
+   "test": "TestVideoProcessing.test_replaced_originals_deleted_after_an_hour",
+   "file": "test_media.py",
+   "what": "replaced originals deleted after an hour",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PRIVACY-01",
+   "test": "TestPrivacy.test_signup_records_consents",
+   "file": "test_privacy.py",
+   "what": "signup records consents",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PRIVACY-02",
+   "test": "TestPrivacy.test_old_app_signup_and_update_gate",
+   "file": "test_privacy.py",
+   "what": "old app signup and update gate",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/me",
+    "/privacy/consents"
+   ]
+  },
+  {
+   "id": "PRIVACY-03",
+   "test": "TestPrivacy.test_withdraw_video_consent_unpublishes",
+   "file": "test_privacy.py",
+   "what": "withdraw video consent unpublishes",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos/<int:video_id>/publish",
+    "/privacy/consents"
+   ]
+  },
+  {
+   "id": "PRIVACY-04",
+   "test": "TestPrivacy.test_export_and_requests",
+   "file": "test_privacy.py",
+   "what": "export and requests",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/privacy/export",
+    "/privacy/request"
+   ]
+  },
+  {
+   "id": "PRIVACY-05",
+   "test": "TestPrivacy.test_working_days",
+   "file": "test_privacy.py",
+   "what": "working days",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PRIVACY-06",
+   "test": "TestPrivacy.test_marketing_broadcast_only_to_opt_ins",
+   "file": "test_privacy.py",
+   "what": "marketing broadcast only to opt ins",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PRIVACY-07",
+   "test": "TestPrivacy.test_retention",
+   "file": "test_privacy.py",
+   "what": "retention",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PUSH-01",
+   "test": "TestPush.test_android_via_firebase",
+   "file": "test_push.py",
+   "what": "android via firebase",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PUSH-02",
+   "test": "TestPush.test_iphone_via_apple_and_dead_tokens",
+   "file": "test_push.py",
+   "what": "iphone via apple and dead tokens",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PUSH-03",
+   "test": "TestPush.test_register_moves_phone_between_accounts",
+   "file": "test_push.py",
+   "what": "register moves phone between accounts",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "PUSH-04",
+   "test": "TestPush.test_notification_also_pushes",
+   "file": "test_push.py",
+   "what": "notification also pushes",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-ACCESS-01",
+   "test": "TestQaAccess.test_signed_out_visitor",
+   "file": "test_qa_access.py",
+   "what": "Private endpoints refuse a visitor without a session; public ones never fail.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-ACCESS-02",
+   "test": "TestQaAccess.test_expired_session",
+   "file": "test_qa_access.py",
+   "what": "expired session",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/home"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-03",
+   "test": "TestQaAccess.test_wrong_side",
+   "file": "test_qa_access.py",
+   "what": "A candidate gets nothing from /employer, an employer nothing from /candidate.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-ACCESS-04",
+   "test": "TestQaAccess.test_other_peoples_records",
+   "file": "test_qa_access.py",
+   "what": "IDOR: company B and candidate B use the ids of company A and candidate A.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-ACCESS-05",
+   "test": "TestQaAccess.test_ids_in_the_body",
+   "file": "test_qa_access.py",
+   "what": "IDOR through the request body instead of the address.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos",
+    "/employer/bulk/reject",
+    "/employer/jobs/<int:job_id>",
+    "/employer/jobs/<int:job_id>/question-sets/<int:set_id>/apply"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-06",
+   "test": "TestQaAccess.test_team_viewer_changes_nothing",
+   "file": "test_qa_access.py",
+   "what": "team viewer changes nothing",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-ACCESS-07",
+   "test": "TestQaAccess.test_recruiter_is_not_owner",
+   "file": "test_qa_access.py",
+   "what": "recruiter is not owner",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/odoo",
+    "/employer/plan/checkout",
+    "/employer/team/<int:partner_id>",
+    "/employer/team/invite",
+    "/employer/verification"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-08",
+   "test": "TestQaAccess.test_missing_csrf_header",
+   "file": "test_qa_access.py",
+   "what": "missing csrf header",
+   "status": "PASS",
+   "endpoints": [
+    "/paymob/callback",
+    "/public/cv-invite/<string:token>/unsubscribe"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-09",
+   "test": "TestQaAccess.test_broken_input_employer",
+   "file": "test_qa_access.py",
+   "what": "broken input employer",
+   "status": "PASS",
+   "endpoints": [
+    "/chats"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-10",
+   "test": "TestQaAccess.test_broken_input_candidate",
+   "file": "test_qa_access.py",
+   "what": "broken input candidate",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/lang",
+    "/client-error",
+    "/inbox",
+    "/report",
+    "/track"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-11",
+   "test": "TestQaAccess.test_broken_input_signed_out",
+   "file": "test_qa_access.py",
+   "what": "broken input signed out",
+   "status": "PASS",
+   "endpoints": [
+    "/client-error",
+    "/report",
+    "/track"
+   ]
+  },
+  {
+   "id": "QA-ACCESS-12",
+   "test": "TestQaAccess.test_broken_query",
+   "file": "test_qa_access.py",
+   "what": "Bad values in the address, on every list.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-ACCESS-13",
+   "test": "TestQaAccess.test_not_json",
+   "file": "test_qa_access.py",
+   "what": "not json",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/profile"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-01",
+   "test": "TestQaBackoffice.test_adm_every_staff_screen_opens",
+   "file": "test_qa_backoffice.py",
+   "what": "Every menu of the back office loads its views and its records for a manager.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-02",
+   "test": "TestQaBackoffice.test_qa_37_message_lists_open",
+   "file": "test_qa_backoffice.py",
+   "what": "A field called \"read\" had replaced the ORM's read(): these lists crashed for staff.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-03",
+   "test": "TestQaBackoffice.test_adm_rights",
+   "file": "test_qa_backoffice.py",
+   "what": "Who may do what in the back office; a portal person reaches no model at all.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-04",
+   "test": "TestQaBackoffice.test_adm_report_hide_and_bring_back",
+   "file": "test_qa_backoffice.py",
+   "what": "adm report hide and bring back",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-05",
+   "test": "TestQaBackoffice.test_qa_31_dismiss_from_a_late_report",
+   "file": "test_qa_backoffice.py",
+   "what": "A report that came in after the content was already hidden is as good as the others.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-06",
+   "test": "TestQaBackoffice.test_qa_32_blocked_account_disappears",
+   "file": "test_qa_backoffice.py",
+   "what": "Blocking an account ends its session, keeps the phone out and takes everything it posted down.",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/otp/request",
+    "/auth/otp/verify",
+    "/candidate/profile"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-07",
+   "test": "TestQaBackoffice.test_adm_verification",
+   "file": "test_qa_backoffice.py",
+   "what": "adm verification",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/company"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-08",
+   "test": "TestQaBackoffice.test_qa_33_a_verified_company_keeps_its_name",
+   "file": "test_qa_backoffice.py",
+   "what": "The tick says \"we checked this company\": the name it was given for can't be swapped afterwards.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/company"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-09",
+   "test": "TestQaBackoffice.test_adm_broadcast_only_to_people_who_agreed",
+   "file": "test_qa_backoffice.py",
+   "what": "adm broadcast only to people who agreed",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-10",
+   "test": "TestQaBackoffice.test_qa_34_video_that_was_never_uploaded",
+   "file": "test_qa_backoffice.py",
+   "what": "qa 34 video that was never uploaded",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos",
+    "/candidate/videos/<int:video_id>/complete"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-11",
+   "test": "TestQaBackoffice.test_qa_35_confidential_chat_has_no_name",
+   "file": "test_qa_backoffice.py",
+   "what": "A job posted without the company's name must not give the recruiter's own name away in the chat.",
+   "status": "PASS",
+   "endpoints": [
+    "/chats/<int:app_id>"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-12",
+   "test": "TestQaBackoffice.test_qa_39_interview_length_makes_sense",
+   "file": "test_qa_backoffice.py",
+   "what": "qa 39 interview length makes sense",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/slots"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-13",
+   "test": "TestQaBackoffice.test_qa_40_team_invites_have_a_daily_limit",
+   "file": "test_qa_backoffice.py",
+   "what": "qa 40 team invites have a daily limit",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/team/invite"
+   ]
+  },
+  {
+   "id": "QA-BACKOFFICE-14",
+   "test": "TestQaBackoffice.test_cron_all_run",
+   "file": "test_qa_backoffice.py",
+   "what": "cron all run",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-15",
+   "test": "TestQaBackoffice.test_data_no_orphans_after_deleting_everything",
+   "file": "test_qa_backoffice.py",
+   "what": "Both sides delete their account: no candidate, video file, open job or live session is left.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-BACKOFFICE-16",
+   "test": "TestQaBackoffice.test_perf_queries_do_not_grow",
+   "file": "test_qa_backoffice.py",
+   "what": "10 more applicants and 10 more jobs may not multiply the queries of the busiest screens.",
+   "status": "PASS",
+   "endpoints": [
+    "/chats",
+    "/employer/dashboard",
+    "/employer/jobs",
+    "/employer/jobs/<int:job_id>/applicants",
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/talent",
+    "/public/jobs"
+   ]
+  },
+  {
+   "id": "QA-HAPPY-01",
+   "test": "TestQaHappy.test_full_loop_from_invitation_to_review",
+   "file": "test_qa_happy.py",
+   "what": "Employer invites, worker accepts, answers are skipped, round 2, booking, contact, hired, review.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/applications/<int:app_id>/book",
+    "/candidate/applications/<int:app_id>/review",
+    "/candidate/invites/<int:invite_id>/answer",
+    "/employer/applicants/<int:app_id>/decide",
+    "/employer/jobs/<int:job_id>/invite",
+    "/employer/jobs/<int:job_id>/round2",
+    "/employer/jobs/<int:job_id>/swipe"
+   ]
+  },
+  {
+   "id": "QA-HAPPY-02",
+   "test": "TestQaHappy.test_turn_down_bring_back_and_report_chat",
+   "file": "test_qa_happy.py",
+   "what": "turn down bring back and report chat",
+   "status": "PASS",
+   "endpoints": [
+    "/chats/<int:app_id>/report",
+    "/employer/applicants/<int:app_id>/bring-back",
+    "/employer/applicants/<int:app_id>/decide"
+   ]
+  },
+  {
+   "id": "QA-HAPPY-03",
+   "test": "TestQaHappy.test_worker_screens",
+   "file": "test_qa_happy.py",
+   "what": "worker screens",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/portfolio",
+    "/candidate/saved",
+    "/candidate/videos/<int:video_id>/main",
+    "/candidate/videos/<int:video_id>/share-video",
+    "/report",
+    "/videos/<int:video_id>/share.mp4",
+    "/videos/<int:video_id>/thumb"
+   ]
+  },
+  {
+   "id": "QA-HAPPY-04",
+   "test": "TestQaHappy.test_employer_screens",
+   "file": "test_qa_happy.py",
+   "what": "employer screens",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/applicants/<int:app_id>/interview",
+    "/employer/company/photos",
+    "/employer/interviews/<int:itv_id>",
+    "/employer/interviews/<int:itv_id>/ice",
+    "/employer/interviews/<int:itv_id>/send-link",
+    "/employer/jobs/<int:job_id>/cv/<int:invite_id>/delete",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/employer/jobs/<int:job_id>/video",
+    "/employer/jobs/<int:job_id>/video/<int:video_id>/complete",
+    "/employer/talent/swipe",
+    "/employer/talent/undo"
+   ]
+  },
+  {
+   "id": "QA-HAPPY-05",
+   "test": "TestQaHappy.test_checkout_and_receipt",
+   "file": "test_qa_happy.py",
+   "what": "Paymob itself is replaced: no live gateway in tests.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/boost/checkout",
+    "/employer/payments/<string:ref>/email",
+    "/employer/plan/checkout"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-01",
+   "test": "TestQaPaywall.test_no_contact_before_round2",
+   "file": "test_qa_paywall.py",
+   "what": "New, shortlisted, answering and answered: nothing in any response, for the whole team.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/questions/send",
+    "/employer/jobs/<int:job_id>/swipe"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-02",
+   "test": "TestQaPaywall.test_contact_only_for_the_company_that_unlocked",
+   "file": "test_qa_paywall.py",
+   "what": "contact only for the company that unlocked",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/applicants/<int:app_id>/move",
+    "/employer/jobs/<int:job_id>/applicants"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-03",
+   "test": "TestQaPaywall.test_withdrawn_after_booking",
+   "file": "test_qa_paywall.py",
+   "what": "A candidate who pulls out takes the phone number along, also from the calendar.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/calendar"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-04",
+   "test": "TestQaPaywall.test_notifications_to_the_employer",
+   "file": "test_qa_paywall.py",
+   "what": "Inbox, push and message log of the company never carry the candidate's number.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-PAYWALL-05",
+   "test": "TestQaPaywall.test_unlock_charges_once",
+   "file": "test_qa_paywall.py",
+   "what": "unlock charges once",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/swipe"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-06",
+   "test": "TestQaPaywall.test_own_applicants_are_free_and_failed_swipe_costs_nothing",
+   "file": "test_qa_paywall.py",
+   "what": "own applicants are free and failed swipe costs nothing",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/swipe"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-07",
+   "test": "TestQaPaywall.test_limit_is_enforced",
+   "file": "test_qa_paywall.py",
+   "what": "limit is enforced",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/swipe"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-08",
+   "test": "TestQaPaywall.test_undo_gives_the_unlock_back_once",
+   "file": "test_qa_paywall.py",
+   "what": "undo gives the unlock back once",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/undo"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-09",
+   "test": "TestQaPaywall.test_qa_21_double_tap_is_one_decision",
+   "file": "test_qa_paywall.py",
+   "what": "QA-21: after a double tap one Undo takes the decision back.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/swipe",
+    "/employer/jobs/<int:job_id>/undo"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-10",
+   "test": "TestQaPaywall.test_qa_16_contact_seen_then_undo",
+   "file": "test_qa_paywall.py",
+   "what": "QA-16: once the phone number was shown, the unlock cannot be undone for a free one.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/applicants/<int:app_id>/move",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/employer/jobs/<int:job_id>/undo"
+   ]
+  },
+  {
+   "id": "QA-PAYWALL-11",
+   "test": "TestQaPaywall.test_qa_05_bonus_unlocks_are_returned_and_counted_once",
+   "file": "test_qa_paywall.py",
+   "what": "QA-05: an undone swipe returns the extra shortlist it used, and a shortlist paid with an",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-PAYWALL-12",
+   "test": "TestQaPaywall.test_qa_15_talent_limit_says_plan_limit",
+   "file": "test_qa_paywall.py",
+   "what": "QA-15: reaching the limit in talent search opens the plans screen, like on the deck.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/talent/swipe"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-01",
+   "test": "TestQaRegression.test_qa_01_hidden_video_stays_hidden",
+   "file": "test_qa_regression.py",
+   "what": "A video hidden by moderation cannot be put back by its owner.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos/<int:video_id>/complete",
+    "/candidate/videos/<int:video_id>/delete",
+    "/candidate/videos/<int:video_id>/publish"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-02",
+   "test": "TestQaRegression.test_qa_02_hidden_job_stays_closed",
+   "file": "test_qa_regression.py",
+   "what": "A job taken down by moderation cannot be opened again by the employer.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/publish"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-03",
+   "test": "TestQaRegression.test_qa_03_only_video_types",
+   "file": "test_qa_regression.py",
+   "what": "A \"video\" with a web page type would run as a page on the app's own address.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos",
+    "/employer/jobs/<int:job_id>/video",
+    "/videos/<int:video_id>/stream",
+    "/videos/<int:video_id>/upload"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-04",
+   "test": "TestQaRegression.test_qa_03b_pictures_are_pictures",
+   "file": "test_qa_regression.py",
+   "what": "SVG can carry scripts: it is never stored or sent back as a picture.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/portfolio",
+    "/candidate/profile",
+    "/employer/company/photos",
+    "/public/company-photo/<int:photo_id>",
+    "/public/photo/<int:partner_id>"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-05",
+   "test": "TestQaRegression.test_qa_06_callback_after_refund",
+   "file": "test_qa_regression.py",
+   "what": "A repeated \"paid\" message after the refund does not switch the plan on again.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-REGRESSION-06",
+   "test": "TestQaRegression.test_qa_06b_wrong_currency",
+   "file": "test_qa_regression.py",
+   "what": "qa 06b wrong currency",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-REGRESSION-07",
+   "test": "TestQaRegression.test_qa_07_paying_three_times_gives_three_months",
+   "file": "test_qa_regression.py",
+   "what": "Renewals line up one after another; none of them overlaps another.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-REGRESSION-08",
+   "test": "TestQaRegression.test_callback_repeated_and_forged",
+   "file": "test_qa_regression.py",
+   "what": "Paymob repeats callbacks: one payment gives one plan. A wrong signature changes nothing.",
+   "status": "PASS",
+   "endpoints": [
+    "/paymob/callback"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-09",
+   "test": "TestQaRegression.test_qa_09_email_needs_its_own_code",
+   "file": "test_qa_regression.py",
+   "what": "A phone code does not prove that an email address is yours.",
+   "status": "PASS",
+   "endpoints": [
+    "/account/email",
+    "/account/email/confirm",
+    "/auth/email/request",
+    "/auth/email/verify",
+    "/auth/logout",
+    "/auth/otp/request"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-10",
+   "test": "TestQaRegression.test_qa_10_confidential_employer",
+   "file": "test_qa_regression.py",
+   "what": "Nothing a candidate can read says who is behind a confidential job.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/applications",
+    "/candidate/applications/<int:app_id>",
+    "/candidate/home",
+    "/candidate/matches",
+    "/candidate/viewers",
+    "/chats",
+    "/privacy/export",
+    "/public/jobs",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-11",
+   "test": "TestQaRegression.test_qa_11_export",
+   "file": "test_qa_regression.py",
+   "what": "Names are written as text, never as formulas, and any job title gives a file.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-REGRESSION-12",
+   "test": "TestQaRegression.test_qa_12_connector_stays_outside",
+   "file": "test_qa_regression.py",
+   "what": "The employer's Odoo address must be a public one, not our own network.",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "QA-REGRESSION-13",
+   "test": "TestQaRegression.test_qa_13_deleted_account_leaves_nothing_personal",
+   "file": "test_qa_regression.py",
+   "what": "After \"delete my account\" the person cannot be recognised anywhere.",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/delete-account",
+    "/candidate/home",
+    "/chats",
+    "/employer/dashboard",
+    "/employer/jobs/<int:job_id>/applicants",
+    "/employer/jobs/<int:job_id>/pipeline",
+    "/employer/talent",
+    "/inbox"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-14",
+   "test": "TestQaRegression.test_qa_14_photos_of_candidates_are_not_public",
+   "file": "test_qa_regression.py",
+   "what": "Counting up ids without signing in does not give candidates' faces.",
+   "status": "PASS",
+   "endpoints": [
+    "/public/photo/<int:partner_id>"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-15",
+   "test": "TestQaRegression.test_qa_17_only_people_who_can_be_hired",
+   "file": "test_qa_regression.py",
+   "what": "People who are not looking, have no Vesume or left JabJob are not shown and not charged for.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/jobs/<int:job_id>/invite",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/employer/talent/swipe"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-16",
+   "test": "TestQaRegression.test_qa_18_team_size_follows_the_plan",
+   "file": "test_qa_regression.py",
+   "what": "The plan says how many people can use it (only where limits are on).",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/team/invite"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-17",
+   "test": "TestQaRegression.test_qa_19_same_label_twice",
+   "file": "test_qa_regression.py",
+   "what": "Something that exists already is an ordinary message, not a server error.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/labels"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-18",
+   "test": "TestQaRegression.test_times_are_stored_in_utc",
+   "file": "test_qa_regression.py",
+   "what": "A time sent with an offset is stored as the same moment.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/slots"
+   ]
+  },
+  {
+   "id": "QA-REGRESSION-19",
+   "test": "TestQaRegression.test_stranger_b",
+   "file": "test_qa_regression.py",
+   "what": "stranger b",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>"
+   ]
+  },
+  {
+   "id": "REPORT-01",
+   "test": "TestModeration.test_three_people_hide_until_reviewed",
+   "file": "test_report.py",
+   "what": "three people hide until reviewed",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "REPORT-02",
+   "test": "TestModeration.test_hide_tells_the_candidate_and_block",
+   "file": "test_report.py",
+   "what": "hide tells the candidate and block",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "REPORT-03",
+   "test": "TestModeration.test_job_reports_and_limits",
+   "file": "test_report.py",
+   "what": "job reports and limits",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-01",
+   "test": "TestRicherModels.test_categories_loaded_and_roles_linked",
+   "file": "test_richer.py",
+   "what": "categories loaded and roles linked",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-02",
+   "test": "TestRicherModels.test_rule_prefill",
+   "file": "test_richer.py",
+   "what": "rule prefill",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-03",
+   "test": "TestRicherModels.test_talent_filters",
+   "file": "test_richer.py",
+   "what": "talent filters",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-04",
+   "test": "TestRicherModels.test_withdraw_reason_and_scorecards",
+   "file": "test_richer.py",
+   "what": "withdraw reason and scorecards",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-05",
+   "test": "TestRicherModels.test_follow_notifies_on_new_job",
+   "file": "test_richer.py",
+   "what": "follow notifies on new job",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-06",
+   "test": "TestRicherModels.test_verification_gate",
+   "file": "test_richer.py",
+   "what": "verification gate",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-07",
+   "test": "TestRicherModels.test_close_expired_and_job_card",
+   "file": "test_richer.py",
+   "what": "close expired and job card",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-08",
+   "test": "TestRicherModels.test_publish_with_category_only",
+   "file": "test_richer.py",
+   "what": "publish with category only",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "RICHER-09",
+   "test": "TestRicherApi.test_candidate_profile_clip_prefill_and_jobs",
+   "file": "test_richer.py",
+   "what": "candidate profile clip prefill and jobs",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/applications/<int:app_id>/withdraw",
+    "/candidate/apply",
+    "/candidate/follow/<int:org_id>",
+    "/candidate/following",
+    "/candidate/prefill",
+    "/candidate/profile",
+    "/candidate/videos",
+    "/candidate/videos/<int:video_id>/complete",
+    "/candidate/videos/<int:video_id>/publish",
+    "/employer/jobs/<int:job_id>/applicants",
+    "/public/jobs"
+   ]
+  },
+  {
+   "id": "RICHER-10",
+   "test": "TestRicherApi.test_employer_job_card_scorecards_labels_verification",
+   "file": "test_richer.py",
+   "what": "employer job card scorecards labels verification",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/applicants/<int:app_id>/decide",
+    "/employer/applicants/<int:app_id>/labels",
+    "/employer/applicants/<int:app_id>/scorecard",
+    "/employer/jobs/<int:job_id>",
+    "/employer/jobs/<int:job_id>/applicants",
+    "/employer/jobs/<int:job_id>/duplicate",
+    "/employer/jobs/<int:job_id>/publish",
+    "/employer/labels",
+    "/employer/verification",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "SCREENING-01",
+   "test": "TestScreening.test_one_sitting",
+   "file": "test_screening.py",
+   "what": "one sitting",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "SCREENING-02",
+   "test": "TestScreening.test_public_link_asks_too",
+   "file": "test_screening.py",
+   "what": "The guided flow is the same from the public link: Vesume, then the questions.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply",
+    "/candidate/videos",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "SCREENING-03",
+   "test": "TestScreening.test_public_link_without_questions",
+   "file": "test_screening.py",
+   "what": "public link without questions",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply"
+   ]
+  },
+  {
+   "id": "SCREENING-04",
+   "test": "TestScreening.test_no_vesume_needed",
+   "file": "test_screening.py",
+   "what": "The answers are enough: someone without a Vesume applies, and the employer reviews and shortlists.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply",
+    "/employer/dashboard",
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/employer/talent"
+   ]
+  },
+  {
+   "id": "SCREENING-05",
+   "test": "TestScreening.test_answers_stay_with_the_company",
+   "file": "test_screening.py",
+   "what": "Another employer finds the Vesume in Talent search, but not the answers or the application.",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/talent"
+   ]
+  },
+  {
+   "id": "SCREENING-06",
+   "test": "TestScreening.test_employer_cannot_answer",
+   "file": "test_screening.py",
+   "what": "employer cannot answer",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply",
+    "/candidate/videos"
+   ]
+  },
+  {
+   "id": "SCREENING-07",
+   "test": "TestScreening.test_one_tap_apply_then_questions",
+   "file": "test_screening.py",
+   "what": "one tap apply then questions",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "SCREENING-08",
+   "test": "TestScreening.test_introduction_is_the_vesume",
+   "file": "test_screening.py",
+   "what": "Question 1, \"introduce yourself\": the job gives the role; a job without one works too.",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos"
+   ]
+  },
+  {
+   "id": "SCREENING-09",
+   "test": "TestScreening.test_employer_sees_link_and_unfinished",
+   "file": "test_screening.py",
+   "what": "employer sees link and unfinished",
+   "status": "PASS",
+   "endpoints": [
+    "/employer/jobs/<int:job_id>",
+    "/employer/jobs/<int:job_id>/pipeline"
+   ]
+  },
+  {
+   "id": "SCREENING-10",
+   "test": "TestScreening.test_closed_job",
+   "file": "test_screening.py",
+   "what": "closed job",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply"
+   ]
+  },
+  {
+   "id": "SCRIPT-VOICE-01",
+   "test": "TestScriptPolish.test_bounds_follow_pace",
+   "file": "test_script_voice.py",
+   "what": "bounds follow pace",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "SCRIPT-VOICE-02",
+   "test": "TestScriptPolish.test_basic_polish_removes_fillers_and_fits",
+   "file": "test_script_voice.py",
+   "what": "basic polish removes fillers and fits",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "SCRIPT-VOICE-03",
+   "test": "TestScriptPolish.test_claude_clean_up_is_kept_when_it_stays_natural",
+   "file": "test_script_voice.py",
+   "what": "claude clean up is kept when it stays natural",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "SCRIPT-VOICE-04",
+   "test": "TestScriptPolish.test_claude_output_that_inflates_is_dropped",
+   "file": "test_script_voice.py",
+   "what": "claude output that inflates is dropped",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "SCRIPT-VOICE-05",
+   "test": "TestScriptPolish.test_fit_words_arabic_sentence_end",
+   "file": "test_script_voice.py",
+   "what": "fit words arabic sentence end",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "SCRIPT-VOICE-06",
+   "test": "TestDictateApi.test_dictate_off_without_key",
+   "file": "test_script_voice.py",
+   "what": "dictate off without key",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/script/dictate"
+   ]
+  },
+  {
+   "id": "SCRIPT-VOICE-07",
+   "test": "TestDictateApi.test_dictate_returns_text",
+   "file": "test_script_voice.py",
+   "what": "dictate returns text",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/script/dictate"
+   ]
+  },
+  {
+   "id": "SCRIPT-VOICE-08",
+   "test": "TestDictateApi.test_employer_sees_ai_tidied_script",
+   "file": "test_script_voice.py",
+   "what": "employer sees ai tidied script",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/videos"
+   ]
+  },
+  {
+   "id": "SCRIPT-VOICE-09",
+   "test": "TestDictateApi.test_polish_endpoint_and_limit",
+   "file": "test_script_voice.py",
+   "what": "polish endpoint and limit",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/script/tidy"
+   ]
+  },
+  {
+   "id": "SESSIONS-01",
+   "test": "TestStaySignedIn.test_lifetime_is_90_days",
+   "file": "test_sessions.py",
+   "what": "lifetime is 90 days",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "SESSIONS-02",
+   "test": "TestStaySignedIn.test_same_session_renewed_after_hours_and_weeks",
+   "file": "test_sessions.py",
+   "what": "same session renewed after hours and weeks",
+   "status": "PASS",
+   "endpoints": [
+    "/me"
+   ]
+  },
+  {
+   "id": "SESSIONS-03",
+   "test": "TestStaySignedIn.test_sign_out_still_ends_the_session",
+   "file": "test_sessions.py",
+   "what": "sign out still ends the session",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/logout",
+    "/me"
+   ]
+  },
+  {
+   "id": "SESSIONS-04",
+   "test": "TestStaySignedIn.test_signed_out_is_json_not_a_login_page",
+   "file": "test_sessions.py",
+   "what": "signed out is json not a login page",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/applications"
+   ]
+  },
+  {
+   "id": "SESSIONS-05",
+   "test": "TestStaySignedIn.test_staff_keep_seven_days",
+   "file": "test_sessions.py",
+   "what": "staff keep seven days",
+   "status": "PASS",
+   "endpoints": [
+    "/me"
+   ]
+  },
+  {
+   "id": "SESSIONS-06",
+   "test": "TestStaySignedIn.test_wrong_codes_are_counted",
+   "file": "test_sessions.py",
+   "what": "wrong codes are counted",
+   "status": "PASS",
+   "endpoints": [
+    "/auth/otp/request",
+    "/auth/otp/verify"
+   ]
+  },
+  {
+   "id": "SESSIONS-07",
+   "test": "TestLateCode.test_first_code_works_after_send_again",
+   "file": "test_sessions.py",
+   "what": "first code works after send again",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-01",
+   "test": "TestStorageAndHints.test_presign_matches_aws_reference",
+   "file": "test_storage.py",
+   "what": "presign matches aws reference",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-02",
+   "test": "TestStorageAndHints.test_presign_reference_signature",
+   "file": "test_storage.py",
+   "what": "presign reference signature",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-03",
+   "test": "TestStorageAndHints.test_media_link_signed_and_stable",
+   "file": "test_storage.py",
+   "what": "media link signed and stable",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-04",
+   "test": "TestStorageAndHints.test_share_links_use_the_live_app",
+   "file": "test_storage.py",
+   "what": "share links use the live app",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-05",
+   "test": "TestStorageAndHints.test_hints_from_script",
+   "file": "test_storage.py",
+   "what": "hints from script",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-06",
+   "test": "TestStorageAndHints.test_fillers_and_flags",
+   "file": "test_storage.py",
+   "what": "fillers and flags",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "STORAGE-07",
+   "test": "TestStorageAndHints.test_vtt",
+   "file": "test_storage.py",
+   "what": "vtt",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "TINDER-01",
+   "test": "TestTinderModels.test_invite_then_apply_is_a_match",
+   "file": "test_tinder.py",
+   "what": "invite then apply is a match",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "TINDER-02",
+   "test": "TestTinderModels.test_invite_undo_and_decline",
+   "file": "test_tinder.py",
+   "what": "invite undo and decline",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "TINDER-03",
+   "test": "TestTinderModels.test_star_on_applicant_shortlists",
+   "file": "test_tinder.py",
+   "what": "star on applicant shortlists",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "TINDER-04",
+   "test": "TestTinderApi.test_super_apply_undo_match_and_interested",
+   "file": "test_tinder.py",
+   "what": "super apply undo match and interested",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/apply",
+    "/candidate/interested",
+    "/candidate/matches",
+    "/candidate/matches/seen",
+    "/employer/dashboard",
+    "/employer/jobs/<int:job_id>/deck",
+    "/employer/jobs/<int:job_id>/swipe",
+    "/public/jobs/<string:token>"
+   ]
+  },
+  {
+   "id": "TITLES-01",
+   "test": "TestJobTitles.test_all_industries_loaded_with_arabic",
+   "file": "test_titles.py",
+   "what": "all industries loaded with arabic",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "TITLES-02",
+   "test": "TestJobTitles.test_loader_is_idempotent",
+   "file": "test_titles.py",
+   "what": "loader is idempotent",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "TITLES-03",
+   "test": "TestJobTitles.test_generic_prompt_and_questions",
+   "file": "test_titles.py",
+   "what": "generic prompt and questions",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-01",
+   "test": "TestReferralRewards.test_candidate_brings_candidate",
+   "file": "test_viral.py",
+   "what": "candidate brings candidate",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-02",
+   "test": "TestReferralRewards.test_featured_days_stack",
+   "file": "test_viral.py",
+   "what": "featured days stack",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-03",
+   "test": "TestReferralRewards.test_employer_brings_employer_and_bonus_unlocks",
+   "file": "test_viral.py",
+   "what": "employer brings employer and bonus unlocks",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-04",
+   "test": "TestReferralRewards.test_colleague_is_not_a_referral",
+   "file": "test_viral.py",
+   "what": "colleague is not a referral",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-05",
+   "test": "TestReferralRewards.test_first_payment_gives_free_month",
+   "file": "test_viral.py",
+   "what": "first payment gives free month",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-06",
+   "test": "TestReferralRewards.test_monthly_cap",
+   "file": "test_viral.py",
+   "what": "monthly cap",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-07",
+   "test": "TestShareVideo.test_vertical_mp4_with_end_card",
+   "file": "test_viral.py",
+   "what": "vertical mp4 with end card",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "VIRAL-08",
+   "test": "TestViralApi.test_share_and_hired_card_and_referral",
+   "file": "test_viral.py",
+   "what": "share and hired card and referral",
+   "status": "PASS",
+   "endpoints": [
+    "/candidate/applications/<int:app_id>/hired-card",
+    "/candidate/videos/<int:video_id>/share-video",
+    "/referral"
+   ]
+  },
+  {
+   "id": "WORKFLOW-01",
+   "test": "TestWorkflow.test_publish_without_company_papers_waits_instead_of_failing",
+   "file": "test_workflow.py",
+   "what": "publish without company papers waits instead of failing",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-02",
+   "test": "TestWorkflow.test_everyone_who_applied_is_in_the_deck",
+   "file": "test_workflow.py",
+   "what": "everyone who applied is in the deck",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-03",
+   "test": "TestWorkflow.test_editing_questions_keeps_recorded_answers",
+   "file": "test_workflow.py",
+   "what": "editing questions keeps recorded answers",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-04",
+   "test": "TestWorkflow.test_steps_do_not_go_backwards",
+   "file": "test_workflow.py",
+   "what": "steps do not go backwards",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-05",
+   "test": "TestWorkflow.test_left_swipe_message_waits_for_undo",
+   "file": "test_workflow.py",
+   "what": "left swipe message waits for undo",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-06",
+   "test": "TestWorkflow.test_undo_is_refused_once_the_candidate_moved_on",
+   "file": "test_workflow.py",
+   "what": "undo is refused once the candidate moved on",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-07",
+   "test": "TestWorkflow.test_bring_back",
+   "file": "test_workflow.py",
+   "what": "bring back",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-08",
+   "test": "TestWorkflow.test_withdraw_then_apply_again",
+   "file": "test_workflow.py",
+   "what": "withdraw then apply again",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-09",
+   "test": "TestWorkflow.test_turning_down_frees_the_interview",
+   "file": "test_workflow.py",
+   "what": "turning down frees the interview",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-10",
+   "test": "TestWorkflow.test_deadline_reminder_then_word_to_the_employer",
+   "file": "test_workflow.py",
+   "what": "deadline reminder then word to the employer",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-11",
+   "test": "TestWorkflow.test_full_team_closes_the_job_and_nobody_is_left_waiting",
+   "file": "test_workflow.py",
+   "what": "full team closes the job and nobody is left waiting",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-12",
+   "test": "TestWorkflow.test_closed_job_can_still_be_reviewed",
+   "file": "test_workflow.py",
+   "what": "closed job can still be reviewed",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-13",
+   "test": "TestWorkflow.test_interview_times_run_out",
+   "file": "test_workflow.py",
+   "what": "interview times run out",
+   "status": "PASS",
+   "endpoints": []
+  },
+  {
+   "id": "WORKFLOW-14",
+   "test": "TestWorkflow.test_confidential_company_stays_hidden_until_the_interview",
+   "file": "test_workflow.py",
+   "what": "confidential company stays hidden until the interview",
+   "status": "PASS",
+   "endpoints": []
+  }
+ ],
+ "live": [
+  {
+   "id": "E2E-CAMERA",
+   "what": "scripts/e2e-camera",
+   "log": "e2e-camera.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-CV-INVITES",
+   "what": "scripts/e2e-cv-invites",
+   "log": "e2e-cv-invites.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-LAUNCH",
+   "what": "scripts/e2e-launch",
+   "log": "e2e-launch.txt",
+   "seen": "All good",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-PLAYBACK",
+   "what": "scripts/e2e-playback",
+   "log": "e2e-playback.txt",
+   "seen": "screenshots in /tmp/e2e2/e2e-playback",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-SCREENING",
+   "what": "scripts/e2e-screening",
+   "log": "e2e-screening.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-SERVER-DOWN",
+   "what": "scripts/e2e-server-down",
+   "log": "e2e-server-down.txt",
+   "seen": "All good",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-SIGNED-IN",
+   "what": "scripts/e2e-signed-in",
+   "log": "e2e-signed-in.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-SLIDES",
+   "what": "scripts/e2e-slides",
+   "log": "e2e-slides.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E-WORKFLOW",
+   "what": "scripts/e2e-workflow",
+   "log": "e2e-workflow.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "E2E",
+   "what": "scripts/e2e",
+   "log": "e2e.txt",
+   "seen": "errors: []",
+   "status": "PASS"
+  },
+  {
+   "id": "RACE-01",
+   "what": "8 taps on one unlock charge once",
+   "status": "PASS",
+   "seen": "usage=1 applications=1 statuses=[200, 200, 200, 200, 200, 200, 200, 200]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "RACE-02",
+   "what": "7 different unlocks at once stay within the plan (3)",
+   "status": "PASS",
+   "seen": "usage=3 statuses=[200, 200, 200, 402, 402, 402, 402]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "RACE-03",
+   "what": "one undo per unlock",
+   "status": "PASS",
+   "seen": "usage=0 statuses=[200, 400, 400, 400, 400, 400]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "RACE-04",
+   "what": "8 taps on apply make one application",
+   "status": "PASS",
+   "seen": "applications=1 statuses=[200, 200, 200, 200, 200, 200, 200, 200]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "RACE-05",
+   "what": "one interview time, one candidate",
+   "status": "PASS",
+   "seen": "slot holder=63 told booked={63} statuses=[200, 200, 200, 400, 400, 400]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "RACE-06",
+   "what": "double sign-up makes one account",
+   "status": "PASS",
+   "seen": "people=1 statuses=[200, 409, 409, 409, 409]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "RACE-07",
+   "what": "6 copies of one payment give one plan",
+   "status": "PASS",
+   "seen": "plans=1 statuses=[200, 200, 200, 200, 200, 200]",
+   "log": "qa_concurrency.txt"
+  },
+  {
+   "id": "NET-10",
+   "what": "no framing, no sniffing, compressed files",
+   "status": "PASS",
+   "seen": "SAMEORIGIN gzip",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-03",
+   "what": "offline: the screen says so",
+   "status": "PASS",
+   "seen": "http://localhost:8080/me/applications",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-04",
+   "what": "back online: it goes on without signing in again",
+   "status": "PASS",
+   "seen": "http://localhost:8080/me/applications",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-01",
+   "what": "jobs are on screen within 15 s on slow 3G, first visit",
+   "status": "PASS",
+   "seen": "8.4 s",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-02",
+   "what": "and within 6 s on the next visit",
+   "status": "PASS",
+   "seen": "1.6 s",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-08",
+   "what": "recording goes on after a call or another app",
+   "status": "PASS",
+   "seen": "still recording=1",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-09",
+   "what": "a slow upload shows its progress and arrives",
+   "status": "PASS",
+   "seen": "steps seen=68 state=uploaded",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-05",
+   "what": "a broken upload is explained and the recording is still there",
+   "status": "PASS",
+   "seen": "",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-06",
+   "what": "sending again works without recording again",
+   "status": "PASS",
+   "seen": "published,draft",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "NET-07",
+   "what": "Back after publishing shows a working page",
+   "status": "PASS",
+   "seen": "http://localhost:8080/me/vesume/new?role=1",
+   "log": "qa_network.txt"
+  },
+  {
+   "id": "QA_PRESS-AR-CANDIDATE",
+   "what": "scripts/qa_press-ar-candidate",
+   "log": "qa_press-ar-candidate.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_PRESS-AR-EMPLOYER1",
+   "what": "scripts/qa_press-ar-employer1",
+   "log": "qa_press-ar-employer1.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_PRESS-AR-EMPLOYER2",
+   "what": "scripts/qa_press-ar-employer2",
+   "log": "qa_press-ar-employer2.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_PRESS-AR-VISITOR",
+   "what": "scripts/qa_press-ar-visitor",
+   "log": "qa_press-ar-visitor.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_PRESS-EN-CANDIDATE",
+   "what": "scripts/qa_press-en-candidate",
+   "log": "qa_press-en-candidate.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_PRESS-EN-EMPLOYER",
+   "what": "scripts/qa_press-en-employer",
+   "log": "qa_press-en-employer.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_PRESS-EN-VISITOR",
+   "what": "scripts/qa_press-en-visitor",
+   "log": "qa_press-en-visitor.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_SCREENS-CANDIDATE",
+   "what": "scripts/qa_screens-candidate",
+   "log": "qa_screens-candidate.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_SCREENS-EMPLOYER",
+   "what": "scripts/qa_screens-employer",
+   "log": "qa_screens-employer.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "QA_SCREENS-VISITOR",
+   "what": "scripts/qa_screens-visitor",
+   "log": "qa_screens-visitor.txt",
+   "seen": "OK",
+   "status": "PASS"
+  },
+  {
+   "id": "SCREENS",
+   "what": "scripts/qa_screens: every screen, two languages, three sizes, every control",
+   "seen": "10 runs",
+   "log": "",
+   "status": "PASS"
+  }
+ ]
+}
