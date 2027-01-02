@@ -33,6 +33,13 @@ class JabjobSwipe(models.Model):
         # A closed job takes no new people, but those who applied in time can still be reviewed
         if job.jabjob_state != 'published' and not (job.jabjob_state == 'closed' and applicant):
             raise UserError('Publish the job before reviewing candidates.')
+        last = self.search([('job_id', '=', job.id), ('candidate_id', '=', candidate.id), ('undone', '=', False)],
+                           limit=1)
+        if last.direction == direction and (
+                (direction == 'right' and applicant.swipe == 'right' and applicant.active)
+                or (direction == 'left' and not applicant.active)
+                or (direction == 'invite' and last.invite_id)):
+            return last, applicant  # a double tap: one decision, one undo
         vals = {'job_id': job.id, 'candidate_id': candidate.id, 'user_id': user.id, 'direction': direction}
         if applicant:
             vals.update(applicant_id=applicant.id, prev_stage_id=applicant.stage_id.id,

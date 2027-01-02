@@ -146,6 +146,15 @@ class TestQaPaywall(QaWorld):
         self.call(f'/employer/jobs/{self.job.id}/undo', {}, 400)
         self.assertEqual(self.unlocks(), 0)
 
+    def test_qa_21_double_tap_is_one_decision(self):
+        """QA-21: after a double tap one Undo takes the decision back."""
+        self.login(OWNER_A)
+        for direction in ('right', 'left'):
+            for _i in range(3):
+                self.call(f'/employer/jobs/{self.job.id}/swipe', {'candidate_id': self.cand_b.id, 'direction': direction})
+            self.call(f'/employer/jobs/{self.job.id}/undo', {})
+            self.call(f'/employer/jobs/{self.job.id}/undo', {}, 400)
+
     def test_qa_16_contact_seen_then_undo(self):
         """QA-16: once the phone number was shown, the unlock cannot be undone for a free one."""
         self.login(OWNER_A)
