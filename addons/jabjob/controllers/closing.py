@@ -131,7 +131,9 @@ class JabjobClosingApi(http.Controller):
         status_names = dict(request.env['hr.applicant']._fields['jabjob_status'].selection)
         buf = io.BytesIO()
         book = xlsxwriter.Workbook(buf, {'in_memory': True})
-        sheet = book.add_worksheet((job.name or 'Applicants')[:31].replace('/', '-'))
+        # Excel refuses some characters in a sheet name, and the name "History"
+        title = re.sub(r"[\[\]:*?/\\]", '-', job.name or '').strip("' ")[:31].strip("' ")
+        sheet = book.add_worksheet(title if title and title.lower() != 'history' else 'Applicants')
         head = book.add_format({'bold': True, 'bg_color': '#C6F432', 'border': 1})
         date_fmt = book.add_format({'num_format': 'yyyy-mm-dd'})
         cols = ['Name', 'Phone', 'Status', 'Applied', 'Area', 'Languages', 'Experience', 'Expected pay',
@@ -167,6 +169,8 @@ class JabjobClosingApi(http.Controller):
             for c, val in enumerate(row):
                 if c == 3:
                     sheet.write_datetime(r, c, app.create_date, date_fmt)
+                elif isinstance(val, str):
+                    sheet.write_string(r, c, val[:32000])  # text stays text: "=1+1" in a name is not a formula
                 else:
                     sheet.write(r, c, val)
         sheet.freeze_panes(1, 1)
