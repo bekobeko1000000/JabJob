@@ -27,6 +27,10 @@ class QaCase(HttpCase):
 
     def setUp(self):
         super().setUp()
+        # The same answers on a machine where plan limits are on; the tests about limits switch them on
+        limits = patch.dict(os.environ, {'JABJOB_BILLING': ''})
+        limits.start()
+        self.addCleanup(limits.stop)
         self.env['ir.config_parameter'].sudo().set_param('jabjob.otp_debug', 'True')
         p = patch.dict(os.environ, {'JABJOB_STORAGE': 'local'})
         p.start()
