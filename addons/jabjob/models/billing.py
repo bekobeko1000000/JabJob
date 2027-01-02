@@ -119,6 +119,13 @@ class JabjobSubscription(models.Model):
         # Count one request at a time per company: several swipes at the same moment would each see the
         # old number and all pass. The second one waits here, fails, and Odoo runs it again.
         self.env.cr.execute('UPDATE res_partner SET write_date = write_date WHERE id = %s', [employer.id])
+        if what == 'user':
+            people = len(employer.jabjob_team()) + self.env['jabjob.team.invite'].sudo().search_count(
+                [('org_id', '=', employer.id), ('state', '=', 'pending')])
+            if people >= plan.users:
+                raise PlanLimit(f'Your {plan.name} plan is for {plan.users} person(s). '
+                                'Choose a bigger plan to add more people.')
+            return
         used = self.usage(employer)
         if what == 'job' and used['jobs'] >= plan.jobs_per_month:
             raise PlanLimit(f'Your {plan.name} plan allows {plan.jobs_per_month} open job(s) every 30 days. '

@@ -404,6 +404,7 @@ class JabjobEmployerExtraApi(http.Controller):
     def team_invite(self):
         org = employer_org('owner')
         data = body()
+        request.env['jabjob.subscription'].check_quota(org, 'user')
         try:
             request.env['jabjob.team.invite'].sudo().invite(
                 org, data.get('phone'), (data.get('name') or '').strip(), data.get('role') or 'recruiter',
