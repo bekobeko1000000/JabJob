@@ -6,6 +6,7 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from .common import ApiError, api, body, employer_job, employer_org, reader_lang, route
+from ..models.billing import PlanLimit
 
 
 def _cards(cands, org, job=None):
@@ -62,6 +63,8 @@ class JabjobTalentApi(http.Controller):
                 if data.get('send_questions') and job.question_ids and app.jabjob_status == 'shortlisted':
                     app.jabjob_send_questions(hours=data.get('hours'))
                     out['questions_sent'] = True
+            except PlanLimit:
+                raise  # the app opens the plans screen for this one
             except UserError as exc:
                 raise ApiError(str(exc)) from exc
             vals.update(job_id=job.id, applicant_id=app.id)
